@@ -96,7 +96,7 @@ export class PythonRunner {
             echoInput: (prompt, value) => ui.write(`${prompt}${value}\n`, "input"),
             showImage: (url) => ui.showImage(url),
             showCanvas: (w, h) => {
-                const canvas = document.getElementById("px-canvas");
+                const canvas = document.getElementById("canvas");
                 if (w && h) {
                     canvas.width = w;
                     canvas.height = h;
@@ -211,7 +211,7 @@ export class PythonRunner {
         }
         if (uses("pygame")) {
             ui.showApp("canvas");
-            py.canvas.setCanvas2D(document.getElementById("px-canvas"));
+            py.canvas.setCanvas2D(document.getElementById("canvas"));
             this.px.setup_pygame();
         }
         if (uses("tkinter", "customtkinter")) ui.showApp("tk");

@@ -1,6 +1,6 @@
 import { setupCompletion } from "./complete.js";
 import { detectLanguage, langFromExtension, LANGS, stripFences } from "./detect.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, loadExample } from "./examples.js";
 import { PythonRunner } from "./python.js";
 import { buildDocument } from "./web.js";
 
@@ -13,7 +13,7 @@ const el = {
     langAsk: $("#lang-ask"), langAskName: $("#lang-ask-name"), langAskYes: $("#lang-ask-yes"),
     langAskOther: $("#lang-ask-other"), langAskClose: $("#lang-ask-close"),
     split: $("#split"), editorPane: $("#editor-pane"), gutterX: $("#gutter-x"), gutterY: $("#gutter-y"),
-    app: $("#app"), frame: $("#web-frame"), pyApp: $("#py-app"), canvas: $("#px-canvas"),
+    app: $("#app"), frame: $("#web-frame"), pyApp: $("#py-app"), canvas: $("#canvas"),
     tkHost: $("#tk-host"), turtleHost: $("#turtle-host"), plots: $("#plots"), placeholder: $("#placeholder"),
     consoleWrap: $("#console-wrap"), console: $("#console"), consoleToggle: $("#console-toggle"),
     consoleClear: $("#console-clear"), badge: $("#console-badge"), help: $("#help"), toast: $("#toast"),
@@ -542,15 +542,21 @@ el.stop.addEventListener("click", stop);
     }
 })();
 
-el.examples.addEventListener("change", () => {
+el.examples.addEventListener("change", async () => {
     const ex = EXAMPLES.find((x) => x.id === el.examples.value);
     el.examples.value = "";
     if (!ex) return;
     if (cm.getValue().trim() && cm.getValue() !== store.load().lastExample && !confirm("Aktuellen Code durch das Beispiel ersetzen?")) return;
-    el.lang.value = "auto";
-    setCode(ex.code, ex.lang);
-    store.save({ lastExample: ex.code });
-    run();
+    setStatus(`Lade „${ex.title}“ …`, "busy");
+    try {
+        const code = await loadExample(ex);
+        el.lang.value = "auto";
+        setCode(code, ex.lang);
+        store.save({ lastExample: code });
+        run();
+    } catch (e) {
+        setStatus("✗ " + e.message, "err");
+    }
 });
 
 function download() {
@@ -727,7 +733,7 @@ document.addEventListener("keydown", (e) => {
         e.preventDefault();
         konsole.clear();
     } else if (e.key === "Escape" && (python.busy || !el.frame.hidden) && !el.help.open) {
-        if (document.activeElement?.closest?.(".tk-window, .turtle-wrap, #px-canvas")) return;
+        if (document.activeElement?.closest?.(".tk-window, .turtle-wrap, #canvas")) return;
         stop();
     }
 });
@@ -751,10 +757,12 @@ let autoRun = false;
             cm.clearHistory();
         } else {
             // Erster Besuch: das Rennspiel zeigen und gleich starten
-            const first = EXAMPLES.find((x) => x.id === "racer");
-            cm.setValue(first.code);
-            store.save({ lastExample: first.code });
-            autoRun = true;
+            try {
+                const first = await loadExample(EXAMPLES[0]);
+                cm.setValue(first);
+                store.save({ lastExample: first });
+                autoRun = true;
+            } catch { /* offline: leerer Editor */ }
         }
     }
     updateDetection();

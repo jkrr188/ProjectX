@@ -1,5 +1,4 @@
-// Standard-Code beim ersten Öffnen: ein kleines 3D-Rennspiel mit three.js.
-export const RACER_CODE = `// 🏎️  NEON RACER – ein 3D-Rennspiel in ~250 Zeilen JavaScript
+// 🏎️  NEON RACER – ein 3D-Rennspiel in ~250 Zeilen JavaScript
 // Steuerung: ← → (oder A/D) lenken · ↑ / Shift = Boost · Leertaste = Neustart
 // Auf dem Handy: links/rechts tippen. three.js wird automatisch von npm geladen.
 
@@ -34,14 +33,14 @@ const sun = new THREE.Mesh(
     transparent: true,
     uniforms: { time: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
-    fragmentShader: \`
+    fragmentShader: `
       varying vec2 vUv; uniform float time;
       void main(){
         vec3 col = mix(vec3(1.0,0.1,0.55), vec3(1.0,0.85,0.2), vUv.y);
         float band = step(0.5, fract(vUv.y * 14.0 - time * 0.4));
         float cut = vUv.y < 0.55 ? band : 1.0;
         gl_FragColor = vec4(col * 1.05, cut);
-      }\`,
+      }`,
   })
 );
 sun.position.set(0, 46, -330);
@@ -143,7 +142,7 @@ const traffic = Array.from({ length: 6 }, (_, i) => {
 // ---------- HUD ----------
 const hud = document.createElement("div");
 hud.style.cssText = "position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 0 12px #ff2bd6";
-hud.innerHTML = \`
+hud.innerHTML = `
   <div style="position:absolute;left:20px;top:16px;font-size:13px;letter-spacing:3px;opacity:.8">NEON RACER</div>
   <div style="position:absolute;left:20px;top:36px;font-size:30px;font-weight:800" id="score">0 m</div>
   <div style="position:absolute;right:24px;bottom:18px;text-align:right">
@@ -156,7 +155,7 @@ hud.innerHTML = \`
   <div id="msg" style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;transition:opacity .5s">
     <div style="font-size:clamp(34px,8vw,76px);font-weight:900;font-style:italic;background:linear-gradient(#fde047,#ff2bd6);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ff2bd6)">NEON RACER</div>
     <div style="font-size:15px;margin-top:8px;opacity:.9">← → lenken · ↑ Boost · Autos ausweichen</div>
-  </div>\`;
+  </div>`;
 document.body.append(hud);
 const $ = (id) => hud.querySelector("#" + id);
 let best = 0;
@@ -191,7 +190,7 @@ function crash() {
   const score = Math.floor(distance);
   if (score > best) { best = score; try { localStorage.setItem("neon-best", best); } catch {} }
   $("msg").style.opacity = 1;
-  $("msg").children[1].innerHTML = \`💥 Crash nach <b>\${score} m</b> · Leertaste oder tippen für Neustart\`;
+  $("msg").children[1].innerHTML = `💥 Crash nach <b>${score} m</b> · Leertaste oder tippen für Neustart`;
   console.log("Crash! Strecke:", score, "m · Rekord:", best, "m");
 }
 
@@ -260,4 +259,3 @@ resize();
 reset();
 tick();
 console.log("🏎️ Neon Racer gestartet – viel Spaß! Ändere Farben, Tempo oder Autos und drück Strg+Enter.");
-`;
