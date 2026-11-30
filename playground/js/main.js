@@ -400,6 +400,10 @@ async function runWeb(lang, code) {
         if (consoleOnly) el.frame.hidden = true;
         else setConsole(notes.length ? "open" : "collapsed");
         el.frame.srcdoc = html;
+        if (!consoleOnly) el.frame.addEventListener("load", () => {
+            const active = document.activeElement;
+            if (currentWebRun === id && (!active || active === document.body || el.editorPane.contains(active))) el.frame.focus();
+        }, { once: true });
         setStatus(`✓ ${LANGS[lang].label} läuft`, "ok");
         if (consoleOnly) {
             setTimeout(() => {
@@ -669,6 +673,8 @@ document.addEventListener("keydown", (e) => {
 // Start
 // ---------------------------------------------------------------------------
 
+let autoRun = false;
+
 (async () => {
     const saved = store.load();
     if (saved.left) el.split.style.setProperty("--left", saved.left + "%");
@@ -681,15 +687,18 @@ document.addEventListener("keydown", (e) => {
             cm.setValue(saved.code);
             cm.clearHistory();
         } else {
-            const first = EXAMPLES.find((x) => x.id === "tk-calc");
+            // Erster Besuch: das Rennspiel zeigen und gleich starten
+            const first = EXAMPLES.find((x) => x.id === "racer");
             cm.setValue(first.code);
             store.save({ lastExample: first.code });
+            autoRun = true;
         }
     }
     updateDetection();
     cm.focus();
-    cm.setCursor(cm.lineCount(), 0);
+    cm.setCursor(0, 0);
     setStatus("Bereit");
+    if (autoRun) run();
     // Python schon mal im Hintergrund laden, damit der erste Lauf schneller ist
     if (currentLang() === "python") {
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
