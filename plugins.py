@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+import design
 import runner
 
 
@@ -24,7 +25,7 @@ class Library:
 
     key: str
     label: str
-    tag: str
+    tag: str  # leer = nichts einzubinden (z. B. Fotos)
     hint: str
 
 
@@ -62,6 +63,28 @@ class Plugin:
 LIBRARIES: dict[str, Library] = {
     lib.key: lib
     for lib in [
+        Library(
+            "photos",
+            "Echte Fotos",
+            "",
+            design.IMAGE_HINT,
+        ),
+        Library(
+            "icons",
+            "Lucide Icons",
+            '<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>',
+            "Use Lucide icons instead of emoji: <i data-lucide=\"arrow-right\"></i>, then call "
+            "lucide.createIcons() at the end of <body>. Size them with CSS (width/height, stroke-width).",
+        ),
+        Library(
+            "gsap",
+            "GSAP",
+            '<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>'
+            '<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>',
+            "Use GSAP + ScrollTrigger (gsap.registerPlugin(ScrollTrigger)) for tasteful scroll reveals, "
+            "staggered entrances and parallax. Keep it subtle and skip animations when "
+            "prefers-reduced-motion is set.",
+        ),
         Library(
             "tailwind",
             "Tailwind CSS",
@@ -106,10 +129,11 @@ Rules:
 - The page runs inside a sandboxed iframe: localStorage, sessionStorage and
   cookies may be unavailable. Wrap any use of them in try/catch and keep state
   in normal variables.
-- Do not load external resources except the libraries explicitly allowed
-  below. Never invent image URLs; use inline SVG, CSS gradients or emoji.
-- Design: modern and responsive (CSS variables, flexbox/grid), readable
-  typography, good contrast, subtle hover states and transitions.
+- Do not load external resources except Google Fonts and the libraries
+  explicitly allowed below. Never invent image URLs: use only the photo
+  service if it is allowed, otherwise inline SVG or CSS.
+- You have creative freedom: make bold, distinctive design decisions that
+  fit the topic instead of a safe template look.
 - When you are given an existing document, apply the requested change, keep
   everything else intact and return the complete updated document.
 """.strip()
@@ -195,16 +219,20 @@ def get_plugin(key: str | None) -> Plugin | None:
     return PLUGINS.get(key or "")
 
 
-def build_system_prompt(plugin: Plugin, libraries: list[str]) -> str:
+def build_system_prompt(plugin: Plugin, libraries: list[str], style: str | None = None) -> str:
     prompt = plugin.system_prompt
     if not plugin.supports_libraries:
         return prompt
 
     chosen = [LIBRARIES[k] for k in libraries if k in LIBRARIES]
-    if not chosen:
-        return prompt + "\n\nAllowed external libraries: none. Use plain CSS and vanilla JavaScript."
+    photos = any(lib.key == "photos" for lib in chosen)
+    prompt += "\n\n" + design.design_prompt(style, photos)
 
-    lines = ["", "", "Allowed external libraries. Include each one in <head> with exactly this tag:"]
-    for lib in chosen:
+    scripts = [lib for lib in chosen if lib.tag]
+    if not scripts:
+        return prompt + "\n\nAllowed script libraries: none. Use plain CSS and vanilla JavaScript."
+
+    lines = ["", "", "Allowed script libraries. Include each one in <head> with exactly this tag:"]
+    for lib in scripts:
         lines.append(f"- {lib.label}: {lib.tag}\n  {lib.hint}")
     return prompt + "\n".join(lines)

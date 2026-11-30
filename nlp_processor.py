@@ -23,8 +23,15 @@ _FENCE_RE = re.compile(r"```[\w+#.-]*[ \t]*\n(.*?)```", re.S)
 _THINK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
 
 
-def _user_message(plugin: Plugin, prompt: str, existing: str, history: list[str]) -> str:
+def _user_message(plugin: Plugin, prompt: str, existing: str, history: list[str], inspiration: str = "") -> str:
     parts = []
+    if inspiration:
+        parts.append(
+            "Use this real website as INSPIRATION ONLY. Adopt its mood, layout ideas, "
+            "typography and color approach, but write your own content for the request "
+            "and do not copy its texts, brand name or logo.\n\n"
+            f"{inspiration}\n"
+        )
     if history:
         parts.append("Earlier requests in this session (for context only):")
         parts.extend(f"- {h}" for h in history)
@@ -46,13 +53,15 @@ def stream_generate(
     existing: str = "",
     libraries: list[str] | None = None,
     history: list[str] | None = None,
+    style: str | None = None,
+    inspiration: str = "",
 ) -> Iterator[str]:
     """Liefert die Antwort des Modells Stück für Stück (Streaming)."""
     stream = ollama.chat(
         model=MODEL,
         messages=[
-            {"role": "system", "content": build_system_prompt(plugin, libraries or [])},
-            {"role": "user", "content": _user_message(plugin, prompt, existing, history or [])},
+            {"role": "system", "content": build_system_prompt(plugin, libraries or [], style)},
+            {"role": "user", "content": _user_message(plugin, prompt, existing, history or [], inspiration)},
         ],
         stream=True,
         options={"num_ctx": NUM_CTX, "temperature": TEMPERATURE},

@@ -21,6 +21,8 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, render_template, request
 
+from design import STYLES
+from inspiration import InspirationError, build_brief
 from nlp_processor import MODEL, extract_code, stream_generate
 from plugins import LIBRARIES, PLUGINS, get_plugin
 from workspace import Workspace
@@ -109,6 +111,7 @@ def index():
         "model": MODEL,
         "plugins": [p.public() for p in PLUGINS.values()],
         "libraries": [{"key": l.key, "label": l.label} for l in LIBRARIES.values()],
+        "styles": [{"key": s.key, "label": s.label, "summary": s.summary} for s in STYLES.values()],
     }
     return render_template("index.html", config=config)
 
@@ -143,9 +146,11 @@ def generate():
     if not prompt:
         return jsonify(error="Der Prompt ist leer."), 400
 
-    libraries = []
+    libraries, style, inspiration_url = [], None, ""
     if plugin.supports_libraries:
         libraries = [k for k in data.get("libraries", []) if k in LIBRARIES]
+        style = data.get("style") if data.get("style") in STYLES else None
+        inspiration_url = str(data.get("inspiration") or "").strip()
 
     lock = _locks[plugin.key]
     if not lock.acquire(blocking=False):
@@ -156,8 +161,17 @@ def generate():
 
     def events():
         try:
+            brief = ""
+            if inspiration_url:
+                yield _event("status", text=f"Hole Inspiration von {inspiration_url} …")
+                try:
+                    brief = build_brief(inspiration_url)
+                    yield _event("inspiration", brief=brief)
+                except InspirationError as exc:
+                    yield _event("warning", text=f"Inspiration übersprungen: {exc}")
+
             parts = []
-            for piece in stream_generate(plugin, prompt, existing, libraries, history):
+            for piece in stream_generate(plugin, prompt, existing, libraries, history, style, brief):
                 parts.append(piece)
                 yield _event("chunk", text=piece)
 
