@@ -184,7 +184,7 @@ def _pygame_yield() -> None:
 
 
 def setup_pygame() -> None:
-    os.environ["SDL_EMSCRIPTEN_KEYBOARD_ELEMENT"] = "#px-canvas"
+    os.environ["SDL_EMSCRIPTEN_KEYBOARD_ELEMENT"] = "#canvas"
     os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
     import pygame
 

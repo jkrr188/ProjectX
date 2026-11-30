@@ -39,6 +39,23 @@ Weitere Funktionen:
 - **Dateien öffnen** per Menü oder Drag & Drop, **Herunterladen** mit <kbd>Strg</kbd>+<kbd>S</kbd>.
 - Der Code wird im Browser gespeichert und ist beim nächsten Öffnen wieder da.
 
+## Demos
+
+Unter **Beispiele** gibt es Demos, die zeigen, was im Browser alles geht:
+
+| Demo | Sprache |
+|---|---|
+| 🏎️ Neon Racer – 3D-Rennspiel (Standard beim ersten Öffnen) | JavaScript + three.js |
+| 🚀 Space Shooter mit Explosionen und Power-ups | Python + pygame |
+| 🌌 Galaxie aus 100.000 Sternen | JavaScript + three.js |
+| 🔮 Shader-Kunst: flüssiges Metall (Raymarching) | JavaScript + WebGL |
+| 🌀 Mandelbrot-Zoom | Python + numpy + pygame |
+| 🐦 Vogelschwarm (Boids) | Python + numpy + pygame |
+| 🎹 Synthesizer mit Demo-Song und Visualizer | JavaScript + Web Audio |
+| 📚 Basics: input(), numpy-Plot, tkinter-Rechner | Python |
+
+Der Code der Demos liegt in [`demos/`](demos/).
+
 ## Grenzen
 
 - `input()`, `time.sleep()` und pygame-Spielschleifen brauchen **Chrome oder Edge**
@@ -64,7 +81,9 @@ js/main.js          Editor, Konsole, Layout, Teilen, Tastenkürzel
 js/detect.js        Spracherkennung, Code-Fences entfernen
 js/web.js           HTML/CSS/JS/JSX/TS -> Dokument fürs iframe (Import Map, Babel, Tailwind)
 js/python.js        Pyodide laden, Pakete installieren, ausführen, stoppen
-js/examples.js      Beispiele (auch gut als Schnelltest)
+js/examples.js      Liste der Demos (Code liegt in demos/)
+js/complete.js      Autovervollständigung
+demos/              Code der Demos und Basics
 py/_px.py           Brücke: input(), sleep(), matplotlib, pygame, Stopp
 py/tkinter/         tkinter-Nachbau (inkl. ttk, messagebox, …)
 py/turtle.py        turtle-Nachbau
