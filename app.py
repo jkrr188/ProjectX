@@ -9,6 +9,7 @@ Konfiguration über Umgebungsvariablen:
     PROJEKTX_PORT=5000             PROJEKTX_DEBUG=1
     PROJEKTX_RUN_TIMEOUT=10        PROJEKTX_WORKSPACE=/pfad/zum/ordner
     PROJEKTX_ALLOWED_HOSTS=meinpc.local   (zusätzliche erlaubte Hostnamen)
+    PROJEKTX_PLAYGROUND_URL=http://127.0.0.1:8000/   (Code-Playground, siehe playground/)
 """
 
 from __future__ import annotations
@@ -83,6 +84,10 @@ def api_post(view):
     return wrapper
 
 
+def _busy(plugin) -> bool:
+    return _locks[plugin.key].locked()
+
+
 def _event(kind: str, **data) -> str:
     return json.dumps({"type": kind, **data}, ensure_ascii=False) + "\n"
 
@@ -112,6 +117,7 @@ def index():
         "plugins": [p.public() for p in PLUGINS.values()],
         "libraries": [{"key": l.key, "label": l.label} for l in LIBRARIES.values()],
         "styles": [{"key": s.key, "label": s.label, "summary": s.summary} for s in STYLES.values()],
+        "playground": os.environ.get("PROJEKTX_PLAYGROUND_URL", "http://127.0.0.1:8000/"),
     }
     return render_template("index.html", config=config)
 
@@ -199,6 +205,8 @@ def generate():
 def save():
     data = request.get_json(silent=True) or {}
     plugin, ws = _workspace(data.get("mode"))
+    if _busy(plugin):
+        return jsonify(error="Gerade läuft eine Generierung – bitte kurz warten."), 409
     code = str(data.get("code", ""))
     if not code.strip():
         return jsonify(error="Leerer Code wird nicht gespeichert."), 400
@@ -210,6 +218,8 @@ def save():
 @api_post
 def undo():
     plugin, ws = _workspace((request.get_json(silent=True) or {}).get("mode"))
+    if _busy(plugin):
+        return jsonify(error="Gerade läuft eine Generierung – bitte kurz warten."), 409
     ws.undo()
     return jsonify(_state(plugin, ws))
 
@@ -218,6 +228,8 @@ def undo():
 @api_post
 def reset():
     plugin, ws = _workspace((request.get_json(silent=True) or {}).get("mode"))
+    if _busy(plugin):
+        return jsonify(error="Gerade läuft eine Generierung – bitte kurz warten."), 409
     ws.reset()
     return jsonify(_state(plugin, ws))
 

@@ -23,7 +23,9 @@ class Workspace:
     # -- Lesen ---------------------------------------------------------------
 
     def _versions(self) -> list[Path]:
-        return sorted(self.dir.glob(f"v[0-9][0-9][0-9][0-9]{self.ext}"))
+        # Numerisch sortieren und beliebig viele Stellen zulassen (v9999 -> v10000)
+        files = [f for f in self.dir.glob(f"v*{self.ext}") if f.stem[1:].isdigit()]
+        return sorted(files, key=lambda f: int(f.stem[1:]))
 
     def version(self) -> int:
         files = self._versions()
