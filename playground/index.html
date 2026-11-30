@@ -34,8 +34,10 @@
 
     <div class="ai-slot" title="KI-Modell aus deinem lokalen Ollama – Liste zeigt die installierten Modelle">
         <span class="ai-dot" id="ai-dot"></span>
-        <input id="ai-model" list="ai-models" placeholder="KI-Modell, z. B. qwen2.5-coder" spellcheck="false" autocomplete="off" aria-label="KI-Modell">
-        <datalist id="ai-models"></datalist>
+        <input id="ai-model" placeholder="KI-Modell, z. B. qwen2.5-coder" spellcheck="false" autocomplete="off" aria-label="KI-Modell"
+               role="combobox" aria-expanded="false" aria-controls="ai-menu">
+        <button class="ai-pick" id="ai-pick" type="button" title="Alle installierten Modelle anzeigen" aria-label="Modelle anzeigen">▾</button>
+        <div class="ai-menu" id="ai-menu" role="listbox" hidden></div>
     </div>
     <button class="btn ai-btn" id="ai-toggle" title="KI-Assistent öffnen (Strg+I)">✨ KI</button>
 

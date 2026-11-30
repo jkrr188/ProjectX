@@ -50,7 +50,13 @@ async function listModels() {
     const res = await fetch(`${settings.url}/api/tags`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) throw new Error(`Ollama antwortet mit HTTP ${res.status}`);
     const data = await res.json();
-    return (data.models || []).map((m) => m.name).sort();
+    return (data.models || [])
+        .map((m) => ({
+            name: m.name || m.model,
+            size: m.details?.parameter_size || (m.size ? (m.size / 1e9).toFixed(1) + " GB" : ""),
+        }))
+        .filter((m) => m.name)
+        .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 async function* streamChat(model, messages, signal) {
@@ -141,7 +147,7 @@ function splitReply(text) {
 export function setupAssistant(api) {
     const $ = (s) => document.querySelector(s);
     const el = {
-        model: $("#ai-model"), models: $("#ai-models"), dot: $("#ai-dot"), toggle: $("#ai-toggle"),
+        model: $("#ai-model"), pick: $("#ai-pick"), menu: $("#ai-menu"), dot: $("#ai-dot"), toggle: $("#ai-toggle"),
         panel: $("#ai-panel"), close: $("#ai-close"), messages: $("#ai-messages"), form: $("#ai-form"),
         input: $("#ai-input"), send: $("#ai-send"), stop: $("#ai-stop"), clear: $("#ai-clear"),
         url: $("#ai-url"), inline: $("#ai-inline"), settingsBtn: $("#ai-settings-btn"), settings: $("#ai-settings"),
@@ -155,27 +161,110 @@ export function setupAssistant(api) {
     el.url.value = settings.url;
     el.inline.checked = settings.inline;
 
+    let models = [];
+    let modelError = "";
+
     async function refreshModels() {
         el.dot.className = "ai-dot checking";
         el.dot.title = "Verbinde mit Ollama …";
         try {
-            const models = await listModels();
-            el.models.replaceChildren(...models.map((m) => Object.assign(document.createElement("option"), { value: m })));
+            models = await listModels();
+            modelError = "";
             if (!el.model.value && models.length) {
-                el.model.value = models.find((m) => /coder/i.test(m)) || models[0];
+                el.model.value = (models.find((m) => /coder/i.test(m.name)) || models[0]).name;
                 settings.set({ model: el.model.value });
             }
             el.dot.className = "ai-dot ok";
-            el.dot.title = `Ollama verbunden (${models.length} Modelle)`;
-            return true;
+            el.dot.title = `Ollama verbunden – ${models.length} Modell${models.length === 1 ? "" : "e"} installiert`;
         } catch (e) {
+            models = [];
+            modelError = `Ollama ist unter ${settings.url} nicht erreichbar.\nStarten mit: ollama serve`;
             el.dot.className = "ai-dot off";
-            el.dot.title = `Ollama nicht erreichbar unter ${settings.url}`;
-            return false;
+            el.dot.title = modelError;
         }
+        if (!el.menu.hidden) renderMenu(menuFilter);
+        return models.length > 0;
     }
+
+    // Eigenes Dropdown: zeigt beim Öffnen IMMER alle Modelle (ein <datalist> würde nach dem Feldinhalt filtern)
+    let menuFilter = "";
+    function renderMenu(filter = "") {
+        menuFilter = filter;
+        const f = filter.trim().toLowerCase();
+        const list = f ? models.filter((m) => m.name.toLowerCase().includes(f)) : models;
+        const items = [];
+        if (modelError) {
+            items.push(Object.assign(document.createElement("div"), { className: "note", textContent: modelError }));
+        } else if (!models.length) {
+            items.push(Object.assign(document.createElement("div"), { className: "note", textContent: "Keine Modelle installiert.\nLaden z. B. mit: ollama pull qwen2.5-coder" }));
+        } else if (!list.length) {
+            items.push(Object.assign(document.createElement("div"), { className: "note", textContent: `Kein installiertes Modell passt zu „${filter}“ – Enter übernimmt den Namen trotzdem.` }));
+        }
+        for (const m of list) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.setAttribute("role", "option");
+            b.innerHTML = `<span class="check">${m.name === el.model.value ? "✓" : ""}</span><span class="name"></span><span class="meta"></span>`;
+            b.querySelector(".name").textContent = m.name;
+            b.querySelector(".meta").textContent = m.size;
+            b.addEventListener("click", () => chooseModel(m.name));
+            items.push(b);
+        }
+        items.push(Object.assign(document.createElement("div"), { className: "sep" }));
+        const reload = document.createElement("button");
+        reload.type = "button";
+        reload.innerHTML = '<span class="check">↻</span>Liste neu laden';
+        reload.addEventListener("click", (e) => { e.stopPropagation(); refreshModels(); });
+        items.push(reload);
+        el.menu.replaceChildren(...items);
+    }
+
+    function openMenu(filter = "") {
+        renderMenu(filter);
+        el.menu.hidden = false;
+        el.model.setAttribute("aria-expanded", "true");
+        refreshModels();
+    }
+
+    function closeMenu() {
+        el.menu.hidden = true;
+        el.model.setAttribute("aria-expanded", "false");
+    }
+
+    function chooseModel(name) {
+        el.model.value = name;
+        settings.set({ model: name });
+        closeMenu();
+        api.toast(`Modell: ${name}`);
+    }
+
+    el.pick.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (el.menu.hidden) openMenu();
+        else closeMenu();
+    });
+    el.model.addEventListener("focus", () => { el.model.select(); openMenu(); });
+    el.model.addEventListener("input", () => { renderMenu(el.model.value); el.menu.hidden = false; });
+    el.model.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const first = el.menu.querySelector("button[role=option]");
+            const typed = el.model.value.trim();
+            chooseModel(first && menuFilter.trim() && !models.some((m) => m.name === typed) ? first.querySelector(".name").textContent : typed);
+            el.model.blur();
+        } else if (e.key === "Escape") {
+            el.model.value = settings.model;
+            closeMenu();
+            el.model.blur();
+        }
+    });
     el.model.addEventListener("change", () => settings.set({ model: el.model.value.trim() }));
-    el.model.addEventListener("focus", () => refreshModels());
+    document.addEventListener("mousedown", (e) => {
+        if (!el.menu.hidden && !e.target.closest(".ai-slot")) {
+            if (!el.model.value.trim()) el.model.value = settings.model;
+            closeMenu();
+        }
+    });
     el.url.addEventListener("change", () => { settings.set({ url: el.url.value.trim() || DEFAULT_URL }); refreshModels(); });
     el.inline.addEventListener("change", () => {
         settings.set({ inline: el.inline.checked });
