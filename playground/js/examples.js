@@ -1,6 +1,8 @@
 // Beispiele für jede Sprache – gleichzeitig ein guter Schnelltest.
+import { RACER_CODE } from "./demo-racer.js";
 
 export const EXAMPLES = [
+    { id: "racer", group: "Showcase", title: "🏎️ Neon Racer (3D-Spiel)", lang: "js", code: RACER_CODE },
     {
         id: "py-hello", group: "Python", title: "Hallo & input()", lang: "python",
         code: `name = input("Wie heißt du? ")
