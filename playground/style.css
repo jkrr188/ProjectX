@@ -207,6 +207,70 @@ code { font-family: var(--mono); font-size: .92em; }
 }
 .editor-pane.dragover .drop-hint { display: grid; }
 
+/* Sprache bestätigen */
+.lang-ask {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    font-size: 13px;
+    animation: ask-in .2s ease-out;
+}
+.lang-ask b { color: #86efac; }
+.lang-ask .icon-x { width: 24px; padding: 0; color: var(--muted); }
+@keyframes ask-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Vorschlagsliste */
+.CodeMirror-hints {
+    z-index: 60;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+    padding: 4px;
+    font: 13px/1.4 var(--mono);
+    max-height: 16em;
+}
+.CodeMirror-hint {
+    color: var(--text);
+    border-radius: 5px;
+    padding: 2px 8px 2px 22px;
+    position: relative;
+}
+.CodeMirror-hint::before {
+    position: absolute;
+    left: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    content: "•";
+}
+.CodeMirror-hint.hint-fn::before { content: "ƒ"; color: #82aaff; }
+.CodeMirror-hint.hint-kw::before { content: "◆"; color: #c792ea; }
+.CodeMirror-hint.hint-member::before { content: "▪"; color: #80cbc4; }
+.CodeMirror-hint.hint-snippet::before { content: "⌁"; color: #f78c6c; }
+.CodeMirror-hint.hint-module::before { content: "▣"; color: #ffcb8b; }
+li.CodeMirror-hint-active { background: var(--accent-soft); color: #fff; }
+li.CodeMirror-hint-active::after {
+    content: "Tab";
+    position: absolute;
+    right: 6px;
+    font-size: 10px;
+    color: #86efac;
+    border: 1px solid rgba(134, 239, 172, .4);
+    border-radius: 4px;
+    padding: 0 4px;
+    top: 3px;
+}
+li.CodeMirror-hint-active { padding-right: 44px; }
+
 /* ---------- Ausgabe ---------- */
 
 .out-pane { display: flex; flex-direction: column; background: var(--panel); }

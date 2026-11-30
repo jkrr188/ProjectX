@@ -1,3 +1,4 @@
+import { setupCompletion } from "./complete.js";
 import { detectLanguage, langFromExtension, LANGS, stripFences } from "./detect.js";
 import { EXAMPLES } from "./examples.js";
 import { PythonRunner } from "./python.js";
@@ -9,6 +10,8 @@ const STORE_KEY = "playground.v1";
 const el = {
     lang: $("#lang"), detected: $("#detected"), examples: $("#examples"), status: $("#status"),
     run: $("#run"), stop: $("#stop"), menuBtn: $("#menu-btn"), menu: $("#menu"), fileInput: $("#file-input"),
+    langAsk: $("#lang-ask"), langAskName: $("#lang-ask-name"), langAskYes: $("#lang-ask-yes"),
+    langAskOther: $("#lang-ask-other"), langAskClose: $("#lang-ask-close"),
     split: $("#split"), editorPane: $("#editor-pane"), gutterX: $("#gutter-x"), gutterY: $("#gutter-y"),
     app: $("#app"), frame: $("#web-frame"), pyApp: $("#py-app"), canvas: $("#px-canvas"),
     tkHost: $("#tk-host"), turtleHost: $("#turtle-host"), plots: $("#plots"), placeholder: $("#placeholder"),
@@ -254,7 +257,60 @@ const cm = window.CodeMirror($("#editor"), {
         Tab: (c) => (c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection(" ".repeat(c.getOption("indentUnit")), "end")),
         "Shift-Tab": (c) => c.indentSelection("subtract"),
         Esc: () => stop(),
+        "Ctrl-Space": (c) => { if (completionLang()) c.showHint({ completeSingle: false }); else askLanguage(true); },
     },
+});
+
+// ---------------------------------------------------------------------------
+// Sprache bestätigen -> Autovervollständigung
+// ---------------------------------------------------------------------------
+
+/** Vorschläge gibt es, sobald die Sprache bestätigt bzw. fest gewählt ist. */
+const completionLang = () => (el.lang.value === "auto" ? null : el.lang.value);
+setupCompletion(cm, completionLang);
+
+const dismissed = new Set();
+let askTimer;
+let asking = null;
+
+function askLanguage(force = false) {
+    clearTimeout(askTimer);
+    askTimer = setTimeout(() => {
+        const code = cm.getValue();
+        const lang = detected;
+        if (el.lang.value !== "auto" || code.trim().length < 20 || (!force && dismissed.has(lang))) {
+            hideAsk();
+            return;
+        }
+        asking = lang;
+        el.langAskName.textContent = LANGS[lang].label;
+        el.langAsk.hidden = false;
+    }, force ? 0 : 700);
+}
+
+function hideAsk() {
+    el.langAsk.hidden = true;
+    asking = null;
+}
+
+el.langAskYes.addEventListener("click", () => {
+    if (!asking) return;
+    el.lang.value = asking;
+    store.save({ lang: asking });
+    hideAsk();
+    updateDetection();
+    toast(`Autovervollständigung für ${LANGS[el.lang.value].label} an – Tab übernimmt Vorschläge`);
+    cm.focus();
+});
+el.langAskOther.addEventListener("click", () => {
+    hideAsk();
+    el.lang.focus();
+    try { el.lang.showPicker(); } catch { /* ältere Browser */ }
+});
+el.langAskClose.addEventListener("click", () => {
+    if (asking) dismissed.add(asking);
+    hideAsk();
+    cm.focus();
 });
 
 let fenceHint = null;
@@ -288,9 +344,16 @@ function updateDetection() {
     if (el.lang.value === "auto" && code.trim()) {
         el.detected.hidden = false;
         el.detected.textContent = "Erkannt: " + LANGS[detected].label;
+        el.detected.title = "";
+    } else if (el.lang.value !== "auto") {
+        el.detected.hidden = false;
+        el.detected.textContent = "⇥ Vorschläge an";
+        el.detected.title = "Autovervollständigung aktiv – Tab übernimmt einen Vorschlag";
     } else {
         el.detected.hidden = true;
     }
+    if (el.lang.value === "auto") askLanguage();
+    else hideAsk();
     applyMode();
 }
 

@@ -7,6 +7,7 @@
     <meta name="description" content="Python, HTML, CSS, JavaScript, React und TypeScript direkt im Browser ausführen – Libraries werden automatisch geladen.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2322c55e'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/show-hint.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -53,6 +54,12 @@
 
 <main class="split" id="split">
     <section class="pane editor-pane px-no-tk-keys" id="editor-pane">
+        <div class="lang-ask" id="lang-ask" role="dialog" aria-live="polite" hidden>
+            <span>Sieht aus wie <b id="lang-ask-name">Python</b> – stimmt das?</span>
+            <button class="btn primary sm" id="lang-ask-yes">Ja</button>
+            <button class="btn sm" id="lang-ask-other">Andere Sprache</button>
+            <button class="btn ghost sm icon-x" id="lang-ask-close" title="Nicht mehr fragen" aria-label="Schließen">✕</button>
+        </div>
         <div id="editor"></div>
         <div class="drop-hint" id="drop-hint">Datei hier ablegen</div>
     </section>
@@ -99,6 +106,7 @@
     <h2>Playground – Hilfe</h2>
     <ul>
         <li><b>Einfügen &amp; ausführen:</b> Code links einfügen (auch mit <code>```python</code>-Fences aus dem Chat) und <kbd>Strg</kbd>+<kbd>Enter</kbd> drücken.</li>
+        <li><b>Autovervollständigung:</b> Wenn die Sprache erkannt wurde, bestätige sie mit „Ja“ (oder wähle sie oben aus). Dann erscheinen beim Tippen Vorschläge – <kbd>Tab</kbd> übernimmt, <kbd>↑</kbd>/<kbd>↓</kbd> wählt, <kbd>Esc</kbd> schließt.</li>
         <li><b>Python:</b> Pakete wie numpy, pandas, matplotlib, scipy, scikit-learn, requests werden beim Import automatisch geladen. Reine Python-Pakete kommen von PyPI.</li>
         <li><b>tkinter &amp; turtle</b> sind für den Browser nachgebaut – die meisten Programme laufen, aber nicht jedes Detail.</li>
         <li><b>pygame</b>, <code>input()</code> und <code>time.sleep()</code> brauchen Chrome oder Edge (dort kann Python pausieren).</li>
@@ -108,6 +116,8 @@
     <h3>Tastenkürzel</h3>
     <table>
         <tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd></td><td>Ausführen</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Vorschlag übernehmen</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>Leertaste</kbd></td><td>Vorschläge anzeigen</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Stoppen</td></tr>
         <tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Code herunterladen</td></tr>
         <tr><td><kbd>Strg</kbd>+<kbd>/</kbd></td><td>Zeile auskommentieren</td></tr>
@@ -129,6 +139,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/comment/comment.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/javascript-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/css-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/xml-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/html-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/hint/anyword-hint.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
