@@ -39,6 +39,20 @@ Weitere Funktionen:
 - **Dateien öffnen** per Menü oder Drag & Drop, **Herunterladen** mit <kbd>Strg</kbd>+<kbd>S</kbd>.
 - Der Code wird im Browser gespeichert und ist beim nächsten Öffnen wieder da.
 
+## KI-Assistent (wie Copilot)
+
+Der Playground spricht direkt mit deinem lokalen [Ollama](https://ollama.com) – ohne eigenen Server.
+
+1. Ollama starten und ein Code-Modell laden, z. B. `ollama pull qwen2.5-coder`.
+2. Oben im **Modell-Slot** das Modell wählen (die Liste zeigt alle installierten Modelle, der Punkt zeigt, ob Ollama erreichbar ist).
+3. **✨ KI** (oder <kbd>Strg</kbd>+<kbd>I</kbd>) öffnet den Chat. Der Assistent sieht deinen aktuellen Code.
+4. Unter jeder Antwort mit Code: **Übernehmen**, **Übernehmen & ▶** (gleich ausführen), **An Cursor**, **Kopieren**.
+5. Schnell-Knöpfe: *Erklären*, *Fehler beheben* (schickt die Fehler aus der Konsole mit), *Verbessern*, *Kommentieren*.
+6. In den Einstellungen (⚙) gibt es **Inline-Vorschläge**: graue Vervollständigung beim Tippen, <kbd>Tab</kbd> übernimmt.
+
+Läuft der Playground nicht auf `localhost`/`127.0.0.1` (z. B. über GitHub Pages), muss Ollama die Adresse
+erlauben: `OLLAMA_ORIGINS="https://deine-seite.example" ollama serve`.
+
 ## Demos
 
 Unter **Beispiele** gibt es Demos, die zeigen, was im Browser alles geht:
@@ -83,6 +97,7 @@ js/web.js           HTML/CSS/JS/JSX/TS -> Dokument fürs iframe (Import Map, Bab
 js/python.js        Pyodide laden, Pakete installieren, ausführen, stoppen
 js/examples.js      Liste der Demos (Code liegt in demos/)
 js/complete.js      Autovervollständigung
+js/assistant.js     KI-Assistent (Chat + Inline-Vorschläge über Ollama)
 demos/              Code der Demos und Basics
 py/_px.py           Brücke: input(), sleep(), matplotlib, pygame, Stopp
 py/tkinter/         tkinter-Nachbau (inkl. ttk, messagebox, …)

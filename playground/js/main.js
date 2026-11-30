@@ -1,3 +1,4 @@
+import { setupAssistant } from "./assistant.js";
 import { setupCompletion } from "./complete.js";
 import { detectLanguage, langFromExtension, LANGS, stripFences } from "./detect.js";
 import { EXAMPLES, loadExample } from "./examples.js";
@@ -777,5 +778,24 @@ let autoRun = false;
     }
 })();
 
+// ---------------------------------------------------------------------------
+// KI-Assistent (Ollama)
+// ---------------------------------------------------------------------------
+
+const assistant = setupAssistant({
+    cm,
+    getLang: currentLang,
+    setCode,
+    run,
+    toast,
+    getErrors: () => [...el.console.querySelectorAll(".err, .line-error, .warn")].map((n) => n.textContent.trim()).filter(Boolean).join("\n"),
+});
+document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        document.getElementById("ai-toggle").click();
+    }
+});
+
 // Für Tests
-window.__playground = { cm, run, stop, python, konsole, setCode };
+window.__playground = { cm, run, stop, python, konsole, setCode, assistant };

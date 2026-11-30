@@ -17,6 +17,8 @@ React und TypeScript mit automatisch geladenen Libraries. Alles läuft im Browse
 python3 playground/serve.py
 ```
 
+Mit **✨ KI** gibt es dort außerdem einen Chat-Assistenten und Inline-Vorschläge über dein lokales Ollama.
+
 In ProjektX öffnet der Knopf **▶ Playground** den aktuellen Web- oder Python-Code
 direkt dort. Details in [playground/README.md](playground/README.md).
 

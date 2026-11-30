@@ -32,6 +32,13 @@
         <select id="examples"><option value="">Beispiele …</option></select>
     </label>
 
+    <div class="ai-slot" title="KI-Modell aus deinem lokalen Ollama – Liste zeigt die installierten Modelle">
+        <span class="ai-dot" id="ai-dot"></span>
+        <input id="ai-model" list="ai-models" placeholder="KI-Modell, z. B. qwen2.5-coder" spellcheck="false" autocomplete="off" aria-label="KI-Modell">
+        <datalist id="ai-models"></datalist>
+    </div>
+    <button class="btn ai-btn" id="ai-toggle" title="KI-Assistent öffnen (Strg+I)">✨ KI</button>
+
     <span class="spacer"></span>
     <span class="status" id="status" role="status"></span>
 
@@ -61,6 +68,31 @@
             <button class="btn ghost sm icon-x" id="lang-ask-close" title="Nicht mehr fragen" aria-label="Schließen">✕</button>
         </div>
         <div id="editor"></div>
+        <aside class="ai-panel" id="ai-panel" hidden aria-label="KI-Assistent">
+            <header class="ai-head">
+                <b>✨ KI-Assistent</b>
+                <span class="spacer"></span>
+                <button class="btn ghost sm" id="ai-settings-btn" title="Einstellungen">⚙</button>
+                <button class="btn ghost sm" id="ai-clear" title="Neuer Chat">⟲</button>
+                <button class="btn ghost sm" id="ai-close" title="Schließen (Esc)">✕</button>
+            </header>
+            <div class="ai-settings" id="ai-settings" hidden>
+                <label>Ollama-Adresse <input id="ai-url" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:11434"></label>
+                <label class="ai-check"><input type="checkbox" id="ai-inline"> Inline-Vorschläge beim Tippen (grau, <kbd>Tab</kbd> übernimmt)</label>
+            </div>
+            <div class="ai-messages" id="ai-messages"></div>
+            <div class="ai-quick" id="ai-quick">
+                <button class="chip" data-q="explain">💡 Erklären</button>
+                <button class="chip" data-q="fix">🩹 Fehler beheben</button>
+                <button class="chip" data-q="improve">✨ Verbessern</button>
+                <button class="chip" data-q="comment">💬 Kommentieren</button>
+            </div>
+            <form class="ai-form" id="ai-form">
+                <textarea id="ai-input" rows="1" placeholder="Was soll ich coden? (Enter = senden)"></textarea>
+                <button class="btn primary sm" id="ai-send" type="submit" title="Senden">➤</button>
+                <button class="btn danger sm" id="ai-stop" type="button" title="Abbrechen" hidden>■</button>
+            </form>
+        </aside>
         <div class="drop-hint" id="drop-hint">Datei hier ablegen</div>
     </section>
 
@@ -107,6 +139,7 @@
     <ul>
         <li><b>Einfügen &amp; ausführen:</b> Code links einfügen (auch mit <code>```python</code>-Fences aus dem Chat) und <kbd>Strg</kbd>+<kbd>Enter</kbd> drücken.</li>
         <li><b>Autovervollständigung:</b> Wenn die Sprache erkannt wurde, bestätige sie mit „Ja“ (oder wähle sie oben aus). Dann erscheinen beim Tippen Vorschläge – <kbd>Tab</kbd> übernimmt, <kbd>↑</kbd>/<kbd>↓</kbd> wählt, <kbd>Esc</kbd> schließt.</li>
+        <li><b>KI-Assistent (✨ KI, <kbd>Strg</kbd>+<kbd>I</kbd>):</b> nutzt dein lokales <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a>. Oben das Modell wählen, dann im Chat sagen, was gebaut werden soll. Code aus der Antwort mit „Übernehmen“ in den Editor holen. In den Einstellungen (⚙) lassen sich graue Inline-Vorschläge einschalten.</li>
         <li><b>Python:</b> Pakete wie numpy, pandas, matplotlib, scipy, scikit-learn, requests werden beim Import automatisch geladen. Reine Python-Pakete kommen von PyPI.</li>
         <li><b>tkinter &amp; turtle</b> sind für den Browser nachgebaut – die meisten Programme laufen, aber nicht jedes Detail.</li>
         <li><b>pygame</b>, <code>input()</code> und <code>time.sleep()</code> brauchen Chrome oder Edge (dort kann Python pausieren).</li>
@@ -117,6 +150,7 @@
     <table>
         <tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd></td><td>Ausführen</td></tr>
         <tr><td><kbd>Tab</kbd></td><td>Vorschlag übernehmen</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>I</kbd></td><td>KI-Assistent öffnen/schließen</td></tr>
         <tr><td><kbd>Strg</kbd>+<kbd>Leertaste</kbd></td><td>Vorschläge anzeigen</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Stoppen</td></tr>
         <tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Code herunterladen</td></tr>
