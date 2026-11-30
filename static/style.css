@@ -253,6 +253,35 @@ kbd {
 .chip.on { color: #fff; border-color: var(--accent); background: var(--accent-soft); }
 .chip.on::before { content: "✓ "; }
 
+.design {
+    display: grid;
+    gap: 8px;
+    padding: 10px 14px 0;
+    border-top: 1px solid var(--border);
+}
+.design[hidden] { display: none; }
+.design .field { display: grid; gap: 4px; }
+.design select,
+.design input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.design select:focus,
+.design input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.style-summary { margin: 0; font-size: 12px; line-height: 1.45; }
+.style-summary:empty { display: none; }
+
+.msg.bot.warn { color: #e3b341; }
+.msg.inspo { white-space: pre-wrap; font-family: var(--mono, ui-monospace, monospace); font-size: 11px; max-height: 160px; overflow: auto; }
+
 /* ---------- Composer ---------- */
 
 .composer { padding: 12px 14px 14px; }

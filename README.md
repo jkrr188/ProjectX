@@ -45,6 +45,32 @@ Dann <http://127.0.0.1:5000> öffnen.
 
 Neue Modi kommen in `plugins.py` dazu, die Oberfläche baut sich daraus automatisch auf.
 
+## Bessere Websites: Design-Stile und Inspiration
+
+Im Web-Modus bekommt das Modell deutlich mehr als nur „bau eine Seite“:
+
+- **Design-Stil:** Swiss/Minimal, Editorial, Dark Tech/SaaS, Neo-Brutalismus,
+  Warm/Organisch, Luxus oder Verspielt. Jeder Stil bringt echte Google Fonts,
+  eine Farbpalette als CSS-Variablen und konkrete Gestaltungsregeln mit.
+  Bei „Automatisch“ sucht sich das Modell einen passenden Stil aus.
+- **Qualitätsregeln gegen „AI-Look“:** echte Texte statt Floskeln, klare
+  Typo-Hierarchie, abwechslungsreiche Layouts, keine Emoji-Icons, keine
+  lila Verläufe. Das Modell schreibt zuerst einen kurzen Design-Brief als
+  HTML-Kommentar und baut dann genau den.
+- **Bibliotheken:** echte Fotos (Picsum), Lucide-Icons, GSAP für
+  Scroll-Animationen, dazu Tailwind, Alpine.js, Chart.js und Three.js.
+- **Inspiration:** Trag eine Webseite ein (z. B. `linear.app`). ProjektX lädt
+  sie, fasst Aufbau, Schriften und Farben zu einem kurzen Steckbrief zusammen
+  und gibt ihn dem Modell als Vorlage – ohne Texte oder Marke zu kopieren.
+  Lokale und private Adressen werden blockiert.
+
+Neue Stile kommen in `design.py` dazu.
+
+Wie gut das Ergebnis wird, hängt stark vom Modell ab. Für Websites lohnt sich
+ein Code-Modell mit mindestens 14B Parametern (z. B. `qwen2.5-coder:14b` oder
+`qwen2.5-coder:32b`) und ein größeres Kontextfenster
+(`PROJEKTX_NUM_CTX=32768`), falls dein RAM/VRAM das hergibt.
+
 ## Konfiguration
 
 | Variable | Standard | Bedeutung |
@@ -64,6 +90,8 @@ Neue Modi kommen in `plugins.py` dazu, die Oberfläche baut sich daraus automati
 app.py            Flask-Server, Weboberfläche und API
 nlp_processor.py  Anbindung an Ollama, Code aus der Antwort extrahieren
 plugins.py        Modi (Web/Python/C), System-Prompts, Bibliotheken
+design.py         Design-Stile und Qualitätsregeln für den Web-Modus
+inspiration.py    Design-Steckbrief von einer echten Webseite erstellen
 runner.py         Python/C ausführen mit Zeitlimit
 workspace.py      Versionen und Verlauf pro Modus
 templates/        HTML der Oberfläche (index.html)

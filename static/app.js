@@ -7,6 +7,7 @@
 
     const el = {
         modes: $("#modes"), chat: $("#chat"), libs: $("#libs"),
+        design: $("#design"), style: $("#style"), styleSummary: $("#style-summary"), inspiration: $("#inspiration"),
         composer: $("#composer"), prompt: $("#prompt"), send: $("#send"), stop: $("#stop"),
         version: $("#version"), run: $("#run"), undo: $("#undo"), open: $("#open"),
         download: $("#download"), reset: $("#reset"), devices: $("#devices"),
@@ -28,7 +29,8 @@
 
     const state = {
         mode: cfg.plugins.some((p) => p.key === pref.get("mode")) ? pref.get("mode") : cfg.plugins[0].key,
-        libs: new Set(pref.get("libs", [])),
+        libs: new Set(pref.get("libs", ["photos", "icons"])),
+        style: pref.get("style", ""),
         tab: {},            // zuletzt gewählter Tab pro Modus
         code: "",
         version: 0,
@@ -121,6 +123,31 @@
         }
     }
 
+    function renderDesign() {
+        el.design.hidden = !plugin().supportsLibraries;
+        const auto = node("option", "", "✦ Automatisch – passend zum Thema");
+        auto.value = "";
+        el.style.replaceChildren(auto, ...cfg.styles.map((s) => {
+            const o = node("option", "", s.label);
+            o.value = s.key;
+            return o;
+        }));
+        if (!cfg.styles.some((s) => s.key === state.style)) state.style = "";
+        el.style.value = state.style;
+        updateStyleSummary();
+    }
+
+    function updateStyleSummary() {
+        const s = cfg.styles.find((x) => x.key === state.style);
+        el.styleSummary.textContent = s ? s.summary : "Das Modell wählt selbst einen passenden Stil.";
+    }
+
+    el.style.addEventListener("change", () => {
+        state.style = el.style.value;
+        pref.set("style", state.style);
+        updateStyleSummary();
+    });
+
     function switchTab(name) {
         state.tab[state.mode] = name;
         $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
@@ -147,6 +174,7 @@
         pref.set("mode", key);
         renderModes();
         renderLibs();
+        renderDesign();
         applyModeLayout();
         el.output.replaceChildren(node("span", "muted", "Noch nicht ausgeführt."));
         await loadState();
@@ -215,7 +243,10 @@
             const res = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-ProjektX": "1" },
-                body: JSON.stringify({ mode: state.mode, prompt, libraries: [...state.libs] }),
+                body: JSON.stringify({
+                    mode: state.mode, prompt, libraries: [...state.libs],
+                    style: state.style, inspiration: plugin().supportsLibraries ? el.inspiration.value.trim() : "",
+                }),
                 signal: state.controller.signal,
             });
             if (!res.ok) {
@@ -240,7 +271,17 @@
                     if (!line.trim()) continue;
                     const ev = JSON.parse(line);
 
-                    if (ev.type === "chunk") {
+                    if (ev.type === "status") {
+                        status.textContent = ev.text;
+                    } else if (ev.type === "inspiration") {
+                        addMsg("note inspo", "Inspiration:\n" + ev.brief);
+                        el.chat.append(status); // Statuszeile wieder ans Ende
+                        status.textContent = "Modell denkt nach …";
+                    } else if (ev.type === "warning") {
+                        addMsg("bot warn", "⚠ " + ev.text);
+                        el.chat.append(status);
+                        status.textContent = "Modell denkt nach …";
+                    } else if (ev.type === "chunk") {
                         received += ev.text.length;
                         el.editor.value += ev.text;
                         el.editor.scrollTop = el.editor.scrollHeight;
@@ -248,6 +289,7 @@
                     } else if (ev.type === "done") {
                         finished = true;
                         const secs = ((performance.now() - started) / 1000).toFixed(1);
+                        el.inspiration.value = ""; // Inspiration gilt nur für diese Generierung
                         await loadState(); // baut den Chat aus dem Verlauf neu auf
                         addMsg("bot ok", `✓ Version ${ev.version} fertig (${secs} s)`);
                         if (plugin().preview === "html") switchTab("preview");
@@ -394,6 +436,7 @@
     // ---------- Start ----------
     renderModes();
     renderLibs();
+    renderDesign();
     applyModeLayout();
     loadState();
     el.prompt.focus();
