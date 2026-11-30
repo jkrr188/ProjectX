@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ProjektX</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c5cff'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>X</text></svg>">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<aside class="sidebar">
+    <header class="brand">
+        <div class="logo">X</div>
+        <div>
+            <h1>ProjektX</h1>
+            <span class="model" title="Ollama-Modell (PROJEKTX_MODEL)"><i></i>{{ config.model }}</span>
+        </div>
+    </header>
+
+    <nav class="modes" id="modes" role="tablist" aria-label="Modus"></nav>
+
+    <section class="chat" id="chat" aria-live="polite"></section>
+
+    <div class="libs" id="libs" aria-label="Bibliotheken"></div>
+
+    <form class="composer" id="composer">
+        <textarea id="prompt" rows="4" required aria-label="Prompt"></textarea>
+        <div class="composer-row">
+            <span class="hint"><kbd>Strg</kbd> + <kbd>Enter</kbd></span>
+            <button type="button" id="stop" class="btn ghost" hidden>■ Stopp</button>
+            <button type="submit" id="send" class="btn primary">Generieren</button>
+        </div>
+    </form>
+</aside>
+
+<main class="stage">
+    <div class="toolbar">
+        <div class="tabs" role="tablist">
+            <button class="tab" data-tab="preview">Vorschau</button>
+            <button class="tab" data-tab="code">Code</button>
+            <button class="tab" data-tab="output">Ausgabe</button>
+        </div>
+
+        <div class="devices" id="devices" title="Breite der Vorschau">
+            <button class="icon-btn active" data-width="100%" title="Desktop">🖥</button>
+            <button class="icon-btn" data-width="820px" title="Tablet">▭</button>
+            <button class="icon-btn" data-width="390px" title="Handy">📱</button>
+        </div>
+
+        <div class="actions">
+            <span class="version" id="version">v0</span>
+            <button id="run" class="btn primary sm" title="Strg + Shift + Enter">▶ Ausführen</button>
+            <button id="undo" class="btn sm" title="Letzte Version verwerfen">↶ Undo</button>
+            <button id="open" class="btn sm" title="Vorschau in neuem Tab">↗ Tab</button>
+            <button id="download" class="btn sm" title="Aktuelle Version herunterladen">⤓</button>
+            <button id="reset" class="btn sm danger" title="Alle Versionen dieses Modus löschen">Neu</button>
+        </div>
+    </div>
+
+    <section class="panel" data-panel="preview">
+        <div class="frame-wrap" id="frame-wrap">
+            <iframe id="frame" title="Vorschau"
+                    sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+        </div>
+        <div class="empty" id="empty">
+            <div class="empty-logo">X</div>
+            <h2>Noch nichts gebaut</h2>
+            <p>Beschreib links, was du willst – die Seite erscheint hier.<br>JavaScript ist aktiviert.</p>
+        </div>
+    </section>
+
+    <section class="panel" data-panel="code">
+        <div class="editor-bar">
+            <span id="code-status" class="muted"></span>
+            <span class="spacer"></span>
+            <button id="copy" class="btn sm">Kopieren</button>
+            <button id="save" class="btn sm" title="Strg + S">Als neue Version speichern</button>
+        </div>
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </section>
+
+    <section class="panel" data-panel="output">
+        <div class="io">
+            <div class="io-col">
+                <label for="stdin">stdin</label>
+                <textarea id="stdin" spellcheck="false" placeholder="Eingabe für das Programm (optional)"></textarea>
+            </div>
+            <div class="io-col grow">
+                <label>Ausgabe</label>
+                <div id="output" class="output"><span class="muted">Noch nicht ausgeführt.</span></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>window.PROJEKTX = {{ config|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
