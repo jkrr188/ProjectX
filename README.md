@@ -66,7 +66,8 @@ nlp_processor.py  Anbindung an Ollama, Code aus der Antwort extrahieren
 plugins.py        Modi (Web/Python/C), System-Prompts, Bibliotheken
 runner.py         Python/C ausführen mit Zeitlimit
 workspace.py      Versionen und Verlauf pro Modus
-templates/        Oberfläche (index.html)
+templates/        HTML der Oberfläche (index.html)
+static/           JavaScript und CSS der Oberfläche
 ```
 
 ## Sicherheit
