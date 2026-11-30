@@ -9,7 +9,7 @@
         modes: $("#modes"), chat: $("#chat"), libs: $("#libs"),
         design: $("#design"), style: $("#style"), styleSummary: $("#style-summary"), inspiration: $("#inspiration"),
         composer: $("#composer"), prompt: $("#prompt"), send: $("#send"), stop: $("#stop"),
-        version: $("#version"), run: $("#run"), undo: $("#undo"), open: $("#open"),
+        version: $("#version"), run: $("#run"), undo: $("#undo"), open: $("#open"), playground: $("#playground"),
         download: $("#download"), reset: $("#reset"), devices: $("#devices"),
         frame: $("#frame"), frameWrap: $("#frame-wrap"), empty: $("#empty"),
         editor: $("#editor"), codeStatus: $("#code-status"), save: $("#save"), copy: $("#copy"),
@@ -40,6 +40,7 @@
     };
 
     const plugin = () => cfg.plugins.find((p) => p.key === state.mode);
+    const PLAYGROUND_LANG = { web: "html", python: "python" };
 
     // ---------- Helfer ----------
     async function api(path, body) {
@@ -162,6 +163,7 @@
         $(".tab[data-tab=output]").hidden = !p.runnable;
         el.run.hidden = !p.runnable;
         el.open.hidden = !isWeb;
+        el.playground.hidden = !PLAYGROUND_LANG[p.key];
         el.prompt.placeholder = p.placeholder;
         el.editor.style.tabSize = isWeb ? 2 : 4;
         switchTab(state.tab[p.key] || (isWeb ? "preview" : "code"));
@@ -193,6 +195,7 @@
         const has = state.version > 0;
         el.undo.disabled = el.download.disabled = el.reset.disabled = !has || state.busy;
         el.open.disabled = !has;
+        el.playground.disabled = !has;
     }
 
     async function loadState() {
@@ -408,6 +411,27 @@
     });
 
     el.open.addEventListener("click", () => window.open(`/preview/${state.mode}`, "_blank", "noopener"));
+
+    // Code im Playground öffnen: komprimiert im URL-Hash (wird nicht an einen Server geschickt)
+    async function compressForUrl(text) {
+        const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+        const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    el.playground.addEventListener("click", async () => {
+        const lang = PLAYGROUND_LANG[state.mode];
+        const code = el.editor.value || state.code;
+        if (!lang || !code.trim()) return;
+        try {
+            const params = new URLSearchParams({ c: await compressForUrl(code), l: lang });
+            window.open(`${cfg.playground}#${params}`, "_blank", "noopener");
+        } catch (e) {
+            toast("Konnte Playground nicht öffnen: " + e.message, true);
+        }
+    });
 
     el.copy.addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(el.editor.value); toast("Kopiert"); }
