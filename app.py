@@ -8,6 +8,7 @@ Konfiguration über Umgebungsvariablen:
     PROJEKTX_MODEL=qwen2.5-coder   PROJEKTX_NUM_CTX=16384
     PROJEKTX_PORT=5000             PROJEKTX_DEBUG=1
     PROJEKTX_RUN_TIMEOUT=10        PROJEKTX_WORKSPACE=/pfad/zum/ordner
+    PROJEKTX_ALLOWED_HOSTS=meinpc.local   (zusätzliche erlaubte Hostnamen)
 """
 
 from __future__ import annotations
@@ -31,8 +32,29 @@ WORKSPACE_ROOT = Path(os.environ.get("PROJEKTX_WORKSPACE", BASE_DIR / "workspace
 # damit generierter Code nicht auf die API dieser App zugreifen kann.
 PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads"
 
+# Schutz gegen DNS-Rebinding: Eine fremde Webseite kann ihren Domainnamen auf
+# 127.0.0.1 zeigen lassen und dann "same-origin" auf diese App zugreifen –
+# inklusive /api/run. Deshalb nur Anfragen mit lokalem Host-Header annehmen.
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"} | {
+    h.strip().lower() for h in os.environ.get("PROJEKTX_ALLOWED_HOSTS", "").split(",") if h.strip()
+}
+
 app = Flask(__name__)
 _locks = {key: threading.Lock() for key in PLUGINS}
+
+
+def _hostname(host: str) -> str:
+    """'localhost:5000' -> 'localhost', '[::1]:5000' -> '::1'."""
+    host = host.strip().lower()
+    if host.startswith("["):
+        return host[1 : host.find("]")] if "]" in host else host
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+
+
+@app.before_request
+def _check_host():
+    if _hostname(request.host) not in ALLOWED_HOSTS:
+        abort(403, description="Unerlaubter Host-Header.")
 
 
 # ---------------------------------------------------------------------------
