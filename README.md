@@ -6,6 +6,20 @@ Du beschreibst in normaler Sprache, was du willst – ein lokales Modell über
 Live-Vorschau an (Web) oder führt ihn direkt aus (Python/C).
 Jede Generierung wird als Version gespeichert, mit Verlauf und Rückgängig.
 
+## Code-Playground
+
+Im Ordner [`playground/`](playground/) liegt ein eigenständiger **Code-Playground**:
+Code (z. B. von einer KI) links einfügen, rechts läuft die App – Python inklusive
+numpy/pandas/matplotlib, tkinter, turtle und pygame sowie HTML, CSS, JavaScript,
+React und TypeScript mit automatisch geladenen Libraries. Alles läuft im Browser.
+
+```bash
+python3 playground/serve.py
+```
+
+In ProjektX öffnet der Knopf **▶ Playground** den aktuellen Web- oder Python-Code
+direkt dort. Details in [playground/README.md](playground/README.md).
+
 ## Voraussetzungen
 
 - Python 3.10+
@@ -83,6 +97,7 @@ ein Code-Modell mit mindestens 14B Parametern (z. B. `qwen2.5-coder:14b` oder
 | `PROJEKTX_RUN_TIMEOUT` | `10` | Zeitlimit beim Ausführen in Sekunden |
 | `PROJEKTX_WORKSPACE` | `./workspace` | Wo die Versionen gespeichert werden |
 | `PROJEKTX_ALLOWED_HOSTS` | – | Weitere erlaubte Hostnamen, kommagetrennt |
+| `PROJEKTX_PLAYGROUND_URL` | `http://127.0.0.1:8000/` | Adresse des Code-Playgrounds |
 
 ## Projektstruktur
 
@@ -96,6 +111,7 @@ runner.py         Python/C ausführen mit Zeitlimit
 workspace.py      Versionen und Verlauf pro Modus
 templates/        HTML der Oberfläche (index.html)
 static/           JavaScript und CSS der Oberfläche
+playground/       Eigenständiger Code-Playground (läuft komplett im Browser)
 ```
 
 ## Sicherheit

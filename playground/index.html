@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Code Playground</title>
+    <meta name="description" content="Python, HTML, CSS, JavaScript, React und TypeScript direkt im Browser ausführen – Libraries werden automatisch geladen.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2322c55e'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/codemirror.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand"><span class="logo">▶</span><b>Playground</b></div>
+
+    <label class="field" title="Sprache – bei „Automatisch“ wird sie aus dem Code erkannt">
+        <select id="lang">
+            <option value="auto">Automatisch</option>
+            <option value="python">Python</option>
+            <option value="html">HTML</option>
+            <option value="css">CSS</option>
+            <option value="js">JavaScript</option>
+            <option value="jsx">React (JSX)</option>
+            <option value="ts">TypeScript</option>
+            <option value="tsx">React (TSX)</option>
+        </select>
+    </label>
+    <span class="pill" id="detected" hidden></span>
+
+    <label class="field" title="Beispiele laden">
+        <select id="examples"><option value="">Beispiele …</option></select>
+    </label>
+
+    <span class="spacer"></span>
+    <span class="status" id="status" role="status"></span>
+
+    <div class="tools">
+        <button class="btn ghost icon" id="menu-btn" title="Mehr" aria-haspopup="true">⋯</button>
+        <div class="menu" id="menu" hidden>
+            <button data-action="share">🔗 Link zum Teilen kopieren</button>
+            <button data-action="download">⤓ Code herunterladen</button>
+            <button data-action="open">📂 Datei öffnen …</button>
+            <button data-action="format">⇥ Code-Fences entfernen</button>
+            <button data-action="restart">↻ Python neu starten</button>
+            <button data-action="layout">⇅ Layout wechseln</button>
+            <button data-action="help">? Hilfe &amp; Tastenkürzel</button>
+        </div>
+        <input type="file" id="file-input" hidden accept=".py,.html,.htm,.css,.js,.mjs,.jsx,.ts,.tsx,.txt">
+    </div>
+    <button class="btn danger" id="stop" hidden title="Stopp (Esc)">■ Stopp</button>
+    <button class="btn primary" id="run" title="Ausführen (Strg + Enter)">▶ Ausführen</button>
+</header>
+
+<main class="split" id="split">
+    <section class="pane editor-pane px-no-tk-keys" id="editor-pane">
+        <div id="editor"></div>
+        <div class="drop-hint" id="drop-hint">Datei hier ablegen</div>
+    </section>
+
+    <div class="gutter gutter-x" id="gutter-x" title="Ziehen zum Ändern der Breite"></div>
+
+    <section class="pane out-pane" id="out-pane">
+        <div class="app" id="app">
+            <iframe id="web-frame" title="Ausgabe" hidden
+                    sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock allow-downloads"></iframe>
+            <div class="py-app" id="py-app" tabindex="-1" hidden>
+                <canvas id="px-canvas" tabindex="0" hidden width="640" height="480"></canvas>
+                <div id="tk-host" class="tk-host"></div>
+                <div id="turtle-host" class="turtle-host"></div>
+                <div id="plots" class="plots"></div>
+            </div>
+            <div class="placeholder" id="placeholder">
+                <div class="ph-logo">▶</div>
+                <h2>Code einfügen, ausführen, fertig.</h2>
+                <p>Python, HTML, CSS, JavaScript, React und TypeScript laufen direkt im Browser.<br>
+                    Libraries werden automatisch geladen – auch <code>numpy</code>, <code>pandas</code>,
+                    <code>matplotlib</code>, <code>tkinter</code>, <code>turtle</code>, <code>pygame</code>
+                    und npm-Pakete.</p>
+                <p class="muted"><kbd>Strg</kbd> + <kbd>Enter</kbd> zum Ausführen</p>
+            </div>
+        </div>
+
+        <div class="gutter gutter-y" id="gutter-y" title="Ziehen zum Ändern der Höhe"></div>
+
+        <section class="console px-no-tk-keys" id="console-wrap">
+            <div class="console-head">
+                <button class="console-title" id="console-toggle" title="Konsole ein-/ausklappen">
+                    <span class="chev">▾</span> Konsole <span class="badge" id="console-badge" hidden></span>
+                </button>
+                <span class="spacer"></span>
+                <button class="btn ghost sm" id="console-clear" title="Konsole leeren">Leeren</button>
+            </div>
+            <div class="console-body" id="console" tabindex="0"></div>
+        </section>
+    </section>
+</main>
+
+<dialog class="help" id="help">
+    <h2>Playground – Hilfe</h2>
+    <ul>
+        <li><b>Einfügen &amp; ausführen:</b> Code links einfügen (auch mit <code>```python</code>-Fences aus dem Chat) und <kbd>Strg</kbd>+<kbd>Enter</kbd> drücken.</li>
+        <li><b>Python:</b> Pakete wie numpy, pandas, matplotlib, scipy, scikit-learn, requests werden beim Import automatisch geladen. Reine Python-Pakete kommen von PyPI.</li>
+        <li><b>tkinter &amp; turtle</b> sind für den Browser nachgebaut – die meisten Programme laufen, aber nicht jedes Detail.</li>
+        <li><b>pygame</b>, <code>input()</code> und <code>time.sleep()</code> brauchen Chrome oder Edge (dort kann Python pausieren).</li>
+        <li><b>JavaScript/React:</b> <code>import x from "paket"</code> lädt npm-Pakete automatisch. React-Komponenten werden automatisch angezeigt, Tailwind-Klassen funktionieren.</li>
+        <li><b>Nicht möglich:</b> Dateien auf deinem Rechner lesen, echte Fenster außerhalb des Browsers, Node.js-Module wie <code>fs</code>.</li>
+    </ul>
+    <h3>Tastenkürzel</h3>
+    <table>
+        <tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd></td><td>Ausführen</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Stoppen</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Code herunterladen</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>/</kbd></td><td>Zeile auskommentieren</td></tr>
+        <tr><td><kbd>Strg</kbd>+<kbd>L</kbd></td><td>Konsole leeren</td></tr>
+    </table>
+    <form method="dialog"><button class="btn primary">Alles klar</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/mode/jsx/jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/addon/selection/active-line.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
