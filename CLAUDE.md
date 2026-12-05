@@ -24,6 +24,11 @@ Wenn er neues Material erwähnt oder nach Übungen fragt:
    - Für wiederkehrende Rechenaufgaben einen Generator in `lernlib/aufgaben.py` (immer mit lernlib/sympy rechnen).
 3. `python tests/test_lernlib.py` ausführen – muss grün sein.
 4. Bei neuen Themen `themen` in `fach.json` ergänzen.
+5. Steht eine Prüfung an: `klausur` (Probeklausur-Blöcke, Trainer), `lernplan` und `randnotizen` in `fach.json`
+   (Format: `INHALTE.md`). Beweise als geführte Aufgaben (`schritte`), Reihen als `konvergenz`.
+
+Analysis: Klausur Kapitel 0–2 am 9.12.2026 (Skript erlaubt, ohne komplexe Zahlen). Skript-Seite = PDF-Seite − 5.
+Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 
 Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.
 

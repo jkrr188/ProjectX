@@ -16,6 +16,38 @@ Nach jeder Änderung `python tests/test_lernlib.py` laufen lassen.
 
 Werkzeuge: `matrix`, `automat`, `c`, `plotter`.
 
+### Klausur, Lernplan, Randnotizen (optional)
+
+Steht eine Prüfung an, bekommt `fach.json` zusätzlich einen Block `klausur` – dann erscheint der Tab
+**🎓 Klausur** (bis zum Datum als Start-Tab) mit Countdown, Probeklausur, Trainern, Lernplan und Randnotizen.
+Im Üben-Tab stehen die Klausurthemen dann oben.
+
+```json
+"klausur": {
+  "titel": "Analysis-Klausur: Kapitel 0–2", "datum": "2026-12-09", "dauer": 90,
+  "stoff": "Kapitel 0–2 …", "hilfsmittel": "Skript",
+  "themen": ["Logik und Mengen", "Reihen"],
+  "bloecke": [
+    {"titel": "Logik", "punkte": 6, "generatoren": ["ana.normalform", "ana.verneinung"]},
+    {"titel": "Richtig oder falsch?", "punkte": 4, "quiz": 4}
+  ],
+  "trainer": [{"titel": "📊 Konvergenz-Trainer", "text": "…", "link": "#/fach/analysis/ueben/ana.konvergenz"}]
+},
+"lernplan": {"titel": "Lernplan", "tage": [
+  {"datum": "2026-12-05", "titel": "Kapitel 0", "aufgaben": [
+    {"text": "Blatt 1 durcharbeiten", "link": "#/fach/analysis/sheets/ana-b1-1", "sheet": "ana-b1-"},
+    {"text": "Verneinen – 5 richtig", "link": "#/fach/analysis/ueben/ana.verneinung", "generator": "ana.verneinung", "ziel": 5},
+    {"text": "Probeklausur schreiben", "link": "#/fach/analysis/klausur/start", "probeklausur": true}
+  ]}
+]},
+"randnotizen": [{"seite": "S. 2", "wo": "Subjunktion", "text": "¬(A→B) ⇔ A ∧ ¬B"}]
+```
+
+Probeklausur: pro Block wird ein zufälliger Generator gezogen (bzw. `quiz` Fragen aus den Klausurthemen).
+Lernplan-Punkte mit `generator` (auch Liste) + `ziel` haken sich nach so vielen richtigen Aufgaben ab,
+`sheet` (ID-Präfix) nach Bearbeitung aller passenden Sheet-Aufgaben, `probeklausur` nach der ersten Probeklausur.
+Mehrere Generatoren in einem Link mit Komma trennen: `#/fach/analysis/ueben/ana.induktion,ana.teilbarkeit`.
+
 ## `karten.json` (Karteikarten)
 
 ```json
@@ -66,6 +98,20 @@ Dateinamen-Vorschlag: `blatt04.json`, `skript-kapitel3.json`. Aufgaben-IDs müss
 | `regex` | `"referenz": {Automat}` | Regex-Feld |
 | `c` | `"tests": "int main(void) { … CHECK(…); TESTS_FERTIG(); }"` + `"vorlage"` + `"loesung_code"` | C-Editor |
 | `selbst` | – | Textfeld, Selbstkontrolle, KI-Feedback (für Beweise) |
+| `terme` | `"felder": {"q": "x**2+1", "r": "3"}` + `"eingabe": {"typ": "felder", …}` | mehrere Terme, je mathematisch gleich |
+| `intervall` | `"wert": "Union(Interval(-2, 0), FiniteSet(1))"` | Lösungsmenge: `(-oo, -2) ∪ [3; oo)`, `]1;3[`, `{1}`, `∅` |
+| `logik` | `"tafel": "WWFFWFWF", "variablen": ["A","B","C"]` | jede Formel mit dieser Wahrheitstafel (¬ ∧ ∨ → ↔ bzw. ! & \| -> <->) |
+| `schranke` | `"term": "-17/(4*n+10)"` (optional `"potenz": 0`) | Konstante C mit \|term\| ≤ C/n für alle n ≥ 1 |
+| `n_von_eps` | `"folge": "(3*n-1)/(2*n+5)", "grenzwert": "3/2"` | N(ε) mit \|aₙ − a\| < ε für n > N(ε) (`eps` für ε) |
+| `schritte` | `"teile": [check, check, …]` + oberste Ebene `"teile": [{frage, eingabe, erklaerung, loesung}]` | geführte Aufgabe, Schritt für Schritt (Beweis-Trainer) |
+| `konvergenz` | von `lernlib.reihen.bewerten(...)` erzeugt | Konvergenz-Trainer: Kriterium → Kenngröße → Ergebnis |
+
+Für Tests kann jede Prüf-Angabe ein `"beispiel"` mit einer richtigen Antwort enthalten (Pflicht bei `schranke`, `n_von_eps`).
+Eine Wahrheitstafel o. Ä. unter der Frage zeigt `"tabelle_frage": [[Kopf…], [Zeile…]]`, in der Lösung `"tabelle"`.
+
+Geführte Aufgaben am einfachsten aus der lernlib bauen: `aufgaben.induktions_aufgabe(term, f, n0, "sum"|"prod")`,
+`aufgaben.teilbarkeits_aufgabe(f, d, c)`, `aufgaben.eps_n_aufgabe(a_n)`; Reihen für den Konvergenz-Trainer mit
+`reihen.bewerten(tex, "absolut"|"bedingt"|"divergent", term=…, p=…, c=…, quotient=…, wurzel=…, …)`.
 
 Automat-Format: `{"zustaende": [...], "alphabet": ["a","b"], "start": "q0", "akzeptierend": [...], "uebergaenge": [{"von": "q0", "zeichen": "a", "nach": "q1"}]}`
 

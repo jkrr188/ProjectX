@@ -1306,6 +1306,7 @@ def induktions_aufgabe(term, f, n0: int, art: str) -> dict:
     wert0 = term.subs(K, n0)
     f1 = f.subs(N, N + 1)
     verbindung = sp.factor(sp.together(f + neu)) if art == "sum" else sp.factor(sp.together(f * neu))
+    zw = "" if _lt(verbindung) == _lt(f1) else _lt(verbindung) + " = "  # Zwischenschritt nur, wenn er anders aussieht
     op = "+" if art == "sum" else "\\cdot"
     neu_tex = _lt(neu) if art == "sum" else f"\\left({_lt(neu)}\\right)"
     teile = [
@@ -1319,13 +1320,13 @@ def induktions_aufgabe(term, f, n0: int, art: str) -> dict:
          "eingabe": {"typ": "ausdruck", "hinweis": "Term in n"}, "check": {"typ": "ausdruck", "wert": str(neu)}, "loesung": f"${_lt(neu)}$",
          "erklaerung": f"Das ist der {'Summand' if art == 'sum' else 'Faktor'} für $k = n+1$."},
         {"frage": f"Setze die **IV** ein und vereinfache: ${_lt(f)} {op} {neu_tex} = \\;?$", "eingabe": {"typ": "ausdruck", "hinweis": "vereinfachter Term in n"},
-         "check": {"typ": "ausdruck", "wert": str(f1)}, "loesung": f"${_lt(verbindung)} = {_lt(f1)}$",
+         "check": {"typ": "ausdruck", "wert": str(f1)}, "loesung": f"${zw}{_lt(f1)}$",
          "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎"},
     ]
     beweis = (f"**Induktionsanfang** ($n = {n0}$): ${lhs.replace('^{n}', '^{' + str(n0) + '}')} = {_lt(wert0)} = {_lt(f.subs(N, n0))}$ ✓\n\n"
               f"**Induktionsvoraussetzung (IV)**: Für ein $n \\ge {n0}$ gelte $\\displaystyle {lhs} = {_lt(f)}$.\n\n"
               f"**Induktionsbehauptung**: $\\displaystyle {lhs1} = {_lt(f1)}$.\n\n"
-              f"**Induktionsschritt** $n \\to n+1$:\n\n$$ {lhs1} = \\Big({lhs}\\Big) {op} {neu_tex} \\overset{{\\text{{IV}}}}{{=}} {_lt(f)} {op} {neu_tex} = {_lt(verbindung)} = {_lt(f1)} $$")
+              f"**Induktionsschritt** $n \\to n+1$:\n\n$$ {lhs1} = \\Big({lhs}\\Big) {op} {neu_tex} \\overset{{\\text{{IV}}}}{{=}} {_lt(f)} {op} {neu_tex} = {zw}{_lt(f1)} $$")
     return _gefuehrt(f"Beweise mit vollständiger Induktion: Für alle $n \\ge {n0}$ gilt\n\n$$ {lhs} = {_lt(f)}. $$", teile,
                      loesung=beweis,
                      tipps=["Schema aus dem Skript: Induktionsbasis, Induktionsvoraussetzung, Induktionsbehauptung, Induktionsschritt.",

@@ -44,7 +44,7 @@
             "hinweis": "vereinfachter Term in n"
           },
           "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎",
-          "loesung": "$\\frac{n + 1}{n + 2} = \\frac{n + 1}{n + 2}$"
+          "loesung": "$\\frac{n + 1}{n + 2}$"
         }
       ],
       "check": {
@@ -73,7 +73,7 @@
         "Spalte den letzten Summanden ab (Bemerkung 7) und setze für den Rest die IV ein.",
         "Markiere in der Klausur die Stelle, an der du die IV benutzt (z. B. „$\\overset{IV}{=}$“)."
       ],
-      "loesung": "**Induktionsanfang** ($n = 1$): $\\sum_{k=1}^{1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{1}{2} = \\frac{1}{2}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 1$ gelte $\\displaystyle \\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n}{n + 1}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n + 1}{n + 2}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\Big(\\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)}\\Big) + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} \\overset{\\text{IV}}{=} \\frac{n}{n + 1} + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} = \\frac{n + 1}{n + 2} = \\frac{n + 1}{n + 2} $$"
+      "loesung": "**Induktionsanfang** ($n = 1$): $\\sum_{k=1}^{1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{1}{2} = \\frac{1}{2}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 1$ gelte $\\displaystyle \\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n}{n + 1}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n + 1}{n + 2}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\Big(\\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)}\\Big) + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} \\overset{\\text{IV}}{=} \\frac{n}{n + 1} + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} = \\frac{n + 1}{n + 2} $$"
     },
     {
       "id": "ana-b3-2",
@@ -117,7 +117,7 @@
             "hinweis": "vereinfachter Term in n"
           },
           "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎",
-          "loesung": "$\\frac{n + 2}{2 \\left(n + 1\\right)} = \\frac{n + 2}{2 \\left(n + 1\\right)}$"
+          "loesung": "$\\frac{n + 2}{2 \\left(n + 1\\right)}$"
         }
       ],
       "check": {
@@ -146,7 +146,7 @@
         "Spalte den letzten Faktor ab (Bemerkung 7) und setze für den Rest die IV ein.",
         "Markiere in der Klausur die Stelle, an der du die IV benutzt (z. B. „$\\overset{IV}{=}$“)."
       ],
-      "loesung": "**Induktionsanfang** ($n = 2$): $\\prod_{k=2}^{2} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{3}{4} = \\frac{3}{4}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 2$ gelte $\\displaystyle \\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 1}{2 n}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\Big(\\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right)\\Big) \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) \\overset{\\text{IV}}{=} \\frac{n + 1}{2 n} \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)} = \\frac{n + 2}{2 \\left(n + 1\\right)} $$"
+      "loesung": "**Induktionsanfang** ($n = 2$): $\\prod_{k=2}^{2} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{3}{4} = \\frac{3}{4}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 2$ gelte $\\displaystyle \\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 1}{2 n}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\Big(\\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right)\\Big) \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) \\overset{\\text{IV}}{=} \\frac{n + 1}{2 n} \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)} $$"
     },
     {
       "id": "ana-b3-3",
