@@ -1714,3 +1714,6 @@ def _konvergenz(rng):
                   "Fakultäten oder $c^n$ ⇒ Quotientenkriterium. Alles hoch $n$ ⇒ Wurzelkriterium. Brüche aus Polynomen ⇒ Vergleich mit $\\sum 1/n^p$.",
                   "$(-1)^n$ ⇒ Leibniz für Konvergenz, $\\sum|a_n|$ getrennt für absolute Konvergenz."],
     }
+
+
+from . import aufgaben_ana2  # noqa: E402,F401  (weitere Analysis-Übungsmethoden)
