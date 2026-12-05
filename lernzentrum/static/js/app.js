@@ -136,8 +136,13 @@ function uebenTab(box, d, rest) {
     const id = d.fach.id;
     if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
     if (!(d.fach.klausur && d.fach.klausur.datum >= new Date().toISOString().slice(0, 10)) && d.statistik.versuche) box.append(fortschrittKarte(d));
+    const modus = speicher.get("ueben.modus", "alle");
+    const G = d.generatoren.filter((g) => modus === "alle" || g.modus === modus);
+    const zahl = (m) => d.generatoren.filter((g) => g.modus === m).length;
+    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `🖱 Am PC (${zahl("pc")})`], ["blatt", `📝 Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
+        el("button", { class: "btn sm" + (m === modus ? " primary" : ""), onclick: () => { speicher.set("ueben.modus", m); box.replaceChildren(); uebenTab(box, d, rest); } }, text)));
     const themen = {};
-    d.generatoren.forEach((g) => (themen[g.thema] ||= []).push(g));
+    G.forEach((g) => (themen[g.thema] ||= []).push(g));
     const st = d.statistik.themen;
     const kl = d.fach.klausur;
     const klThemen = kl && kl.datum >= new Date().toISOString().slice(0, 10) ? kl.themen || [] : [];
@@ -149,13 +154,15 @@ function uebenTab(box, d, rest) {
             el("h3", {}, thema, klThemen.includes(thema) ? el("span", { class: "pill klausur-pill" }, "📌 Klausur") : "",
                 t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
             el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
-                el("b", {}, g.titel), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "🖱 PC" : "📝 Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
     };
-    const klausurGens = d.generatoren.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
+    const klausurGens = G.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
     box.append(
+        el("div", { class: "row", style: { marginBottom: "14px" } }, wahl,
+            el("span", { class: "muted" }, modus === "pc" ? "Nur Aufgaben zum Anklicken – Tasten 1–9 wählen, Enter prüft und geht weiter." : modus === "blatt" ? "Rechenaufgaben: erst auf Papier lösen, dann das Ergebnis eintippen." : "")),
         el("div", { class: "row", style: { marginBottom: "18px" } },
             klausurGens.length ? el("button", { class: "btn primary", onclick: () => trainieren(box, id, klausurGens, true) }, "🎓 Klausurstoff gemischt") : "",
-            el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, d.generatoren.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
+            el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, G.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
             el("span", { class: "muted" }, "Unendlich viele Aufgaben mit Lösungsweg – schwache Themen kommen öfter dran.")),
         el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.length || klThemen.includes(t)).map(themaBox)),
         klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen (nicht in der Klausur)"),
@@ -455,3 +462,18 @@ function tutorTab(box, d) {
 
 modelleLaden();
 navLaden().then(router).catch((e) => main.replaceChildren(el("div", { class: "rueckmeldung bad" }, "Server nicht erreichbar: " + e.message)));
+
+// Tastatur für Klick-Aufgaben: 1–9 wählt eine Option, Enter prüft bzw. geht zur nächsten Aufgabe.
+document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.closest?.(".CodeMirror")) return;
+    if (!/\/(ueben|sheets)\//.test(location.hash) && !location.hash.includes("/mix")) return;
+    const opts = [...main.querySelectorAll(".option")].filter((o) => !o.disabled);
+    if (/^[1-9]$/.test(e.key) && opts[+e.key - 1]) {
+        e.preventDefault();
+        opts[+e.key - 1].click();
+    } else if (e.key === "Enter" && e.target.tagName !== "BUTTON") {
+        const knoepfe = [...main.querySelectorAll("button.btn")].filter((b) => !b.hidden && !b.disabled);
+        const ziel = knoepfe.find((b) => b.textContent.startsWith("Nächste") && b.classList.contains("primary")) || knoepfe.find((b) => b.textContent === "Prüfen");
+        if (ziel) { e.preventDefault(); ziel.click(); }
+    }
+});
