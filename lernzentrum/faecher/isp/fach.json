@@ -1,0 +1,19 @@
+{
+  "id": "isp",
+  "name": "ISP",
+  "langname": "Introduction to Structured Programming (C)",
+  "icon": "⚙️",
+  "farbe": "#38bdf8",
+  "beschreibung": "C: Zeiger, Arrays, Strings, Structs, dynamischer Speicher mit malloc/realloc/free",
+  "themen": [
+    "C-Grundlagen",
+    "Zeiger und Arrays",
+    "Strings",
+    "Speicher und Datentypen",
+    "Dynamischer Speicher",
+    "Structs und Listen"
+  ],
+  "werkzeuge": [
+    "c"
+  ]
+}

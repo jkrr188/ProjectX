@@ -1,0 +1,36 @@
+# Hinweise für Claude
+
+Monorepo: ein Ordner pro Projekt (`lernzentrum/`, `playground/`, `app-generator/`). Projekte sind
+unabhängig – keine Imports zwischen den Ordnern. Neue Projekte bekommen einen eigenen Ordner und
+einen Eintrag in der Tabelle der Haupt-`README.md`.
+
+Sprache: Oberfläche, Kommentare, Commit-Nachrichten und Antworten auf **Deutsch**.
+
+## Lernzentrum (`lernzentrum/`)
+
+Übungs-App für die Uni-Fächer. Fach-Ordner: `faecher/nrla` (Numerisches Rechnen und Lineare
+Algebra), `faecher/analysis`, `faecher/isp` (C: malloc/realloc, Zeiger, Strings, Structs),
+`faecher/automaten` (Automata Theory).
+
+Der Nutzer lädt Skripte und Übungsblätter nach `faecher/<fach>/material/{skript,sheets,notizen}/` hoch.
+Wenn er neues Material erwähnt oder nach Übungen fragt:
+
+1. Das Material lesen (PDFs mit dem Read-Tool, Seitenbereiche angeben).
+2. Daraus **praxisnahe** Inhalte erstellen – Fokus auf Üben, keine Lesetexte:
+   - Sheet-Aufgaben nach `faecher/<fach>/aufgaben/<blatt>.json` (Format: `INHALTE.md`), mit gestuften
+     Tipps, Musterlösung und – wo möglich – automatischem Check (`zahl`, `ausdruck`, `matrix`, `c`, `automat`, `regex` …).
+     Notation und Bezeichnungen aus dem Skript übernehmen; `quelle` auf die Datei setzen.
+   - Karteikarten (`karten.json`, neue Karten hinten anhängen, IDs nie ändern) und Quizfragen (`quiz.json`).
+   - Für wiederkehrende Rechenaufgaben einen Generator in `lernlib/aufgaben.py` (immer mit lernlib/sympy rechnen).
+3. `python tests/test_lernlib.py` ausführen – muss grün sein.
+4. Bei neuen Themen `themen` in `fach.json` ergänzen.
+
+Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.
+
+## Playground (`playground/`)
+
+Statische Seite, alles läuft im Browser (Pyodide, Babel, esm.sh). Starten: `python3 playground/serve.py`.
+
+## App-Generator (`app-generator/`)
+
+Flask-App mit Ollama. Starten: `cd app-generator && python app.py`.

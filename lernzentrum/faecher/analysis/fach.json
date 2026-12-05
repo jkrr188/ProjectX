@@ -1,0 +1,20 @@
+{
+  "id": "analysis",
+  "name": "Analysis",
+  "langname": "Analysis",
+  "icon": "∫",
+  "farbe": "#a855f7",
+  "beschreibung": "Folgen, Reihen, Stetigkeit, Differential- und Integralrechnung, Taylor",
+  "themen": [
+    "Folgen und Grenzwerte",
+    "Reihen",
+    "Stetigkeit",
+    "Differentialrechnung",
+    "Taylor",
+    "Integralrechnung",
+    "Beweistechniken"
+  ],
+  "werkzeuge": [
+    "plotter"
+  ]
+}

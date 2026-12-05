@@ -1,0 +1,120 @@
+[
+  {
+    "id": "automaten-q001",
+    "thema": "Pumping-Lemma",
+    "frage": "Welche Sprache ist regulär?",
+    "optionen": [
+      "$\\{a^nb^n\\}$",
+      "$\\{ww\\}$",
+      "$\\{a^n \\mid n \\text{ gerade}\\}$",
+      "$\\{a^{n^2}\\}$"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "$(aa)^*$"
+  },
+  {
+    "id": "automaten-q002",
+    "thema": "NFA und DFA",
+    "frage": "Ein NFA hat 3 Zustände. Wie viele Zustände hat der Potenzmengen-DFA höchstens?",
+    "optionen": [
+      "3",
+      "6",
+      "8",
+      "9"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "2³ = 8"
+  },
+  {
+    "id": "automaten-q003",
+    "thema": "Reguläre Ausdrücke",
+    "frage": "Welches Wort gehört NICHT zu $(ab)^*a$?",
+    "optionen": [
+      "a",
+      "aba",
+      "abab",
+      "ababa"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "Muss auf a enden."
+  },
+  {
+    "id": "automaten-q004",
+    "thema": "Abschlusseigenschaften",
+    "frage": "Schnitt zweier regulärer Sprachen ist …",
+    "optionen": [
+      "immer regulär",
+      "nie regulär",
+      "manchmal regulär",
+      "kontextfrei, aber nicht regulär"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Produktautomat."
+  },
+  {
+    "id": "automaten-q005",
+    "thema": "Pumping-Lemma",
+    "frage": "Das Pumping-Lemma kann man benutzen, um zu zeigen, dass eine Sprache …",
+    "optionen": [
+      "regulär ist",
+      "nicht regulär ist",
+      "kontextfrei ist",
+      "entscheidbar ist"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": ""
+  },
+  {
+    "id": "automaten-q006",
+    "thema": "Grammatiken",
+    "frage": "$S \\to aSb \\mid \\varepsilon$ erzeugt …",
+    "optionen": [
+      "$\\{a^nb^n\\}$",
+      "$(ab)^*$",
+      "$a^*b^*$",
+      "$\\{a^nb^m \\mid n \\ge m\\}$"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": ""
+  },
+  {
+    "id": "automaten-q007",
+    "thema": "Endliche Automaten",
+    "frage": "Ein DFA ohne akzeptierende Zustände akzeptiert …",
+    "optionen": [
+      "$\\Sigma^*$",
+      "$\\{\\varepsilon\\}$",
+      "$\\emptyset$",
+      "nur das leere Wort"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": ""
+  },
+  {
+    "id": "automaten-q008",
+    "thema": "Reguläre Ausdrücke",
+    "frage": "$(a|b)^*$ und $(a^*b^*)^*$ beschreiben …",
+    "optionen": [
+      "dieselbe Sprache",
+      "verschiedene Sprachen"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Beide: alle Wörter über {a,b}."
+  }
+]

@@ -1,0 +1,128 @@
+"""Karteikarten mit Wiederholung im Abstand (vereinfachtes SM-2) und Lernfortschritt.
+
+Gespeichert in daten/fortschritt.json (persönlich, nicht im Repo).
+Bewertung einer Karte: 0 = nochmal, 1 = schwer, 2 = gut, 3 = leicht.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATEI = ROOT / "daten" / "fortschritt.json"
+_lock = threading.Lock()
+
+
+def heute() -> str:
+    return dt.date.today().isoformat()
+
+
+def _laden() -> dict:
+    try:
+        return json.loads(DATEI.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"karten": {}, "versuche": [], "tage": []}
+
+
+def _speichern(data: dict) -> None:
+    DATEI.parent.mkdir(parents=True, exist_ok=True)
+    tmp = DATEI.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(DATEI)
+
+
+def _tag_merken(data: dict) -> None:
+    if heute() not in data["tage"]:
+        data["tage"].append(heute())
+        data["tage"] = data["tage"][-400:]
+
+
+def karte_bewerten(fach: str, karte: str, note: int) -> dict:
+    """Nächsten Termin einer Karte berechnen (SM-2-artig)."""
+    with _lock:
+        data = _laden()
+        key = f"{fach}:{karte}"
+        k = data["karten"].get(key, {"ef": 2.5, "intervall": 0, "wdh": 0})
+        note = max(0, min(3, int(note)))
+        if note == 0:
+            k["wdh"], k["intervall"] = 0, 0
+        else:
+            k["wdh"] += 1
+            if k["wdh"] == 1:
+                k["intervall"] = 1 if note < 3 else 3
+            elif k["wdh"] == 2:
+                k["intervall"] = 3 if note < 3 else 6
+            else:
+                faktor = {1: 1.2, 2: k["ef"], 3: k["ef"] * 1.3}[note]
+                k["intervall"] = max(1, round(k["intervall"] * faktor))
+        k["ef"] = max(1.3, k["ef"] + {0: -0.3, 1: -0.15, 2: 0.0, 3: 0.1}[note])
+        k["faellig"] = (dt.date.today() + dt.timedelta(days=k["intervall"])).isoformat()
+        k["zuletzt"] = heute()
+        data["karten"][key] = k
+        _tag_merken(data)
+        _speichern(data)
+        return k
+
+
+def faellige(fach: str, karten_ids: list[str], neu_pro_tag: int = 15) -> dict:
+    """Welche Karten sind heute dran? Neue Karten nur bis zum Tageslimit."""
+    data = _laden()
+    t = heute()
+    faellig, neu = [], []
+    neu_heute = sum(1 for key, k in data["karten"].items() if key.startswith(fach + ":") and k.get("wdh") == 1 and k.get("zuletzt") == t)
+    for kid in karten_ids:
+        k = data["karten"].get(f"{fach}:{kid}")
+        if k is None:
+            neu.append(kid)
+        elif k.get("faellig", t) <= t:
+            faellig.append(kid)
+    return {"faellig": faellig, "neu": neu[: max(0, neu_pro_tag - neu_heute)], "neu_gesamt": len(neu)}
+
+
+def versuch(fach: str, aufgabe: str, thema: str, richtig: bool) -> None:
+    with _lock:
+        data = _laden()
+        data["versuche"].append({"zeit": dt.datetime.now().isoformat(timespec="seconds"), "fach": fach, "aufgabe": aufgabe,
+                                 "thema": thema, "richtig": bool(richtig)})
+        data["versuche"] = data["versuche"][-8000:]
+        _tag_merken(data)
+        _speichern(data)
+
+
+def serie(data: dict | None = None) -> int:
+    """Wie viele Tage in Folge wurde gelernt?"""
+    data = data or _laden()
+    tage = set(data["tage"])
+    n, d = 0, dt.date.today()
+    if d.isoformat() not in tage:
+        d -= dt.timedelta(days=1)
+    while d.isoformat() in tage:
+        n += 1
+        d -= dt.timedelta(days=1)
+    return n
+
+
+def statistik(fach: str | None = None) -> dict:
+    data = _laden()
+    vs = [v for v in data["versuche"] if fach is None or v["fach"] == fach]
+    themen: dict[str, dict] = {}
+    for v in vs:
+        t = themen.setdefault(v["thema"] or "Sonstiges", {"versuche": 0, "richtig": 0, "letzte": []})
+        t["versuche"] += 1
+        t["richtig"] += v["richtig"]
+        t["letzte"] = (t["letzte"] + [v["richtig"]])[-10:]
+    for t in themen.values():
+        t["quote"] = round(100 * sum(t["letzte"]) / len(t["letzte"])) if t["letzte"] else 0
+    karten = {k: v for k, v in data["karten"].items() if fach is None or k.startswith(fach + ":")}
+    heute_ = heute()
+    return {
+        "versuche": len(vs), "richtig": sum(v["richtig"] for v in vs),
+        "heute": sum(1 for v in vs if v["zeit"].startswith(heute_)),
+        "themen": themen,
+        "schwach": sorted((name for name, t in themen.items() if t["versuche"] >= 3), key=lambda n: themen[n]["quote"])[:3],
+        "karten_gelernt": len(karten), "karten_faellig": sum(1 for k in karten.values() if k.get("faellig", heute_) <= heute_),
+        "serie": serie(data),
+    }

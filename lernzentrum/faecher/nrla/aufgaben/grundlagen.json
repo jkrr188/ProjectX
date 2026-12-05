@@ -1,0 +1,82 @@
+{
+  "titel": "Grundlagen-Sheet (Beispiele)",
+  "quelle": "Start-Inhalt",
+  "aufgaben": [
+    {
+      "id": "nrla-s1",
+      "titel": "LGS mit Parameter",
+      "thema": "Lineare Gleichungssysteme",
+      "frage": "Für welche $t \\in \\mathbb{R}$ hat das System $$\\begin{aligned} x + 2y &= 1 \\\\ 2x + t\\,y &= 3 \\end{aligned}$$ **keine** Lösung? Gib $t$ an.",
+      "tipps": [
+        "Berechne die Determinante der Koeffizientenmatrix in Abhängigkeit von $t$.",
+        "Für $\\det = 0$ prüfe, ob ein Widerspruch entsteht."
+      ],
+      "loesung": "$\\det = t - 4$. Für $t \\ne 4$ genau eine Lösung. Für $t = 4$: zweite Zeile minus 2·erste ergibt $0 = 1$ – Widerspruch. Also $t = 4$.",
+      "check": {
+        "typ": "zahl",
+        "wert": "4"
+      }
+    },
+    {
+      "id": "nrla-s2",
+      "titel": "Auslöschung vermeiden",
+      "thema": "Gleitkommazahlen",
+      "frage": "Für große $x$ ist $f(x) = \\sqrt{x+1} - \\sqrt{x}$ numerisch ungünstig. Forme $f$ so um, dass keine Auslöschung auftritt, und gib den neuen Term an.",
+      "tipps": [
+        "Erweitere mit $\\sqrt{x+1} + \\sqrt{x}$.",
+        "Dritte binomische Formel im Zähler."
+      ],
+      "loesung": "$f(x) = \\dfrac{1}{\\sqrt{x+1} + \\sqrt{x}}$ – jetzt wird nur addiert.",
+      "check": {
+        "typ": "ausdruck",
+        "wert": "1/(sqrt(x+1)+sqrt(x))"
+      }
+    },
+    {
+      "id": "nrla-s3",
+      "titel": "Eigenvektoren",
+      "thema": "Eigenwerte",
+      "frage": "Bestimme einen Eigenvektor von $A = \\begin{pmatrix} 4 & 1 \\\\ 2 & 3 \\end{pmatrix}$ zum Eigenwert $\\lambda = 5$. Gib ihn als $(v_1, v_2)$ mit $v_1 = 1$ an.",
+      "tipps": [
+        "Löse $(A - 5E)v = 0$.",
+        "$A - 5E = \\begin{pmatrix} -1 & 1 \\\\ 2 & -2\\end{pmatrix}$"
+      ],
+      "loesung": "$-v_1 + v_2 = 0$ ⇒ $v = (1, 1)^T$.",
+      "check": {
+        "typ": "vektor",
+        "werte": [
+          "1",
+          "1"
+        ]
+      }
+    },
+    {
+      "id": "nrla-s4",
+      "titel": "Beweis: Inverse ist eindeutig",
+      "thema": "Matrizen",
+      "frage": "Zeige: Ist $A$ invertierbar und sind $B$ und $C$ beide Inverse von $A$, dann gilt $B = C$.",
+      "tipps": [
+        "Starte mit $B = BE$.",
+        "Ersetze $E$ durch $AC$ und nutze Assoziativität."
+      ],
+      "loesung": "$B = BE = B(AC) = (BA)C = EC = C$.",
+      "check": {
+        "typ": "selbst"
+      }
+    },
+    {
+      "id": "nrla-s5",
+      "titel": "Fixpunktiteration",
+      "thema": "Nullstellenverfahren",
+      "frage": "Ist $\\varphi(x) = \\tfrac{1}{2}\\cos x$ auf $[0,1]$ eine Kontraktion? Gib eine Kontraktionskonstante $L$ an (z. B. als Bruch).",
+      "tipps": [
+        "Mittelwertsatz: $|\\varphi(x) - \\varphi(y)| \\le \\max|\\varphi'| \\cdot |x-y|$.",
+        "$|\\varphi'(x)| = \\tfrac12|\\sin x| \\le \\tfrac12$."
+      ],
+      "loesung": "$|\\varphi'(x)| \\le \\tfrac12 \\sin 1 < \\tfrac12$, also z. B. $L = \\tfrac12$; außerdem $\\varphi([0,1]) \\subset [0,1]$ ⇒ Kontraktion.",
+      "check": {
+        "typ": "selbst"
+      }
+    }
+  ]
+}

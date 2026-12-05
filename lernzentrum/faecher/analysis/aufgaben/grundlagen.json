@@ -1,0 +1,95 @@
+{
+  "titel": "Grundlagen-Sheet (Beispiele)",
+  "quelle": "Start-Inhalt",
+  "aufgaben": [
+    {
+      "id": "ana-s1",
+      "titel": "Induktion: Summe der ungeraden Zahlen",
+      "thema": "Beweistechniken",
+      "frage": "Zeige mit vollständiger Induktion: $\\displaystyle\\sum_{k=1}^{n} (2k-1) = n^2$ für alle $n \\ge 1$.",
+      "tipps": [
+        "Induktionsanfang n = 1: beide Seiten ausrechnen.",
+        "Im Schritt: $\\sum_{k=1}^{n+1}(2k-1) = \\sum_{k=1}^{n}(2k-1) + (2(n+1)-1)$.",
+        "Induktionsvoraussetzung einsetzen und binomische Formel."
+      ],
+      "loesung": "IA: $1 = 1^2$. IS: $\\sum_{k=1}^{n+1}(2k-1) = n^2 + 2n + 1 = (n+1)^2$.",
+      "check": {
+        "typ": "selbst"
+      }
+    },
+    {
+      "id": "ana-s2",
+      "titel": "Grenzwert mit ε-N",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Zeige mit der $\\varepsilon$-Definition: $\\displaystyle\\lim_{n\\to\\infty} \\frac{n}{n+1} = 1$. Wie musst du $N$ in Abhängigkeit von $\\varepsilon$ wählen?",
+      "tipps": [
+        "Berechne $\\left|\\frac{n}{n+1} - 1\\right|$.",
+        "$= \\frac{1}{n+1} < \\frac1n$",
+        "Wähle $N > 1/\\varepsilon$."
+      ],
+      "loesung": "$\\left|\\frac{n}{n+1}-1\\right| = \\frac{1}{n+1} < \\frac1N \\le \\varepsilon$ für $n \\ge N$, wenn $N \\ge 1/\\varepsilon$ (z. B. $N = \\lceil 1/\\varepsilon\\rceil + 1$).",
+      "check": {
+        "typ": "selbst"
+      }
+    },
+    {
+      "id": "ana-s3",
+      "titel": "Reihenwert",
+      "thema": "Reihen",
+      "frage": "Berechne $\\displaystyle\\sum_{n=1}^\\infty \\frac{1}{n(n+1)}$.",
+      "tipps": [
+        "Partialbruchzerlegung: $\\frac{1}{n(n+1)} = \\frac1n - \\frac{1}{n+1}$.",
+        "Teleskopsumme: Was bleibt von der Partialsumme übrig?"
+      ],
+      "loesung": "$S_N = 1 - \\frac{1}{N+1} \\to 1$.",
+      "check": {
+        "typ": "zahl",
+        "wert": "1"
+      }
+    },
+    {
+      "id": "ana-s4",
+      "titel": "Extremwerte",
+      "thema": "Differentialrechnung",
+      "frage": "An welcher Stelle hat $f(x) = x e^{-x}$ ihr globales Maximum auf $[0, \\infty)$?",
+      "tipps": [
+        "$f'(x) = (1 - x)e^{-x}$",
+        "Vorzeichenwechsel von f' prüfen."
+      ],
+      "loesung": "$x = 1$ (Maximum $f(1) = 1/e$).",
+      "check": {
+        "typ": "zahl",
+        "wert": "1"
+      }
+    },
+    {
+      "id": "ana-s5",
+      "titel": "Zwischenwertsatz anwenden",
+      "thema": "Stetigkeit",
+      "frage": "Zeige, dass $x^5 - 3x + 1 = 0$ eine Lösung in $[0, 1]$ hat.",
+      "tipps": [
+        "Betrachte $f(x) = x^5 - 3x + 1$ – stetig als Polynom.",
+        "Werte $f(0)$ und $f(1)$ aus."
+      ],
+      "loesung": "$f(0) = 1 > 0$, $f(1) = -1 < 0$, f stetig ⇒ Nullstelle in $(0,1)$ nach dem Zwischenwertsatz.",
+      "check": {
+        "typ": "selbst"
+      }
+    },
+    {
+      "id": "ana-s6",
+      "titel": "Uneigentliches Integral",
+      "thema": "Integralrechnung",
+      "frage": "Berechne $\\displaystyle\\int_1^\\infty \\frac{1}{x^2}\\,dx$.",
+      "tipps": [
+        "$\\int_1^R x^{-2}\\,dx = \\left[-\\frac1x\\right]_1^R$",
+        "Dann $R \\to \\infty$."
+      ],
+      "loesung": "$1$",
+      "check": {
+        "typ": "zahl",
+        "wert": "1"
+      }
+    }
+  ]
+}
