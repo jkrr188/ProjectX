@@ -1,0 +1,181 @@
+[
+  {
+    "id": "nrla-q001",
+    "thema": "Matrizen",
+    "frage": "$A$ ist $3\\times 4$, $B$ ist $4 \\times 2$. Welche Größe hat $AB$?",
+    "optionen": [
+      "3×2",
+      "4×4",
+      "3×4",
+      "nicht definiert"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Innere Dimensionen (4) passen; Ergebnis: äußere Dimensionen 3×2."
+  },
+  {
+    "id": "nrla-q002",
+    "thema": "Determinanten",
+    "frage": "$\\det A = 3$, $A \\in \\mathbb{R}^{3\\times3}$. Was ist $\\det(2A)$?",
+    "optionen": [
+      "6",
+      "24",
+      "9",
+      "8"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$2^3 \\cdot 3 = 24$"
+  },
+  {
+    "id": "nrla-q003",
+    "thema": "Lineare Gleichungssysteme",
+    "frage": "rang$(A) = 2$, rang$(A|b) = 3$. Das LGS hat …",
+    "optionen": [
+      "genau eine Lösung",
+      "keine Lösung",
+      "unendlich viele Lösungen"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Ränge verschieden → Widerspruch."
+  },
+  {
+    "id": "nrla-q004",
+    "thema": "Eigenwerte",
+    "frage": "Eine reelle 2×2-Matrix hat Spur 5 und Determinante 6. Ihre Eigenwerte sind …",
+    "optionen": [
+      "2 und 3",
+      "1 und 6",
+      "−2 und −3",
+      "5 und 6"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$\\lambda^2 - 5\\lambda + 6 = (\\lambda-2)(\\lambda-3)$"
+  },
+  {
+    "id": "nrla-q005",
+    "thema": "Gleitkommazahlen",
+    "frage": "Welche Dezimalzahl ist im Binärsystem exakt (endlich) darstellbar?",
+    "optionen": [
+      "0,1",
+      "0,2",
+      "0,375",
+      "1/3"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "$0{,}375 = 3/8 = 0{,}011_2$ – Nenner ist eine Zweierpotenz."
+  },
+  {
+    "id": "nrla-q006",
+    "thema": "Gleitkommazahlen",
+    "frage": "Gespeicherter Exponent 130 (single). Welcher echte Exponent?",
+    "optionen": [
+      "3",
+      "130",
+      "2",
+      "−3"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "130 − 127 = 3"
+  },
+  {
+    "id": "nrla-q007",
+    "thema": "Kondition",
+    "frage": "Was bedeutet $\\kappa(A) = 10^8$ bei double-Genauigkeit grob?",
+    "optionen": [
+      "Etwa 8 Stellen der Lösung können verloren gehen",
+      "Das Verfahren ist instabil",
+      "A ist singulär",
+      "Gauß funktioniert nicht"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Relativer Fehler bis zu $\\kappa \\cdot \\varepsilon \\approx 10^{8}\\cdot 10^{-16}$ – ca. 8 korrekte Stellen bleiben."
+  },
+  {
+    "id": "nrla-q008",
+    "thema": "Nullstellenverfahren",
+    "frage": "Welches Verfahren braucht die Ableitung?",
+    "optionen": [
+      "Bisektion",
+      "Newton",
+      "Sekantenverfahren",
+      "Regula falsi"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Nur Newton nutzt f'."
+  },
+  {
+    "id": "nrla-q009",
+    "thema": "Nullstellenverfahren",
+    "frage": "Konvergenzordnung des Newton-Verfahrens bei einfacher Nullstelle?",
+    "optionen": [
+      "linear",
+      "superlinear (≈1,6)",
+      "quadratisch",
+      "kubisch"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "Quadratisch – die Anzahl korrekter Stellen verdoppelt sich ungefähr."
+  },
+  {
+    "id": "nrla-q010",
+    "thema": "Matrixzerlegungen",
+    "frage": "Für welche Matrix existiert immer eine Cholesky-Zerlegung?",
+    "optionen": [
+      "jede invertierbare",
+      "jede symmetrische",
+      "symmetrisch positiv definite",
+      "jede obere Dreiecksmatrix"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "Cholesky braucht symmetrisch positiv definit."
+  },
+  {
+    "id": "nrla-q011",
+    "thema": "Numerische Integration",
+    "frage": "Die Simpsonregel integriert exakt alle Polynome bis Grad …",
+    "optionen": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "Grad 3 – eine Stufe mehr als erwartet (Symmetrie)."
+  },
+  {
+    "id": "nrla-q012",
+    "thema": "Interpolation",
+    "frage": "Durch 4 Punkte mit verschiedenen x geht genau ein Polynom vom Grad …",
+    "optionen": [
+      "≤ 2",
+      "≤ 3",
+      "= 4",
+      "≤ 4"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "n+1 Punkte → Grad ≤ n."
+  }
+]

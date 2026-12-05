@@ -1,0 +1,19 @@
+{
+  "id": "automaten",
+  "name": "Automata Theory",
+  "langname": "Automatentheorie und formale Sprachen",
+  "icon": "🔁",
+  "farbe": "#f59e0b",
+  "beschreibung": "DFA, NFA, reguläre Ausdrücke, Minimierung, Pumping-Lemma, Grammatiken",
+  "themen": [
+    "Endliche Automaten",
+    "NFA und DFA",
+    "Reguläre Ausdrücke",
+    "Abschlusseigenschaften",
+    "Pumping-Lemma",
+    "Grammatiken"
+  ],
+  "werkzeuge": [
+    "automat"
+  ]
+}

@@ -1,0 +1,462 @@
+// Lernzentrum – Router und Ansichten.
+import { aufgabeKarte } from "./aufgabe.js";
+import { api, el, md, speicher, toast } from "./lib.js";
+import { WERKZEUGE } from "./werkzeuge.js";
+
+const main = document.getElementById("main");
+let FAECHER = [];
+
+// ---------------------------------------------------------------------------
+// KI-Modell (Ollama)
+// ---------------------------------------------------------------------------
+
+const modellWahl = document.getElementById("ki-modell");
+const kiDot = document.getElementById("ki-dot");
+const modell = () => modellWahl.value;
+
+async function modelleLaden() {
+    try {
+        const r = await api("/api/ki/modelle");
+        const gemerkt = speicher.get("modell", r.standard || "");
+        modellWahl.replaceChildren(el("option", { value: "" }, r.modelle.length ? "KI-Modell wählen …" : "Ollama nicht erreichbar"),
+            ...r.modelle.map((m) => el("option", { value: m }, m)));
+        if (gemerkt && !r.modelle.includes(gemerkt)) modellWahl.append(el("option", { value: gemerkt }, gemerkt + " (nicht gefunden)"));
+        modellWahl.value = gemerkt || r.modelle.find((m) => /qwen|llama3\.[1-9]|mistral/i.test(m)) || r.modelle[0] || "";
+        kiDot.className = "ki-dot " + (r.modelle.length ? "ok" : "off");
+        kiDot.title = r.modelle.length ? `Ollama verbunden (${r.modelle.length} Modelle)` : `Ollama nicht erreichbar (${r.ollama})`;
+    } catch {
+        kiDot.className = "ki-dot off";
+    }
+}
+modellWahl.addEventListener("change", () => speicher.set("modell", modellWahl.value));
+modellWahl.addEventListener("focus", modelleLaden);
+
+// ---------------------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------------------
+
+async function navLaden() {
+    const r = await api("/api/faecher");
+    FAECHER = r.faecher;
+    const box = document.getElementById("nav-faecher");
+    box.replaceChildren(...FAECHER.map((f) => el("a", { class: "nav-link", href: `#/fach/${f.id}`, "data-route": f.id },
+        el("span", {}, f.icon), f.name, f.karten_heute ? el("span", { class: "badge", title: "Karteikarten heute" }, f.karten_heute) : el("span", { class: "dot", style: { background: f.farbe } }))));
+    return r;
+}
+
+function aktiv(route) {
+    document.querySelectorAll(".nav-link").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
+}
+
+const fachInfo = (id) => FAECHER.find((f) => f.id === id);
+
+async function router() {
+    const teile = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    main.replaceChildren(el("div", { class: "muted" }, "Lade …"));
+    try {
+        if (teile[0] === "fach" && teile[1]) {
+            aktiv(teile[1]);
+            await fachSeite(teile[1], teile[2] || "ueben", teile.slice(3));
+        } else {
+            aktiv("dashboard");
+            await dashboard();
+        }
+    } catch (e) {
+        main.replaceChildren(el("div", { class: "rueckmeldung bad" }, "Fehler: " + e.message));
+    }
+    main.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", router);
+
+// ---------------------------------------------------------------------------
+// Übersicht
+// ---------------------------------------------------------------------------
+
+async function dashboard() {
+    const r = await navLaden();
+    document.documentElement.style.setProperty("--fach", "#6366f1");
+    const g = r.gesamt;
+    const quote = g.versuche ? Math.round((100 * g.richtig) / g.versuche) : 0;
+    const begruessung = ["Schön, dass du da bist!", "Heute ein paar Aufgaben?", "Üben schlägt Lesen.", "Kleine Schritte, jeden Tag."][new Date().getDay() % 4];
+    main.replaceChildren(
+        el("div", { class: "page-head" }, el("div", {}, el("h1", {}, "Übersicht"), el("div", { class: "sub" }, begruessung)),
+            el("span", { style: { flex: 1 } }), el("span", { class: "streak", title: "Tage in Folge gelernt" }, `🔥 ${r.serie} ${r.serie === 1 ? "Tag" : "Tage"}`)),
+        el("div", { class: "hero card" },
+            el("div", { class: "stat" }, el("b", { class: "zaehler" }, g.heute), "Aufgaben heute"),
+            el("div", { class: "stat" }, el("b", { class: "zaehler" }, g.versuche), "Aufgaben insgesamt"),
+            el("div", { class: "stat" }, el("b", { class: "zaehler" }, `${quote} %`), "richtig"),
+            el("div", { class: "stat" }, el("b", { class: "zaehler" }, FAECHER.reduce((s, f) => s + f.karten_heute, 0)), "Karten heute fällig"),
+            el("a", { class: "btn primary", href: "#/fach/mix/ueben" }, "⚡ Gemischt üben")),
+        el("div", { class: "grid" }, FAECHER.map((f) => {
+            const st = f.statistik;
+            const q = st.versuche ? Math.round((100 * st.richtig) / st.versuche) : 0;
+            return el("a", { class: "card fach-card", href: `#/fach/${f.id}`, style: { "--fach": f.farbe } },
+                el("div", { class: "row" }, el("span", { class: "fach-icon" }, f.icon), el("div", {}, el("h3", {}, f.name), el("div", { class: "muted", style: { fontSize: "13px" } }, f.langname))),
+                el("div", { class: "muted", style: { margin: "10px 0 6px", fontSize: "13px" } }, `${st.versuche} Aufgaben · ${q} % richtig`),
+                el("div", { class: "progress" }, el("i", { style: { width: `${q}%` } })),
+                el("div", { class: "row", style: { marginTop: "12px", fontSize: "13px" } },
+                    el("span", { class: "pill" }, `${f.generatoren} Aufgabentypen`), el("span", { class: "pill" }, `${f.sheets} Sheet-Aufgaben`),
+                    el("span", { class: "pill" }, `${f.karten_heute} Karten fällig`), f.material ? el("span", { class: "pill" }, `📄 ${f.material}`) : ""),
+                st.schwach.length ? el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : "");
+        })),
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Fach-Seite
+// ---------------------------------------------------------------------------
+
+const TABS = [["ueben", "🎯 Üben"], ["sheets", "📝 Sheets"], ["karten", "🃏 Karten"], ["quiz", "❓ Quiz"], ["werkzeuge", "🛠 Werkzeuge"], ["material", "📄 Material"], ["tutor", "🤖 KI-Tutor"]];
+
+async function fachSeite(id, tab, rest) {
+    if (!FAECHER.length) await navLaden();
+    if (id === "mix") return mixSeite();
+    const d = await api(`/api/fach/${id}`);
+    const f = d.fach;
+    document.documentElement.style.setProperty("--fach", f.farbe);
+    const tabs = TABS.filter(([t]) => t !== "werkzeuge" || (f.werkzeuge || []).length);
+    main.replaceChildren(
+        el("div", { class: "page-head" }, el("span", { class: "fach-icon" }, f.icon), el("div", {}, el("h1", {}, f.name), el("div", { class: "sub" }, f.langname))),
+        el("nav", { class: "tabs" }, tabs.map(([t, label]) => el("a", { class: "tab" + (t === tab ? " active" : ""), href: `#/fach/${id}/${t}` }, label))),
+    );
+    const inhalt = el("div");
+    main.append(inhalt);
+    const ansicht = { ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
+    await ansicht(inhalt, d, rest);
+}
+
+// ---------- Üben (Generatoren) ----------
+
+function uebenTab(box, d, rest) {
+    const id = d.fach.id;
+    if (rest[0]) return trainieren(box, id, [rest[0]]);
+    const themen = {};
+    d.generatoren.forEach((g) => (themen[g.thema] ||= []).push(g));
+    const st = d.statistik.themen;
+    box.append(
+        el("div", { class: "row", style: { marginBottom: "18px" } },
+            el("button", { class: "btn primary", onclick: () => trainieren(box, id, d.generatoren.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
+            el("span", { class: "muted" }, "Unendlich viele Aufgaben mit Lösungsweg – schwache Themen kommen öfter dran.")),
+        el("div", { class: "topic-list" }, Object.entries(themen).map(([thema, gens]) => {
+            const t = st[thema];
+            return el("div", { class: "topic" },
+                el("h3", {}, thema, t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
+                el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
+                    el("b", {}, g.titel), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+        })),
+    );
+}
+
+async function trainieren(box, fachId, gens, gewichtet = false) {
+    let richtig = 0, gesamt = 0;
+    const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
+    const bereich = el("div");
+    box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } },
+        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler), bereich);
+    const naechste = async () => {
+        let gen = gens[Math.floor(Math.random() * gens.length)];
+        if (gewichtet) {
+            const r = await api(`/api/mix?fach=${fachId}&anzahl=1`);
+            gen = r.aufgaben[0]?.generator || gen;
+        }
+        const a = await api(`/api/aufgabe/${gen}`);
+        bereich.replaceChildren(aufgabeKarte(a, {
+            fach: fachId, quelle: "generator", modell, onNaechste: naechste,
+            onErgebnis: (ok, aufgegeben) => {
+                if (aufgegeben && a._gezaehlt) return;
+                if (!a._gezaehlt) { gesamt++; if (ok) richtig++; a._gezaehlt = true; }
+                zaehler.textContent = `${richtig} / ${gesamt} richtig`;
+            },
+        }));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    await naechste();
+}
+
+async function mixSeite() {
+    document.documentElement.style.setProperty("--fach", "#6366f1");
+    aktiv("dashboard");
+    main.replaceChildren(el("div", { class: "page-head" }, el("h1", {}, "⚡ Gemischt üben"), el("div", { class: "sub" }, "Aus allen Fächern – deine schwachen Themen kommen öfter dran.")));
+    const box = el("div");
+    main.append(box);
+    let richtig = 0, gesamt = 0;
+    const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
+    const bereich = el("div");
+    box.append(el("div", { class: "row", style: { marginBottom: "14px" } }, zaehler), bereich);
+    const naechste = async () => {
+        const r = await api("/api/mix?anzahl=1");
+        const a = await api(`/api/aufgabe/${r.aufgaben[0].generator}`);
+        const f = fachInfo(a.fach);
+        document.documentElement.style.setProperty("--fach", f?.farbe || "#6366f1");
+        bereich.replaceChildren(el("div", { class: "muted", style: { marginBottom: "8px" } }, `${f?.icon || ""} ${f?.name || a.fach}`),
+            aufgabeKarte(a, { fach: a.fach, quelle: "generator", modell, onNaechste: naechste,
+                onErgebnis: (ok) => { if (!a._gezaehlt) { gesamt++; if (ok) richtig++; a._gezaehlt = true; } zaehler.textContent = `${richtig} / ${gesamt} richtig`; } }));
+    };
+    await naechste();
+}
+
+// ---------- Sheets ----------
+
+function sheetsTab(box, d, rest) {
+    const id = d.fach.id;
+    if (rest[0]) {
+        for (const s of d.sheets) {
+            const i = s.aufgaben.findIndex((a) => a.id === rest[0]);
+            if (i < 0) continue;
+            const a = s.aufgaben[i];
+            const weiter = s.aufgaben[i + 1];
+            box.append(el("a", { class: "btn ghost sm", href: `#/fach/${id}/sheets`, style: { marginBottom: "12px" } }, `← ${s.titel}`),
+                aufgabeKarte(a, { fach: id, quelle: "sheet", modell, onNaechste: weiter ? () => (location.hash = `#/fach/${id}/sheets/${weiter.id}`) : null }));
+            return;
+        }
+        box.append(el("div", { class: "leer" }, "Aufgabe nicht gefunden."));
+        return;
+    }
+    if (!d.sheets.length) box.append(el("div", { class: "leer" }, "Noch keine Sheet-Aufgaben. Lade Übungsblätter unter „Material“ hoch – Claude oder die lokale KI machen daraus Aufgaben."));
+    for (const s of d.sheets) {
+        box.append(el("div", { class: "card", style: { marginBottom: "16px" } },
+            el("div", { class: "row" }, el("h3", {}, s.titel), s.quelle ? el("span", { class: "pill" }, s.quelle) : ""),
+            el("div", { class: "werkzeug", style: { marginTop: "8px", gap: "6px" } }, s.aufgaben.map((a, i) => el("a", { class: "datei", href: `#/fach/${id}/sheets/${a.id}`, style: { textDecoration: "none", color: "inherit" } },
+                el("b", {}, `${i + 1}.`), a.titel, el("span", { class: "pill" }, a.thema || ""),
+                el("span", { style: { marginLeft: "auto" }, class: "muted" }, { c: "⚙️ Code mit Tests", selbst: "✍️ Beweis/Selbstkontrolle", automat: "🔁 Automat bauen", regex: "🔤 Regex" }[a.check?.typ] || "✓ automatisch geprüft"))))));
+    }
+    box.append(kiAufgabeKarte(id));
+}
+
+function kiAufgabeKarte(id) {
+    const wunsch = el("input", { class: "feld", placeholder: "z. B. „Aufgabe zur LU-Zerlegung wie auf Blatt 3“", style: { flex: 1 } });
+    const ausgabe = el("div");
+    async function entwerfen() {
+        if (!modell()) return toast("Wähle unten links ein KI-Modell.");
+        ausgabe.replaceChildren(el("div", { class: "rueckmeldung info" }, "🤖 Die KI sucht im Material, rechnet nach und entwirft eine Aufgabe … (kann dauern)"));
+        try {
+            const r = await api("/api/ki/aufgabe", { fach: id, wunsch: wunsch.value, modell: modell() });
+            const vorschau = aufgabeKarte({ ...r.aufgabe, id: "vorschau" }, { fach: id, quelle: "vorschau", modell });
+            ausgabe.replaceChildren(el("div", { class: "muted" }, `Werkzeuge benutzt: ${r.aufgabe.werkzeuge?.join(", ") || "keine"}`), vorschau,
+                el("div", { class: "row", style: { marginTop: "10px" } }, el("button", { class: "btn primary", onclick: async () => {
+                    await api("/api/ki/aufgabe", { fach: id, speichern: true, aufgabe: r.aufgabe });
+                    toast("Gespeichert unter „Von der lokalen KI erstellt“");
+                    router();
+                } }, "💾 Als Aufgabe speichern"), el("button", { class: "btn", onclick: entwerfen }, "Neu versuchen")));
+        } catch (e) {
+            ausgabe.replaceChildren(el("div", { class: "rueckmeldung bad" }, e.message));
+        }
+    }
+    return el("div", { class: "card" }, el("h3", {}, "🤖 Neue Aufgabe von der lokalen KI"),
+        el("div", { class: "muted", style: { marginBottom: "10px" } }, "Die KI durchsucht dein hochgeladenes Material und rechnet mit exakten Werkzeugen nach."),
+        el("div", { class: "row" }, wunsch, el("button", { class: "btn", onclick: entwerfen }, "Entwerfen")), ausgabe);
+}
+
+// ---------- Karteikarten ----------
+
+async function kartenTab(box, d) {
+    const id = d.fach.id;
+    const r = await api(`/api/karten/${id}`);
+    let stapel = r.heute;
+    let i = 0;
+    const zaehler = el("span", { class: "pill" });
+    const buehne = el("div");
+    box.append(el("div", { class: "row", style: { marginBottom: "16px" } }, zaehler,
+        el("span", { class: "muted" }, "Leertaste = umdrehen · 1–4 = bewerten"), el("span", { style: { flex: 1 } }),
+        el("button", { class: "btn sm", onclick: () => { stapel = [...r.alle].sort(() => Math.random() - 0.5); i = 0; zeige(); } }, "Alle Karten durchgehen")), buehne);
+
+    function zeige() {
+        zaehler.textContent = `${Math.min(i + 1, stapel.length)} / ${stapel.length}`;
+        if (i >= stapel.length) {
+            buehne.replaceChildren(el("div", { class: "leer" }, stapel.length ? "🎉 Für heute geschafft! Morgen kommen die nächsten Karten." : "Heute ist keine Karte fällig. 🎉",
+                r.neu_gesamt ? el("div", { class: "muted" }, `${r.neu_gesamt} neue Karten warten noch – pro Tag kommen einige dazu.`) : ""));
+            return;
+        }
+        const k = stapel[i];
+        const karte = el("div", { class: "karte" },
+            el("div", { class: "seite" }, el("div", { class: "thema" }, (k.neu ? "NEU · " : "") + k.thema), md(k.vorne), el("div", { class: "muted", style: { fontSize: "13px" } }, "Klicken oder Leertaste zum Umdrehen")),
+            el("div", { class: "seite hinten" }, el("div", { class: "thema" }, k.thema), md(k.hinten)));
+        karte.addEventListener("click", () => karte.classList.toggle("umgedreht"));
+        const bewerte = async (note) => {
+            await api(`/api/karten/${id}/bewerten`, { karte: k.id, note });
+            if (note === 0) stapel.push(k);
+            i++;
+            zeige();
+        };
+        const knopf = (note, label, sub, cls) => el("button", { class: `btn ${cls}`, onclick: () => bewerte(note) }, label, el("small", {}, sub));
+        buehne.replaceChildren(el("div", { class: "karte-wrap" }, karte),
+            el("div", { class: "bewerten" }, knopf(0, "1 · Nochmal", "gleich wieder", "bad"), knopf(1, "2 · Schwer", "bald wieder", ""), knopf(2, "3 · Gut", "in ein paar Tagen", ""), knopf(3, "4 · Leicht", "viel später", "ok")));
+        buehne._bewerte = bewerte;
+        buehne._karte = karte;
+    }
+    const tasten = (e) => {
+        if (!document.body.contains(buehne)) return document.removeEventListener("keydown", tasten);
+        if (e.target.matches("input, textarea, select")) return;
+        if (e.code === "Space") { e.preventDefault(); buehne._karte?.classList.toggle("umgedreht"); }
+        if (["1", "2", "3", "4"].includes(e.key) && buehne._bewerte) buehne._bewerte(+e.key - 1);
+    };
+    document.addEventListener("keydown", tasten);
+    zeige();
+}
+
+// ---------- Quiz ----------
+
+async function quizTab(box, d) {
+    const r = await api(`/api/quiz/${d.fach.id}?anzahl=10`);
+    let i = 0, punkte = 0;
+    const buehne = el("div");
+    box.append(buehne);
+    function zeige() {
+        if (i >= r.fragen.length) {
+            buehne.replaceChildren(el("div", { class: "card", style: { textAlign: "center" } }, el("h2", {}, `${punkte} von ${r.fragen.length} richtig`),
+                el("div", { class: "progress", style: { margin: "12px auto", maxWidth: "400px" } }, el("i", { style: { width: `${(100 * punkte) / (r.fragen.length || 1)}%` } })),
+                el("button", { class: "btn primary", onclick: () => quizTab(box.replaceChildren() || box, d) }, "Neues Quiz")));
+            return;
+        }
+        const q = r.fragen[i];
+        const optionen = el("div", { class: "auswahl" });
+        let beantwortet = false;
+        q.optionen.forEach((o, j) => {
+            const b = el("button", { class: "option" });
+            b.append(md(o, "span"));
+            b.addEventListener("click", async () => {
+                if (beantwortet) return;
+                beantwortet = true;
+                const ok = q.richtig.includes(j);
+                if (ok) punkte++;
+                optionen.querySelectorAll(".option").forEach((x, k) => x.classList.add(q.richtig.includes(k) ? "richtig" : k === j ? "falsch" : "x"));
+                api("/api/selbst", { fach: d.fach.id, aufgabe: q.id, thema: q.thema, richtig: ok }).catch(() => {});
+                buehne.append(el("div", { class: `rueckmeldung ${ok ? "ok" : "bad"}`, style: { marginTop: "12px" } }, md((ok ? "✓ Richtig. " : "✗ Leider nicht. ") + (q.erklaerung || ""), "span")),
+                    el("button", { class: "btn primary", style: { marginTop: "12px" }, onclick: () => { i++; zeige(); } }, "Weiter →"));
+            });
+            optionen.append(b);
+        });
+        buehne.replaceChildren(el("div", { class: "card aufgabe" }, el("div", { class: "kopf" }, el("span", { class: "pill" }, `Frage ${i + 1} / ${r.fragen.length}`), el("span", { class: "pill" }, q.thema)),
+            md(q.frage, "div", "frage"), el("div", { style: { marginTop: "14px" } }, optionen)));
+    }
+    zeige();
+}
+
+// ---------- Werkzeuge ----------
+
+function werkzeugeTab(box, d, rest) {
+    const liste = d.fach.werkzeuge || [];
+    const aktuell = rest[0] && liste.includes(rest[0]) ? rest[0] : liste[0];
+    box.append(el("div", { class: "row", style: { marginBottom: "16px" } }, liste.map((w) =>
+        el("a", { class: "btn" + (w === aktuell ? " primary" : ""), href: `#/fach/${d.fach.id}/werkzeuge/${w}` }, WERKZEUGE[w]?.titel || w))));
+    if (aktuell && WERKZEUGE[aktuell]) box.append(WERKZEUGE[aktuell].baue());
+}
+
+// ---------- Material ----------
+
+async function materialTab(box, d) {
+    const id = d.fach.id;
+    const kategorie = el("select", { class: "feld", style: { width: "auto" } }, el("option", { value: "skript" }, "Skript"), el("option", { value: "sheets" }, "Übungsblatt"), el("option", { value: "notizen" }, "Notizen"));
+    const datei = el("input", { type: "file", multiple: true, hidden: true, accept: ".pdf,.txt,.md,.tex,.c,.h,.py,.png,.jpg,.jpeg" });
+    const drop = el("div", { class: "drop" }, "📄 PDFs hierher ziehen oder ", el("button", { class: "btn sm", onclick: () => datei.click() }, "Dateien wählen"));
+    const liste = el("div", { class: "werkzeug" });
+    const suche = el("input", { class: "feld", placeholder: "Im Material suchen, z. B. „Pivotsuche“ oder „Pumping“", style: { flex: 1 } });
+    const treffer = el("div", { class: "werkzeug" });
+
+    async function hochladen(files) {
+        if (!files.length) return;
+        const fd = new FormData();
+        fd.append("kategorie", kategorie.value);
+        [...files].forEach((f) => fd.append("dateien", f));
+        try {
+            toast("Lade hoch und lese Text …");
+            const r = await api(`/api/material/${id}/hochladen`, fd);
+            toast(`${r.gespeichert.length} Datei(en) gespeichert`);
+            laden();
+        } catch (e) {
+            toast(e.message);
+        }
+    }
+    datei.addEventListener("change", () => hochladen(datei.files));
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); hochladen(e.dataTransfer.files); });
+
+    async function laden() {
+        const r = await api(`/api/material/${id}`);
+        liste.replaceChildren(...(r.dateien.length ? r.dateien.map((f) => el("div", { class: "datei" },
+            el("span", {}, f.typ === "pdf" ? "📕" : "📄"), el("a", { href: `/api/material/${id}/datei/${encodeURIComponent(f.kategorie)}/${encodeURIComponent(f.name)}`, target: "_blank" }, f.name),
+            el("span", { class: "pill" }, f.kategorie), el("span", { class: "muted", style: { marginLeft: "auto", fontSize: "13px" } }, `${Math.round(f.groesse / 1024)} KB`)))
+            : [el("div", { class: "leer" }, "Noch kein Material. Tipp: Lade Skripte am besten über GitHub in ", el("code", {}, `lernzentrum/faecher/${id}/material/`), " hoch – dann haben Claude und die App sie in jeder Session.")]));
+    }
+    let timer;
+    suche.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            if (!suche.value.trim()) return treffer.replaceChildren();
+            const r = await api(`/api/material/${id}?suche=${encodeURIComponent(suche.value)}`);
+            const woerter = suche.value.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+            treffer.replaceChildren(...(r.treffer.length ? r.treffer.map((t) => {
+                let html = t.text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+                for (const w of woerter) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>");
+                return el("div", { class: "treffer" }, el("div", { class: "muted", style: { fontSize: "12px", marginBottom: "4px" } },
+                    el("a", { href: `/api/material/${id}/datei/${t.datei}#page=${t.seite}`, target: "_blank" }, `${t.datei} · Seite ${t.seite}`)), el("div", { html }));
+            }) : [el("div", { class: "muted" }, "Keine Treffer.")]));
+        }, 300);
+    });
+
+    box.append(el("div", { class: "row", style: { marginBottom: "10px" } }, "Ablegen als:", kategorie), drop, datei,
+        el("h3", {}, "Dateien"), liste, el("h3", {}, "Suchen"), el("div", { class: "row" }, suche), treffer);
+    laden();
+}
+
+// ---------- KI-Tutor ----------
+
+function tutorTab(box, d) {
+    const id = d.fach.id;
+    const verlauf = speicher.get(`chat.${id}`, []);
+    const chat = el("div", { class: "chat" });
+    const eingabe = el("textarea", { class: "feld", placeholder: "Frag etwas, z. B. „Gib mir eine Aufgabe zur LU-Zerlegung“ oder „Erklär mir das Pumping-Lemma an einem Beispiel“", style: { minHeight: "70px" } });
+    const senden = el("button", { class: "btn primary" }, "Senden");
+
+    function zeigeNachricht(m) {
+        const box2 = el("div", { class: `msg ${m.role === "user" ? "user" : "bot"}${m.fehler ? " fehler" : ""}` });
+        if (m.werkzeuge?.length) {
+            box2.append(el("div", { class: "werkzeug-spur" }, m.werkzeuge.map((w) => el("details", {}, el("summary", {}, `🔧 ${w.name}(${Object.values(w.argumente || {}).join(", ").slice(0, 60)})`),
+                el("pre", {}, JSON.stringify(w.ergebnis, null, 2).slice(0, 2500))))));
+        }
+        box2.append(m.role === "user" ? el("div", {}, m.content) : md(m.content));
+        chat.append(box2);
+    }
+    verlauf.forEach(zeigeNachricht);
+    if (!verlauf.length) {
+        chat.append(el("div", { class: "msg bot" }, md(`Hi! Ich bin dein Tutor für **${d.fach.name}**. Ich kann im Skript suchen, exakt rechnen, C ausführen und dir passende Übungsaufgaben geben. Womit willst du anfangen?`)));
+    }
+
+    async function schicken() {
+        const text = eingabe.value.trim();
+        if (!text) return;
+        if (!modell()) return toast("Wähle unten links ein KI-Modell (Ollama).");
+        const msg = { role: "user", content: text };
+        verlauf.push(msg);
+        zeigeNachricht(msg);
+        eingabe.value = "";
+        const warte = el("div", { class: "msg bot muted" }, "🤖 denkt nach (und benutzt evtl. Werkzeuge) …");
+        chat.append(warte);
+        senden.disabled = true;
+        try {
+            const r = await api("/api/ki/chat", { fach: id, verlauf, modell: modell() });
+            warte.remove();
+            const antwort = { role: "assistant", content: r.antwort, werkzeuge: r.werkzeuge };
+            verlauf.push(antwort);
+            zeigeNachricht(antwort);
+            speicher.set(`chat.${id}`, verlauf.slice(-30).map(({ role, content }) => ({ role, content })));
+        } catch (e) {
+            warte.remove();
+            zeigeNachricht({ role: "assistant", content: e.message, fehler: true });
+        } finally {
+            senden.disabled = false;
+        }
+    }
+    senden.addEventListener("click", schicken);
+    eingabe.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); schicken(); } });
+    box.append(chat, el("div", { class: "row", style: { marginTop: "14px", maxWidth: "860px", alignItems: "flex-end" } }, el("div", { style: { flex: 1 } }, eingabe), senden,
+        el("button", { class: "btn ghost", onclick: () => { speicher.set(`chat.${id}`, []); tutorTab(box.replaceChildren() || box, d); } }, "Neuer Chat")));
+}
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+
+modelleLaden();
+navLaden().then(router).catch((e) => main.replaceChildren(el("div", { class: "rueckmeldung bad" }, "Server nicht erreichbar: " + e.message)));

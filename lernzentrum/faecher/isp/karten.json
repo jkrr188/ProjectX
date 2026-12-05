@@ -1,0 +1,134 @@
+[
+  {
+    "id": "isp-001",
+    "thema": "Dynamischer Speicher",
+    "vorne": "Was liefert malloc bei Erfolg/Misserfolg, und ist der Speicher initialisiert?",
+    "hinten": "Zeiger auf den Block bzw. NULL. Inhalt ist NICHT initialisiert (calloc setzt auf 0)."
+  },
+  {
+    "id": "isp-002",
+    "thema": "Dynamischer Speicher",
+    "vorne": "Richtige Verwendung von realloc?",
+    "hinten": "`tmp = realloc(p, n); if (!tmp) { /* p ist noch gültig */ } else p = tmp;` – nie direkt `p = realloc(p, n)` (Leck bei NULL). Alter Zeiger ist danach ungültig."
+  },
+  {
+    "id": "isp-003",
+    "thema": "Dynamischer Speicher",
+    "vorne": "Was passiert bei `free(p)` und was sollte man danach tun?",
+    "hinten": "Der Block wird freigegeben; p zeigt weiter auf die alte Adresse (dangling). Danach nicht mehr benutzen – oft `p = NULL;`."
+  },
+  {
+    "id": "isp-004",
+    "thema": "Dynamischer Speicher",
+    "vorne": "Speicher für ein dynamisches Array von n ints",
+    "hinten": "`int *a = malloc(n * sizeof *a);` (sizeof *a statt sizeof(int) – passt sich dem Typ an)"
+  },
+  {
+    "id": "isp-005",
+    "thema": "Dynamischer Speicher",
+    "vorne": "Warum Kapazität beim Wachsen verdoppeln statt +1?",
+    "hinten": "Amortisiert O(1) pro Einfügen statt O(n) – weniger realloc-Aufrufe."
+  },
+  {
+    "id": "isp-006",
+    "thema": "Speicher und Datentypen",
+    "vorne": "sizeof eines Zeigers auf x86-64?",
+    "hinten": "8 Byte – egal auf welchen Typ er zeigt."
+  },
+  {
+    "id": "isp-007",
+    "thema": "Speicher und Datentypen",
+    "vorne": "Warum hat `struct { char c; int i; }` 8 Byte?",
+    "hinten": "Padding: int muss auf 4 Byte ausgerichtet sein → 3 Byte Lücke nach c."
+  },
+  {
+    "id": "isp-008",
+    "thema": "Speicher und Datentypen",
+    "vorne": "Stack vs. Heap",
+    "hinten": "Stack: lokale Variablen, automatisch frei beim Verlassen der Funktion. Heap: malloc/free, lebt bis free."
+  },
+  {
+    "id": "isp-009",
+    "thema": "Zeiger und Arrays",
+    "vorne": "Was ist `a[i]` in Zeigerschreibweise?",
+    "hinten": "`*(a + i)`"
+  },
+  {
+    "id": "isp-010",
+    "thema": "Zeiger und Arrays",
+    "vorne": "Was bedeutet `int *p = a;` für ein Array a?",
+    "hinten": "Das Array zerfällt zum Zeiger auf das erste Element: p == &a[0]."
+  },
+  {
+    "id": "isp-011",
+    "thema": "Zeiger und Arrays",
+    "vorne": "Warum liefert `sizeof(arr)` in einer Funktion mit Parameter `int arr[]` nicht die Arraygröße?",
+    "hinten": "Parameter `int arr[]` ist in Wahrheit `int *arr` – sizeof gibt die Zeigergröße (8)."
+  },
+  {
+    "id": "isp-012",
+    "thema": "Zeiger und Arrays",
+    "vorne": "Unterschied `const int *p` und `int *const p`",
+    "hinten": "Erstes: Wert nicht änderbar über p. Zweites: Zeiger selbst nicht umsetzbar."
+  },
+  {
+    "id": "isp-013",
+    "thema": "Zeiger und Arrays",
+    "vorne": "Wie gibt eine Funktion zwei Werte zurück?",
+    "hinten": "Über Zeiger-Parameter (Out-Parameter): `void f(int *a, int *b)` und Aufruf `f(&x, &y)`."
+  },
+  {
+    "id": "isp-014",
+    "thema": "Strings",
+    "vorne": "Wodurch endet ein C-String und was folgt daraus für malloc?",
+    "hinten": "Durch '\\0'. Für einen String der Länge n braucht man n + 1 Bytes."
+  },
+  {
+    "id": "isp-015",
+    "thema": "Strings",
+    "vorne": "strlen vs. sizeof bei `char s[] = \"Hallo\";`",
+    "hinten": "strlen = 5, sizeof = 6 (mit '\\0')."
+  },
+  {
+    "id": "isp-016",
+    "thema": "Strings",
+    "vorne": "Warum ist `char *s = \"abc\"; s[0] = 'x';` falsch?",
+    "hinten": "String-Literale liegen in nicht beschreibbarem Speicher – undefiniertes Verhalten. Lösung: `char s[] = \"abc\";`"
+  },
+  {
+    "id": "isp-017",
+    "thema": "Strings",
+    "vorne": "Wie vergleicht man Strings korrekt?",
+    "hinten": "Mit strcmp(a, b) == 0 – `a == b` vergleicht nur die Adressen."
+  },
+  {
+    "id": "isp-018",
+    "thema": "Structs und Listen",
+    "vorne": "Zugriff auf Struct-Elemente über Zeiger",
+    "hinten": "`p->feld` ist dasselbe wie `(*p).feld`."
+  },
+  {
+    "id": "isp-019",
+    "thema": "Structs und Listen",
+    "vorne": "Wie gibt man eine verkettete Liste vollständig frei?",
+    "hinten": "Durchlaufen, vor dem free den next-Zeiger sichern: `while (n) { Node *next = n->next; free(n); n = next; }`"
+  },
+  {
+    "id": "isp-020",
+    "thema": "C-Grundlagen",
+    "vorne": "Was ergibt 7 / 2 und 7 % 2 in C? Und 7 / 2.0?",
+    "hinten": "3 und 1 (Ganzzahldivision); 3.5"
+  },
+  {
+    "id": "isp-021",
+    "thema": "C-Grundlagen",
+    "vorne": "i++ vs. ++i",
+    "hinten": "Beide erhöhen i; i++ liefert den alten, ++i den neuen Wert."
+  },
+  {
+    "id": "isp-022",
+    "thema": "C-Grundlagen",
+    "vorne": "Welche Werte gelten in C als falsch?",
+    "hinten": "0 (und NULL). Alles andere ist wahr."
+  }
+]

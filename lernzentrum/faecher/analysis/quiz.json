@@ -1,0 +1,164 @@
+[
+  {
+    "id": "analysis-q001",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "$\\lim_{n\\to\\infty} \\frac{3n^2 + 1}{5n^2 - n}$",
+    "optionen": [
+      "0",
+      "3/5",
+      "∞",
+      "1"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Höchste Potenzen: 3/5."
+  },
+  {
+    "id": "analysis-q002",
+    "thema": "Reihen",
+    "frage": "$\\sum_{n=1}^\\infty \\frac{1}{n}$ …",
+    "optionen": [
+      "konvergiert gegen 1",
+      "konvergiert gegen e",
+      "divergiert",
+      "konvergiert gegen ln 2"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "Harmonische Reihe divergiert."
+  },
+  {
+    "id": "analysis-q003",
+    "thema": "Reihen",
+    "frage": "$\\sum_{n=1}^\\infty \\frac{(-1)^n}{n}$ ist …",
+    "optionen": [
+      "absolut konvergent",
+      "bedingt konvergent",
+      "divergent"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Leibniz: konvergent; Beträge = harmonische Reihe: nicht absolut."
+  },
+  {
+    "id": "analysis-q004",
+    "thema": "Stetigkeit",
+    "frage": "Ist $f(x) = \\frac{\\sin x}{x}$ (mit $f(0) = 1$) stetig in 0?",
+    "optionen": [
+      "ja",
+      "nein"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$\\lim_{x\\to0} \\sin x / x = 1 = f(0)$."
+  },
+  {
+    "id": "analysis-q005",
+    "thema": "Differentialrechnung",
+    "frage": "$\\frac{d}{dx} e^{x^2}$",
+    "optionen": [
+      "$e^{x^2}$",
+      "$2x e^{x^2}$",
+      "$x^2 e^{x^2 - 1}$",
+      "$2 e^{2x}$"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Kettenregel."
+  },
+  {
+    "id": "analysis-q006",
+    "thema": "Differentialrechnung",
+    "frage": "Differenzierbar ⇒ …",
+    "optionen": [
+      "stetig",
+      "monoton",
+      "beschränkt",
+      "integrierbar auf ganz ℝ"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Differenzierbarkeit impliziert Stetigkeit (nicht umgekehrt: |x|)."
+  },
+  {
+    "id": "analysis-q007",
+    "thema": "Taylor",
+    "frage": "Taylorpolynom 2. Grades von $\\cos x$ um 0",
+    "optionen": [
+      "$1 - x^2$",
+      "$1 - \\frac{x^2}{2}$",
+      "$x - \\frac{x^3}{6}$",
+      "$1 + \\frac{x^2}{2}$"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": ""
+  },
+  {
+    "id": "analysis-q008",
+    "thema": "Integralrechnung",
+    "frage": "$\\int_0^1 x^2\\,dx$",
+    "optionen": [
+      "1/2",
+      "1/3",
+      "1",
+      "2/3"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$[x^3/3]_0^1 = 1/3$"
+  },
+  {
+    "id": "analysis-q009",
+    "thema": "Integralrechnung",
+    "frage": "$\\int x e^x\\,dx$ löst man am besten mit …",
+    "optionen": [
+      "Substitution",
+      "partieller Integration",
+      "Partialbruchzerlegung",
+      "geht nicht elementar"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$= (x-1)e^x + C$"
+  },
+  {
+    "id": "analysis-q010",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Welche Folge ist eine Cauchy-Folge in ℝ?",
+    "optionen": [
+      "$(-1)^n$",
+      "$1/n$",
+      "$n$",
+      "$\\sin n$"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Konvergent ⇔ Cauchy (in ℝ)."
+  },
+  {
+    "id": "analysis-q011",
+    "thema": "Beweistechniken",
+    "frage": "Was zeigt man im Induktionsschritt?",
+    "optionen": [
+      "Aussage für n = 1",
+      "Aus A(n) folgt A(n+1)",
+      "A(n) für alle n direkt",
+      "Gegenbeispiel"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": ""
+  }
+]

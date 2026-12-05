@@ -1,0 +1,110 @@
+{
+  "titel": "C-Übungen: Speicher, Strings, Listen",
+  "quelle": "Start-Inhalt",
+  "aufgaben": [
+    {
+      "id": "isp-c1",
+      "titel": "Array kopieren",
+      "thema": "Dynamischer Speicher",
+      "frage": "Schreibe `int *array_kopie(const int *a, size_t n)`, die eine Kopie der n Elemente auf dem Heap anlegt und zurückgibt (bei n = 0 oder Fehler: NULL).",
+      "vorlage": "#include <stdlib.h>\n\nint *array_kopie(const int *a, size_t n) {\n    // TODO\n    return NULL;\n}\n",
+      "loesung_code": "#include <stdlib.h>\n#include <string.h>\n\nint *array_kopie(const int *a, size_t n) {\n    if (n == 0) return NULL;\n    int *k = malloc(n * sizeof *k);\n    if (!k) return NULL;\n    memcpy(k, a, n * sizeof *k);\n    return k;\n}\n",
+      "tipps": [
+        "malloc(n * sizeof *k) – und den Rückgabewert prüfen.",
+        "Kopieren mit einer Schleife oder memcpy."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    int a[] = {3, 1, 4, 1, 5};\n    int *k = array_kopie(a, 5);\n    CHECK(k != NULL, \"Kopie nicht NULL\");\n    if (k) {\n        CHECK(k != a, \"eigener Speicher\");\n        int gleich = 1;\n        for (int i = 0; i < 5; i++) gleich &= k[i] == a[i];\n        CHECK(gleich, \"alle Werte kopiert\");\n        k[0] = 99;\n        CHECK(a[0] == 3, \"Original bleibt unverändert\");\n    }\n    free(k);\n    CHECK(array_kopie(a, 0) == NULL, \"n = 0 liefert NULL\");\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <stdlib.h>\n#include <string.h>\n\nint *array_kopie(const int *a, size_t n) {\n    if (n == 0) return NULL;\n    int *k = malloc(n * sizeof *k);\n    if (!k) return NULL;\n    memcpy(k, a, n * sizeof *k);\n    return k;\n}\n```"
+    },
+    {
+      "id": "isp-c2",
+      "titel": "Eigenes strdup",
+      "thema": "Strings",
+      "frage": "Schreibe `char *meine_strdup(const char *s)`: neue Kopie des Strings auf dem Heap (inklusive '\\0'). Bei Fehler NULL.",
+      "vorlage": "#include <stdlib.h>\n#include <string.h>\n\nchar *meine_strdup(const char *s) {\n    // TODO\n    return NULL;\n}\n",
+      "loesung_code": "#include <stdlib.h>\n#include <string.h>\n\nchar *meine_strdup(const char *s) {\n    size_t n = strlen(s) + 1;\n    char *k = malloc(n);\n    if (!k) return NULL;\n    memcpy(k, s, n);\n    return k;\n}\n",
+      "tipps": [
+        "Wie viele Bytes braucht der String? (an das '\\0' denken!)",
+        "strlen(s) + 1, dann memcpy oder strcpy."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    char *k = meine_strdup(\"Hallo Welt\");\n    CHECK_EQ_STR(k, \"Hallo Welt\", \"Inhalt\");\n    free(k);\n    k = meine_strdup(\"\");\n    CHECK_EQ_STR(k, \"\", \"leerer String\");\n    free(k);\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <stdlib.h>\n#include <string.h>\n\nchar *meine_strdup(const char *s) {\n    size_t n = strlen(s) + 1;\n    char *k = malloc(n);\n    if (!k) return NULL;\n    memcpy(k, s, n);\n    return k;\n}\n```"
+    },
+    {
+      "id": "isp-c3",
+      "titel": "Dynamisches Array mit realloc",
+      "thema": "Dynamischer Speicher",
+      "frage": "Implementiere ein wachsendes int-Array:\n\n```c\ntypedef struct { int *daten; size_t laenge, kapazitaet; } IntVec;\nint  vec_push(IntVec *v, int wert);   // 0 bei Erfolg, -1 bei Fehler\nvoid vec_free(IntVec *v);\n```\n\nStart: `IntVec v = {0};`. Verdopple die Kapazität, wenn sie voll ist (Start mit 4). Nutze realloc **richtig** (alter Zeiger bleibt bei Fehler gültig).",
+      "vorlage": "#include <stdlib.h>\n\ntypedef struct { int *daten; size_t laenge, kapazitaet; } IntVec;\n\nint vec_push(IntVec *v, int wert) {\n    // TODO\n    return -1;\n}\n\nvoid vec_free(IntVec *v) {\n    // TODO\n}\n",
+      "loesung_code": "#include <stdlib.h>\n\ntypedef struct { int *daten; size_t laenge, kapazitaet; } IntVec;\n\nint vec_push(IntVec *v, int wert) {\n    if (v->laenge == v->kapazitaet) {\n        size_t neu = v->kapazitaet ? 2 * v->kapazitaet : 4;\n        int *tmp = realloc(v->daten, neu * sizeof *tmp);\n        if (!tmp) return -1;\n        v->daten = tmp;\n        v->kapazitaet = neu;\n    }\n    v->daten[v->laenge++] = wert;\n    return 0;\n}\n\nvoid vec_free(IntVec *v) {\n    free(v->daten);\n    v->daten = NULL;\n    v->laenge = v->kapazitaet = 0;\n}\n",
+      "tipps": [
+        "Wenn laenge == kapazitaet: neue Kapazität = kapazitaet ? 2*kapazitaet : 4.",
+        "Erst `int *tmp = realloc(...)`, nur bei Erfolg `v->daten = tmp`.",
+        "vec_free: free(v->daten) und Felder auf 0/NULL setzen."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    IntVec v = {0};\n    int ok = 1;\n    for (int i = 0; i < 1000; i++) ok &= vec_push(&v, i * i) == 0;\n    CHECK(ok, \"1000 push ohne Fehler\");\n    CHECK_EQ_INT((long)v.laenge, 1000, \"Länge\");\n    CHECK(v.kapazitaet >= 1000 && v.kapazitaet <= 2048, \"Kapazität wächst durch Verdoppeln (%zu)\", v.kapazitaet);\n    CHECK(v.daten && v.daten[999] == 998001 && v.daten[0] == 0, \"Werte stimmen\");\n    vec_free(&v);\n    CHECK(v.daten == NULL && v.laenge == 0, \"vec_free setzt zurück\");\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <stdlib.h>\n\ntypedef struct { int *daten; size_t laenge, kapazitaet; } IntVec;\n\nint vec_push(IntVec *v, int wert) {\n    if (v->laenge == v->kapazitaet) {\n        size_t neu = v->kapazitaet ? 2 * v->kapazitaet : 4;\n        int *tmp = realloc(v->daten, neu * sizeof *tmp);\n        if (!tmp) return -1;\n        v->daten = tmp;\n        v->kapazitaet = neu;\n    }\n    v->daten[v->laenge++] = wert;\n    return 0;\n}\n\nvoid vec_free(IntVec *v) {\n    free(v->daten);\n    v->daten = NULL;\n    v->laenge = v->kapazitaet = 0;\n}\n```"
+    },
+    {
+      "id": "isp-c4",
+      "titel": "String umdrehen (in place)",
+      "thema": "Strings",
+      "frage": "Schreibe `void umdrehen(char *s)`, die den String an Ort und Stelle umdreht (\"abc\" → \"cba\").",
+      "vorlage": "#include <string.h>\n\nvoid umdrehen(char *s) {\n    // TODO\n}\n",
+      "loesung_code": "#include <string.h>\n\nvoid umdrehen(char *s) {\n    size_t n = strlen(s);\n    for (size_t i = 0; i < n / 2; i++) {\n        char t = s[i];\n        s[i] = s[n - 1 - i];\n        s[n - 1 - i] = t;\n    }\n}\n",
+      "tipps": [
+        "Zwei Indizes: vorne i, hinten n-1-i, bis zur Mitte tauschen.",
+        "Achtung bei n = 0: size_t ist vorzeichenlos (n - 1 wäre riesig)."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    char a[] = \"Hallo\";\n    umdrehen(a);\n    CHECK_EQ_STR(a, \"ollaH\", \"Hallo\");\n    char b[] = \"ab\";\n    umdrehen(b);\n    CHECK_EQ_STR(b, \"ba\", \"gerade Länge\");\n    char c[] = \"\";\n    umdrehen(c);\n    CHECK_EQ_STR(c, \"\", \"leerer String\");\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <string.h>\n\nvoid umdrehen(char *s) {\n    size_t n = strlen(s);\n    for (size_t i = 0; i < n / 2; i++) {\n        char t = s[i];\n        s[i] = s[n - 1 - i];\n        s[n - 1 - i] = t;\n    }\n}\n```"
+    },
+    {
+      "id": "isp-c5",
+      "titel": "Verkettete Liste: anhängen und freigeben",
+      "thema": "Structs und Listen",
+      "frage": "Gegeben `typedef struct Node { int wert; struct Node *next; } Node;`. Schreibe\n\n- `Node *anhaengen(Node *kopf, int wert)` – hängt einen neuen Knoten hinten an und gibt den (evtl. neuen) Kopf zurück,\n- `int summe(const Node *kopf)`,\n- `void liste_free(Node *kopf)` – gibt alles frei.",
+      "vorlage": "#include <stdlib.h>\n\ntypedef struct Node { int wert; struct Node *next; } Node;\n\nNode *anhaengen(Node *kopf, int wert) {\n    // TODO\n    return kopf;\n}\n\nint summe(const Node *kopf) {\n    // TODO\n    return 0;\n}\n\nvoid liste_free(Node *kopf) {\n    // TODO\n}\n",
+      "loesung_code": "#include <stdlib.h>\n\ntypedef struct Node { int wert; struct Node *next; } Node;\n\nNode *anhaengen(Node *kopf, int wert) {\n    Node *neu = malloc(sizeof *neu);\n    if (!neu) return kopf;\n    neu->wert = wert;\n    neu->next = NULL;\n    if (!kopf) return neu;\n    Node *n = kopf;\n    while (n->next) n = n->next;\n    n->next = neu;\n    return kopf;\n}\n\nint summe(const Node *kopf) {\n    int s = 0;\n    for (; kopf; kopf = kopf->next) s += kopf->wert;\n    return s;\n}\n\nvoid liste_free(Node *kopf) {\n    while (kopf) {\n        Node *next = kopf->next;\n        free(kopf);\n        kopf = next;\n    }\n}\n",
+      "tipps": [
+        "Neuen Knoten mit malloc(sizeof *neu) anlegen und next = NULL setzen.",
+        "Leere Liste: der neue Knoten ist der Kopf. Sonst bis zum letzten laufen.",
+        "Beim Freigeben den next-Zeiger vor dem free sichern."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    Node *l = NULL;\n    for (int i = 1; i <= 10; i++) l = anhaengen(l, i);\n    CHECK(l && l->wert == 1, \"erstes Element\");\n    CHECK_EQ_INT(summe(l), 55, \"Summe 1..10\");\n    int n = 0, letzter = 0;\n    for (Node *k = l; k; k = k->next) { n++; letzter = k->wert; }\n    CHECK_EQ_INT(n, 10, \"Anzahl Knoten\");\n    CHECK_EQ_INT(letzter, 10, \"letztes Element hinten\");\n    liste_free(l);\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <stdlib.h>\n\ntypedef struct Node { int wert; struct Node *next; } Node;\n\nNode *anhaengen(Node *kopf, int wert) {\n    Node *neu = malloc(sizeof *neu);\n    if (!neu) return kopf;\n    neu->wert = wert;\n    neu->next = NULL;\n    if (!kopf) return neu;\n    Node *n = kopf;\n    while (n->next) n = n->next;\n    n->next = neu;\n    return kopf;\n}\n\nint summe(const Node *kopf) {\n    int s = 0;\n    for (; kopf; kopf = kopf->next) s += kopf->wert;\n    return s;\n}\n\nvoid liste_free(Node *kopf) {\n    while (kopf) {\n        Node *next = kopf->next;\n        free(kopf);\n        kopf = next;\n    }\n}\n```"
+    },
+    {
+      "id": "isp-c6",
+      "titel": "Matrix dynamisch anlegen",
+      "thema": "Dynamischer Speicher",
+      "frage": "Schreibe `double **matrix_neu(size_t z, size_t s)` (alle Einträge 0, bei Fehler NULL – ohne Leck!) und `void matrix_free(double **m, size_t z)`.",
+      "vorlage": "#include <stdlib.h>\n\ndouble **matrix_neu(size_t z, size_t s) {\n    // TODO\n    return NULL;\n}\n\nvoid matrix_free(double **m, size_t z) {\n    // TODO\n}\n",
+      "loesung_code": "#include <stdlib.h>\n\ndouble **matrix_neu(size_t z, size_t s) {\n    double **m = malloc(z * sizeof *m);\n    if (!m) return NULL;\n    for (size_t i = 0; i < z; i++) {\n        m[i] = calloc(s, sizeof **m);\n        if (!m[i]) {\n            while (i--) free(m[i]);\n            free(m);\n            return NULL;\n        }\n    }\n    return m;\n}\n\nvoid matrix_free(double **m, size_t z) {\n    if (!m) return;\n    for (size_t i = 0; i < z; i++) free(m[i]);\n    free(m);\n}\n",
+      "tipps": [
+        "Erst ein Array von z Zeigern, dann für jede Zeile s doubles (calloc nullt).",
+        "Schlägt eine Zeile fehl: alle bisherigen Zeilen und das Zeigerarray wieder freigeben."
+      ],
+      "check": {
+        "typ": "c",
+        "tests": "int main(void) {\n    double **m = matrix_neu(3, 4);\n    CHECK(m != NULL, \"angelegt\");\n    if (m) {\n        int null = 1;\n        for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) null &= m[i][j] == 0.0;\n        CHECK(null, \"alle Einträge 0\");\n        m[2][3] = 7.5;\n        CHECK(m[2][3] == 7.5, \"beschreibbar\");\n    }\n    matrix_free(m, 3);\n    TESTS_FERTIG();\n}\n"
+      },
+      "loesung": "```c\n#include <stdlib.h>\n\ndouble **matrix_neu(size_t z, size_t s) {\n    double **m = malloc(z * sizeof *m);\n    if (!m) return NULL;\n    for (size_t i = 0; i < z; i++) {\n        m[i] = calloc(s, sizeof **m);\n        if (!m[i]) {\n            while (i--) free(m[i]);\n            free(m);\n            return NULL;\n        }\n    }\n    return m;\n}\n\nvoid matrix_free(double **m, size_t z) {\n    if (!m) return;\n    for (size_t i = 0; i < z; i++) free(m[i]);\n    free(m);\n}\n```"
+    }
+  ]
+}

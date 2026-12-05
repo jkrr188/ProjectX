@@ -1,0 +1,150 @@
+[
+  {
+    "id": "isp-q001",
+    "thema": "Dynamischer Speicher",
+    "frage": "Was ist an `p = realloc(p, 2 * n * sizeof *p);` problematisch?",
+    "optionen": [
+      "Nichts",
+      "Bei Fehler ist der alte Speicher verloren (Leck)",
+      "realloc gibt void zurück",
+      "sizeof *p ist falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Liefert realloc NULL, überschreibt man p und verliert den alten Block."
+  },
+  {
+    "id": "isp-q002",
+    "thema": "Dynamischer Speicher",
+    "frage": "Wie viele Bytes für eine Kopie von `char *s` mit malloc?",
+    "optionen": [
+      "strlen(s)",
+      "strlen(s) + 1",
+      "sizeof(s)",
+      "sizeof(s) + 1"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "+1 für '\\0'; sizeof(s) wäre 8 (Zeiger)."
+  },
+  {
+    "id": "isp-q003",
+    "thema": "Dynamischer Speicher",
+    "frage": "Was ist ein „dangling pointer“?",
+    "optionen": [
+      "Zeiger auf NULL",
+      "Zeiger auf bereits freigegebenen Speicher",
+      "nicht initialisierter Zeiger",
+      "Zeiger auf Zeiger"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": ""
+  },
+  {
+    "id": "isp-q004",
+    "thema": "Zeiger und Arrays",
+    "frage": "int a[5]; int *p = a + 2; Was ist p[1]?",
+    "optionen": [
+      "a[1]",
+      "a[2]",
+      "a[3]",
+      "a[4]"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "p[1] = *(p+1) = a[3]"
+  },
+  {
+    "id": "isp-q005",
+    "thema": "Zeiger und Arrays",
+    "frage": "Welche Deklaration ist ein Zeiger auf ein Array von 10 int?",
+    "optionen": [
+      "int *p[10]",
+      "int (*p)[10]",
+      "int p*[10]",
+      "int **p"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Klammern binden * an p; int *p[10] ist ein Array von Zeigern."
+  },
+  {
+    "id": "isp-q006",
+    "thema": "Strings",
+    "frage": "Was gibt `printf(\"%zu\", sizeof(\"abc\"));` aus?",
+    "optionen": [
+      "3",
+      "4",
+      "8",
+      "1"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Literal mit '\\0' → 4 Byte."
+  },
+  {
+    "id": "isp-q007",
+    "thema": "Speicher und Datentypen",
+    "frage": "sizeof(struct { char a; double b; char c; }) auf x86-64?",
+    "optionen": [
+      "10",
+      "16",
+      "24",
+      "17"
+    ],
+    "richtig": [
+      2
+    ],
+    "erklaerung": "1 + 7 Padding + 8 + 1 + 7 Padding = 24"
+  },
+  {
+    "id": "isp-q008",
+    "thema": "C-Grundlagen",
+    "frage": "Was gibt `int x = 5; if (x = 0) puts(\"a\"); else puts(\"b\");` aus?",
+    "optionen": [
+      "a",
+      "b",
+      "Compilerfehler"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "x = 0 ist eine Zuweisung mit Wert 0 → falsch."
+  },
+  {
+    "id": "isp-q009",
+    "thema": "Structs und Listen",
+    "frage": "Wo liegt der Fehler? `for (Node *n = head; n; n = n->next) free(n);`",
+    "optionen": [
+      "Kein Fehler",
+      "n->next wird nach free gelesen (use after free)",
+      "head wird nicht freigegeben"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Vor dem free den Nachfolger merken."
+  },
+  {
+    "id": "isp-q010",
+    "thema": "Dynamischer Speicher",
+    "frage": "calloc(n, size) unterscheidet sich von malloc(n*size) durch …",
+    "optionen": [
+      "nichts",
+      "nullinitialisierten Speicher (und Überlaufprüfung)",
+      "Speicher auf dem Stack",
+      "automatisches free"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": ""
+  }
+]

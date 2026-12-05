@@ -1,0 +1,174 @@
+{
+  "titel": "Grundlagen-Sheet (Beispiele)",
+  "quelle": "Start-Inhalt",
+  "aufgaben": [
+    {
+      "id": "auto-s1",
+      "titel": "Pumping-Lemma: aⁿbⁿ",
+      "thema": "Pumping-Lemma",
+      "frage": "Zeige mit dem Pumping-Lemma, dass $L = \\{a^nb^n \\mid n \\ge 0\\}$ nicht regulär ist.",
+      "tipps": [
+        "Annahme: L regulär, p die Pumping-Länge. Wähle $w = a^pb^p$.",
+        "Wegen $|xy| \\le p$ besteht y nur aus a.",
+        "Betrachte $xy^2z$ – mehr a als b."
+      ],
+      "loesung": "Sei p die Pumping-Länge, $w = a^pb^p \\in L$. Jede Zerlegung $w=xyz$ mit $|xy|\\le p$, $|y|\\ge1$ hat $y = a^k$, $k\\ge1$. Dann $xy^2z = a^{p+k}b^p \\notin L$ – Widerspruch.",
+      "check": {
+        "typ": "selbst"
+      }
+    },
+    {
+      "id": "auto-s2",
+      "titel": "DFA: Anzahl a ist durch 3 teilbar",
+      "thema": "Endliche Automaten",
+      "frage": "Konstruiere einen DFA über {a, b}, der genau die Wörter akzeptiert, deren Anzahl an a durch 3 teilbar ist.",
+      "tipps": [
+        "Merke dir den Rest der Anzahl a modulo 3 – drei Zustände.",
+        "b ändert nichts am Zustand."
+      ],
+      "loesung": "Drei Zustände r0 (Start, akzeptierend), r1, r2; a: r0→r1→r2→r0, b: Schleife.",
+      "check": {
+        "typ": "automat",
+        "nur_dfa": true,
+        "referenz": {
+          "zustaende": [
+            "r0",
+            "r1",
+            "r2"
+          ],
+          "alphabet": [
+            "a",
+            "b"
+          ],
+          "start": "r0",
+          "akzeptierend": [
+            "r0"
+          ],
+          "uebergaenge": [
+            {
+              "von": "r0",
+              "zeichen": "a",
+              "nach": "r1"
+            },
+            {
+              "von": "r1",
+              "zeichen": "a",
+              "nach": "r2"
+            },
+            {
+              "von": "r2",
+              "zeichen": "a",
+              "nach": "r0"
+            },
+            {
+              "von": "r0",
+              "zeichen": "b",
+              "nach": "r0"
+            },
+            {
+              "von": "r1",
+              "zeichen": "b",
+              "nach": "r1"
+            },
+            {
+              "von": "r2",
+              "zeichen": "b",
+              "nach": "r2"
+            }
+          ]
+        }
+      },
+      "eingabe": {
+        "typ": "automat",
+        "alphabet": [
+          "a",
+          "b"
+        ],
+        "nur_dfa": true
+      }
+    },
+    {
+      "id": "auto-s3",
+      "titel": "Regulärer Ausdruck: kein bb",
+      "thema": "Reguläre Ausdrücke",
+      "frage": "Gib einen regulären Ausdruck über {a, b} für alle Wörter an, die **nicht** das Teilwort bb enthalten.",
+      "tipps": [
+        "Auf jedes b muss ein a folgen – außer am Ende.",
+        "Bausteine: a und ba, am Ende optional ein b."
+      ],
+      "loesung": "`(a|ba)*(b|ε)`",
+      "check": {
+        "typ": "regex",
+        "referenz": {
+          "zustaende": [
+            "s",
+            "b",
+            "x"
+          ],
+          "alphabet": [
+            "a",
+            "b"
+          ],
+          "start": "s",
+          "akzeptierend": [
+            "s",
+            "b"
+          ],
+          "uebergaenge": [
+            {
+              "von": "s",
+              "zeichen": "a",
+              "nach": "s"
+            },
+            {
+              "von": "s",
+              "zeichen": "b",
+              "nach": "b"
+            },
+            {
+              "von": "b",
+              "zeichen": "a",
+              "nach": "s"
+            },
+            {
+              "von": "b",
+              "zeichen": "b",
+              "nach": "x"
+            },
+            {
+              "von": "x",
+              "zeichen": "a",
+              "nach": "x"
+            },
+            {
+              "von": "x",
+              "zeichen": "b",
+              "nach": "x"
+            }
+          ]
+        }
+      },
+      "eingabe": {
+        "typ": "regex",
+        "alphabet": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "auto-s4",
+      "titel": "Kontextfreie Grammatik: Palindrome",
+      "thema": "Grammatiken",
+      "frage": "Gib eine kontextfreie Grammatik für alle Palindrome über {a, b} an.",
+      "tipps": [
+        "Ein Palindrom ist leer, ein einzelnes Zeichen, oder hat außen gleiche Zeichen.",
+        "$S \\to aSa \\mid bSb \\mid \\dots$"
+      ],
+      "loesung": "$S \\to aSa \\mid bSb \\mid a \\mid b \\mid \\varepsilon$",
+      "check": {
+        "typ": "selbst"
+      }
+    }
+  ]
+}

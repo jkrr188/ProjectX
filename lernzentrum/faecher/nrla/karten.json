@@ -1,0 +1,158 @@
+[
+  {
+    "id": "nrla-001",
+    "thema": "Matrizen",
+    "vorne": "Wann ist eine quadratische Matrix $A$ invertierbar? (4 äquivalente Bedingungen)",
+    "hinten": "$\\det A \\ne 0$ $\\iff$ $\\operatorname{rang} A = n$ $\\iff$ $Ax = 0$ hat nur $x = 0$ $\\iff$ Spalten linear unabhängig."
+  },
+  {
+    "id": "nrla-002",
+    "thema": "Matrizen",
+    "vorne": "$(AB)^{-1} = \\;?$",
+    "hinten": "$B^{-1}A^{-1}$ (Reihenfolge dreht sich um)"
+  },
+  {
+    "id": "nrla-003",
+    "thema": "Matrizen",
+    "vorne": "$(AB)^T = \\;?$",
+    "hinten": "$B^T A^T$"
+  },
+  {
+    "id": "nrla-004",
+    "thema": "Determinanten",
+    "vorne": "Wie ändert sich die Determinante bei einem Zeilentausch, beim Multiplizieren einer Zeile mit $c$ und beim Addieren eines Vielfachen einer anderen Zeile?",
+    "hinten": "Tausch: $\\cdot(-1)$; Zeile $\\cdot c$: $\\det \\cdot c$; Vielfaches addieren: unverändert."
+  },
+  {
+    "id": "nrla-005",
+    "thema": "Determinanten",
+    "vorne": "$\\det(AB) = \\;?$ und $\\det(A^{-1}) = \\;?$",
+    "hinten": "$\\det A \\cdot \\det B$ und $1/\\det A$"
+  },
+  {
+    "id": "nrla-006",
+    "thema": "Determinanten",
+    "vorne": "$\\det(cA)$ für $A \\in \\mathbb{R}^{n\\times n}$",
+    "hinten": "$c^n \\det A$"
+  },
+  {
+    "id": "nrla-007",
+    "thema": "Lineare Gleichungssysteme",
+    "vorne": "Wann hat $Ax = b$ (A: m×n) genau eine, keine bzw. unendlich viele Lösungen?",
+    "hinten": "rang$(A)$ = rang$(A|b)$ = n: genau eine; rang$(A)$ < rang$(A|b)$: keine; rang$(A)$ = rang$(A|b)$ < n: unendlich viele."
+  },
+  {
+    "id": "nrla-008",
+    "thema": "Lineare Gleichungssysteme",
+    "vorne": "Was ist die Lösungsmenge eines inhomogenen LGS strukturell?",
+    "hinten": "$x_p + \\ker A$: eine spezielle Lösung plus alle Lösungen des homogenen Systems."
+  },
+  {
+    "id": "nrla-009",
+    "thema": "Matrixzerlegungen",
+    "vorne": "Was ist die LU-Zerlegung und wofür braucht man sie?",
+    "hinten": "$A = LU$, L normierte untere, U obere Dreiecksmatrix. Löst $Ax=b$ für viele $b$ schnell: $Ly = b$ vorwärts, $Ux = y$ rückwärts."
+  },
+  {
+    "id": "nrla-010",
+    "thema": "Matrixzerlegungen",
+    "vorne": "Wozu dient Spaltenpivotisierung bei Gauß/LU?",
+    "hinten": "Man nimmt das betragsgrößte Element der Spalte als Pivot ($PA = LU$) – vermeidet Division durch 0 und verkleinert Rundungsfehler."
+  },
+  {
+    "id": "nrla-011",
+    "thema": "Matrixzerlegungen",
+    "vorne": "Cholesky-Zerlegung: für welche Matrizen, welche Form?",
+    "hinten": "Symmetrisch positiv definit: $A = LL^T$ mit unterer Dreiecksmatrix L (positive Diagonale)."
+  },
+  {
+    "id": "nrla-012",
+    "thema": "Matrixzerlegungen",
+    "vorne": "QR-Zerlegung",
+    "hinten": "$A = QR$, Q orthogonal ($Q^TQ = E$), R obere Dreiecksmatrix. Über Gram-Schmidt oder Householder; stabil für Ausgleichsprobleme."
+  },
+  {
+    "id": "nrla-013",
+    "thema": "Eigenwerte",
+    "vorne": "Definition Eigenwert/Eigenvektor",
+    "hinten": "$Av = \\lambda v$ mit $v \\ne 0$. Eigenwerte = Nullstellen von $\\det(A - \\lambda E)$."
+  },
+  {
+    "id": "nrla-014",
+    "thema": "Eigenwerte",
+    "vorne": "Spur und Determinante in Eigenwerten",
+    "hinten": "$\\operatorname{spur} A = \\sum \\lambda_i$, $\\det A = \\prod \\lambda_i$"
+  },
+  {
+    "id": "nrla-015",
+    "thema": "Eigenwerte",
+    "vorne": "Wann ist A diagonalisierbar?",
+    "hinten": "Wenn es eine Basis aus Eigenvektoren gibt (geometrische = algebraische Vielfachheit für alle Eigenwerte). Symmetrische Matrizen sind immer (orthogonal) diagonalisierbar."
+  },
+  {
+    "id": "nrla-016",
+    "thema": "Gleitkommazahlen",
+    "vorne": "Aufbau einer IEEE-754 single-Zahl",
+    "hinten": "1 Vorzeichenbit, 8 Exponentbits (Bias 127), 23 Mantissenbits; Wert $(-1)^s \\cdot 1.m \\cdot 2^{e-127}$."
+  },
+  {
+    "id": "nrla-017",
+    "thema": "Gleitkommazahlen",
+    "vorne": "Maschinengenauigkeit (single/double)",
+    "hinten": "$\\varepsilon = 2^{-23} \\approx 1{,}2\\cdot 10^{-7}$ bzw. $2^{-52} \\approx 2{,}2\\cdot 10^{-16}$ (Rundung: halb so groß)."
+  },
+  {
+    "id": "nrla-018",
+    "thema": "Gleitkommazahlen",
+    "vorne": "Was ist Auslöschung?",
+    "hinten": "Subtraktion zweier fast gleicher, fehlerbehafteter Zahlen: führende Stellen fallen weg, der relative Fehler wird riesig. Abhilfe: Formel umstellen."
+  },
+  {
+    "id": "nrla-019",
+    "thema": "Kondition",
+    "vorne": "Konditionszahl einer Matrix und Bedeutung",
+    "hinten": "$\\kappa(A) = \\|A\\|\\,\\|A^{-1}\\|$. Relativer Fehler in b kann sich um bis zu $\\kappa(A)$ in x verstärken."
+  },
+  {
+    "id": "nrla-020",
+    "thema": "Kondition",
+    "vorne": "Kondition vs. Stabilität",
+    "hinten": "Kondition: Eigenschaft des Problems (Empfindlichkeit). Stabilität: Eigenschaft des Algorithmus (verstärkt er Rundungsfehler zusätzlich?)."
+  },
+  {
+    "id": "nrla-021",
+    "thema": "Nullstellenverfahren",
+    "vorne": "Newton-Verfahren: Iteration und Konvergenz",
+    "hinten": "$x_{k+1} = x_k - f(x_k)/f'(x_k)$; lokal quadratisch konvergent bei einfacher Nullstelle."
+  },
+  {
+    "id": "nrla-022",
+    "thema": "Nullstellenverfahren",
+    "vorne": "Bisektion: Voraussetzung und Fehler nach k Schritten",
+    "hinten": "f stetig, $f(a)f(b) < 0$. Fehler $\\le (b-a)/2^k$ – linear, aber garantiert."
+  },
+  {
+    "id": "nrla-023",
+    "thema": "Nullstellenverfahren",
+    "vorne": "Banachscher Fixpunktsatz (Kern)",
+    "hinten": "$\\varphi$ Kontraktion auf abgeschlossener Menge ($|\\varphi(x)-\\varphi(y)| \\le L|x-y|$, $L<1$) ⇒ genau ein Fixpunkt, Iteration konvergiert."
+  },
+  {
+    "id": "nrla-024",
+    "thema": "Interpolation",
+    "vorne": "Wie viele Punkte bestimmen ein Interpolationspolynom vom Grad ≤ n eindeutig?",
+    "hinten": "n+1 Punkte mit verschiedenen $x_i$."
+  },
+  {
+    "id": "nrla-025",
+    "thema": "Interpolation",
+    "vorne": "Lagrange-Basispolynom $L_i(x)$",
+    "hinten": "$L_i(x) = \\prod_{j\\ne i} \\frac{x - x_j}{x_i - x_j}$, $p(x) = \\sum y_i L_i(x)$"
+  },
+  {
+    "id": "nrla-026",
+    "thema": "Numerische Integration",
+    "vorne": "Trapez- und Simpsonregel (einfach)",
+    "hinten": "$T = \\frac{b-a}{2}(f(a)+f(b))$, $S = \\frac{b-a}{6}\\left(f(a) + 4f(\\tfrac{a+b}{2}) + f(b)\\right)$; Simpson ist exakt für Polynome bis Grad 3."
+  }
+]

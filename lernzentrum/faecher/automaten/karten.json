@@ -1,0 +1,104 @@
+[
+  {
+    "id": "automaten-001",
+    "thema": "Endliche Automaten",
+    "vorne": "Formale Definition eines DFA",
+    "hinten": "5-Tupel $(Q, \\Sigma, \\delta, q_0, F)$ mit $\\delta: Q \\times \\Sigma \\to Q$."
+  },
+  {
+    "id": "automaten-002",
+    "thema": "NFA und DFA",
+    "vorne": "Unterschied NFA zu DFA",
+    "hinten": "$\\delta: Q \\times (\\Sigma \\cup \\{\\varepsilon\\}) \\to \\mathcal{P}(Q)$ – mehrere/keine Folgezustände, ε-Übergänge. Gleich mächtig (Potenzmengenkonstruktion)."
+  },
+  {
+    "id": "automaten-003",
+    "thema": "NFA und DFA",
+    "vorne": "Wie viele Zustände kann der DFA aus einem NFA mit n Zuständen höchstens haben?",
+    "hinten": "$2^n$ – und das kann tatsächlich nötig sein."
+  },
+  {
+    "id": "automaten-004",
+    "thema": "NFA und DFA",
+    "vorne": "Idee der Minimierung (Myhill-Nerode / Tabellenfüllen)",
+    "hinten": "Zustände sind äquivalent, wenn kein Wort sie unterscheidet. Erst akzeptierend/nicht akzeptierend trennen, dann so lange verfeinern, bis stabil."
+  },
+  {
+    "id": "automaten-005",
+    "thema": "Reguläre Ausdrücke",
+    "vorne": "Satz von Kleene",
+    "hinten": "Reguläre Ausdrücke, DFAs und NFAs beschreiben genau dieselben Sprachen (die regulären)."
+  },
+  {
+    "id": "automaten-006",
+    "thema": "Reguläre Ausdrücke",
+    "vorne": "Was bedeuten $\\emptyset$, $\\varepsilon$ und $a^*$?",
+    "hinten": "leere Sprache; Sprache $\\{\\varepsilon\\}$; beliebig viele a (auch keins)."
+  },
+  {
+    "id": "automaten-007",
+    "thema": "Abschlusseigenschaften",
+    "vorne": "Unter welchen Operationen sind reguläre Sprachen abgeschlossen?",
+    "hinten": "Vereinigung, Schnitt, Komplement, Konkatenation, Stern, Umkehrung, Differenz, Homomorphismen."
+  },
+  {
+    "id": "automaten-008",
+    "thema": "Abschlusseigenschaften",
+    "vorne": "Wie baut man einen DFA für den Schnitt zweier Sprachen?",
+    "hinten": "Produktautomat: Zustände (p, q), akzeptierend wenn beide akzeptieren."
+  },
+  {
+    "id": "automaten-009",
+    "thema": "Abschlusseigenschaften",
+    "vorne": "Komplement einer regulären Sprache als DFA",
+    "hinten": "Vollständigen DFA nehmen und akzeptierende/nicht akzeptierende Zustände tauschen (Achtung: Fallenzustand nicht vergessen!)."
+  },
+  {
+    "id": "automaten-010",
+    "thema": "Pumping-Lemma",
+    "vorne": "Pumping-Lemma für reguläre Sprachen",
+    "hinten": "L regulär ⇒ ∃p ∀w∈L, |w|≥p ∃ w=xyz mit |xy|≤p, |y|≥1, ∀i≥0: $xy^iz$ ∈ L."
+  },
+  {
+    "id": "automaten-011",
+    "thema": "Pumping-Lemma",
+    "vorne": "Wozu benutzt man das Pumping-Lemma?",
+    "hinten": "Um zu zeigen, dass eine Sprache NICHT regulär ist (Kontraposition). Regularität beweist es nicht!"
+  },
+  {
+    "id": "automaten-012",
+    "thema": "Pumping-Lemma",
+    "vorne": "Klassische nicht-reguläre Sprache und Wahl von w",
+    "hinten": "$\\{a^nb^n\\}$: $w = a^pb^p$ – y besteht nur aus a, Pumpen zerstört das Gleichgewicht."
+  },
+  {
+    "id": "automaten-013",
+    "thema": "Grammatiken",
+    "vorne": "Chomsky-Hierarchie (Typ 0–3)",
+    "hinten": "Typ 3 regulär (DFA), Typ 2 kontextfrei (Kellerautomat), Typ 1 kontextsensitiv (LBA), Typ 0 aufzählbar (Turingmaschine)."
+  },
+  {
+    "id": "automaten-014",
+    "thema": "Grammatiken",
+    "vorne": "Form einer rechtslinearen (regulären) Grammatik",
+    "hinten": "Regeln $A \\to aB$, $A \\to a$, $A \\to \\varepsilon$."
+  },
+  {
+    "id": "automaten-015",
+    "thema": "Grammatiken",
+    "vorne": "Chomsky-Normalform",
+    "hinten": "Nur Regeln $A \\to BC$ und $A \\to a$ (plus ggf. $S \\to \\varepsilon$). Voraussetzung für den CYK-Algorithmus."
+  },
+  {
+    "id": "automaten-016",
+    "thema": "Grammatiken",
+    "vorne": "Kontextfreie Grammatik für $\\{a^nb^n \\mid n \\ge 0\\}$",
+    "hinten": "$S \\to aSb \\mid \\varepsilon$"
+  },
+  {
+    "id": "automaten-017",
+    "thema": "Endliche Automaten",
+    "vorne": "Wann akzeptiert ein NFA ein Wort?",
+    "hinten": "Wenn es mindestens einen Lauf gibt, der in einem akzeptierenden Zustand endet."
+  }
+]

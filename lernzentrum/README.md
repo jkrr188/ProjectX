@@ -1,0 +1,96 @@
+# Lernzentrum
+
+Übungs-App für die Uni – **üben statt lesen**. Für jedes Fach gibt es unendlich viele
+Rechenaufgaben mit Lösungsweg, Sheet-Aufgaben mit gestuften Tipps, Karteikarten,
+Quiz, interaktive Werkzeuge und einen KI-Tutor, der dein Skript kennt.
+
+Aktuelle Fächer: **NRLA** · **Analysis** · **ISP (C)** · **Automata Theory**
+
+## Starten
+
+```bash
+cd lernzentrum
+```
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python app.py
+```
+
+Dann <http://127.0.0.1:5100> öffnen. Für die C-Aufgaben braucht es `gcc`
+(`sudo apt install build-essential`). Die KI-Funktionen sind optional und nutzen
+[Ollama](https://ollama.com) – unten links das Modell wählen (z. B. `ollama pull qwen2.5:7b`).
+
+## Was es gibt
+
+| Bereich | Was du machst |
+|---|---|
+| 🎯 **Üben** | Zufallsaufgaben pro Thema mit automatischem Check, Tipps und komplettem Rechenweg. „Gemischt üben“ bevorzugt deine schwachen Themen. |
+| 📝 **Sheets** | Aufgaben aus Übungsblättern: Rechnungen (automatisch geprüft), Beweise (Selbstkontrolle + KI-Feedback), C-Code mit Tests, Automaten, Regex. |
+| 🃏 **Karten** | Definitionen und Sätze mit Wiederholung im Abstand (Leertaste umdrehen, 1–4 bewerten). |
+| ❓ **Quiz** | Multiple Choice mit Erklärung. |
+| 🛠 **Werkzeuge** | Matrix-Werkstatt (Gauß, det, Inverse, LU mit Rechenweg, eigene Zeilenumformungen), Automaten-Werkstatt (Editor, Wort simulieren, NFA→DFA, Minimieren, Regex→Automat), C-Werkstatt mit AddressSanitizer, Funktionsplotter mit Tangente und Newton-Schritten. |
+| 📄 **Material** | Skripte und Sheets hochladen, durchsuchen (mit Seitenzahl). |
+| 🤖 **KI-Tutor** | Chat mit deinem lokalen Modell. Es sucht im Skript, rechnet exakt (sympy), führt C aus und holt garantiert richtige Übungsaufgaben. |
+
+Antworten werden **mathematisch** geprüft: `2x*cos(x^2)` und `2*cos(x**2)*x` sind gleich,
+Stammfunktionen werden abgeleitet, Automaten und Regex über Sprach-Äquivalenz – bei
+falschen Antworten bekommst du ein **Gegenbeispiel-Wort**. C-Code läuft mit
+AddressSanitizer: Überläufe, Use-after-free und Speicherlecks werden erkannt und erklärt.
+
+## Skripte und Sheets hochladen
+
+**Am besten über GitHub** – dann hat Claude sie in jeder Session und kann daraus Aufgaben bauen:
+
+1. Auf GitHub in den Ordner `lernzentrum/faecher/<fach>/material/skript/` (bzw. `sheets/`, `notizen/`) gehen.
+2. „Add file“ → „Upload files“, PDFs reinziehen, committen.
+3. Claude bitten: *„Ich habe Blatt 4 in NRLA hochgeladen, mach daraus Übungen.“*
+
+Alternativ im Lernzentrum unter **📄 Material** hochladen – die Dateien landen im selben
+Ordner auf deinem Rechner (zum Teilen mit Claude dann committen und pushen).
+
+Ordner der Fächer: `nrla`, `analysis`, `isp`, `automaten`.
+
+## Neue Inhalte
+
+- **Claude** schreibt neue Sheet-Aufgaben, Karteikarten und Quizfragen als JSON in
+  `faecher/<fach>/` und neue Aufgaben-Generatoren in `lernlib/aufgaben.py`.
+  Das Format steht in [INHALTE.md](INHALTE.md).
+- **Die lokale KI** kann unter 📝 Sheets → „Neue Aufgabe von der lokalen KI“ Aufgaben
+  entwerfen. Sie sucht dafür im Material und rechnet mit den Werkzeugen nach;
+  gespeicherte Entwürfe landen in `faecher/<fach>/aufgaben/ki-erstellt.json`.
+
+Neues Fach: Ordner `faecher/<id>/` mit `fach.json` anlegen (siehe INHALTE.md) – die App zeigt es automatisch.
+
+## Tests
+
+```bash
+python tests/test_lernlib.py
+```
+
+Prüft alle Generatoren (Lösung wird angenommen, Unsinn abgelehnt) und alle Inhalte
+(Musterlösungen bestehen, C-Vorlagen scheitern).
+
+## Aufbau
+
+```
+app.py              Flask-Server (nur lokal erreichbar)
+lernlib/            die Lern-Bibliothek – exakt rechnen, prüfen, erzeugen
+  aufgaben.py       alle Aufgaben-Generatoren (Register)
+  pruefen.py        Antworten prüfen
+  linalg.py         Gauß, det, Inverse, LU … mit Rechenweg (Brüche)
+  numerik.py        IEEE-754, Newton, Bisektion, Interpolation, Quadratur
+  analysis.py       Ableitung, Grenzwert, Reihen, Taylor, Term-Vergleich
+  automaten.py      DFA/NFA, Regex, Potenzmenge, Minimierung, Äquivalenz
+  c_lab.py          C mit gcc + AddressSanitizer
+  material.py       Upload, PDF-Text, Suche
+  srs.py            Karteikarten-Wiederholung, Fortschritt
+  ki.py             Ollama mit Werkzeugen
+faecher/<fach>/     fach.json, karten.json, quiz.json, aufgaben/*.json, material/
+static/             Oberfläche (HTML, CSS, JS-Module)
+daten/              dein Fortschritt und Cache (nicht im Repo)
+tests/              Tests
+```

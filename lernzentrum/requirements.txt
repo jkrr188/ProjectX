@@ -1,0 +1,4 @@
+flask>=3.0
+sympy>=1.12
+numpy>=1.26
+pypdf>=4.0

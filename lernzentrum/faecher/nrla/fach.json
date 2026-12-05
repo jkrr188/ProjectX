@@ -1,0 +1,24 @@
+{
+  "id": "nrla",
+  "name": "NRLA",
+  "langname": "Numerisches Rechnen und Lineare Algebra",
+  "icon": "🧮",
+  "farbe": "#22c55e",
+  "beschreibung": "Lineare Gleichungssysteme, Matrizen, Zerlegungen, Eigenwerte, Gleitkomma und numerische Verfahren",
+  "themen": [
+    "Lineare Gleichungssysteme",
+    "Matrizen",
+    "Determinanten",
+    "Matrixzerlegungen",
+    "Eigenwerte",
+    "Gleitkommazahlen",
+    "Nullstellenverfahren",
+    "Kondition",
+    "Interpolation",
+    "Numerische Integration"
+  ],
+  "werkzeuge": [
+    "matrix",
+    "plotter"
+  ]
+}
