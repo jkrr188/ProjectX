@@ -1,0 +1,181 @@
+/* Lerntyp-Test – im Stil „Rechenheft“ wie das Lernzentrum (Tokens kopiert, nicht importiert).
+   Königsblau (Tinte) = Aktionen, Rot/Grün nur für Rückmeldung, Karopapier nur auf dem Blatt. */
+
+:root {
+    --schreibtisch: #eef1f5;
+    --papier: #ffffff;
+    --papier-2: #f6f8fa;
+    --papier-3: #e8edf2;
+    --linie: #d8dfe7;
+    --linie-stark: #c3ccd7;
+    --karo: #e6edf5;
+    --heftrand: #f19a92;
+    --tinte: #2440b3;
+    --tinte-dunkel: #1b3290;
+    --tinte-hauch: #eef2fc;
+    --graphit: #1c232d;
+    --bleistift: #5b6573;
+    --haken: #217a37;
+    --korrektur: #c42d29;
+    --marker: #fff3b8;
+    --bernstein: #a35d00;
+    --serif: KaTeX_Main, "Latin Modern Roman", "CMU Serif", "Times New Roman", serif;
+    --sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --radius: 6px;
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 32px 16px 64px;
+    background: var(--schreibtisch);
+    color: var(--graphit);
+    font: 16px/1.58 var(--sans);
+    -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.25; }
+h1 { font-size: 32px; margin: 0 0 12px; }
+h2 { font-size: 22px; margin: 36px 0 12px; }
+h3 { font-size: 18px; margin: 24px 0 4px; }
+button, input { font: inherit; color: inherit; }
+code { font-family: var(--mono); font-size: .88em; background: var(--papier-3); padding: 1px 5px; border-radius: 3px; }
+kbd { font: 600 12px var(--mono); padding: 1px 6px; border: 1px solid var(--linie-stark); border-bottom-width: 2px; border-radius: 4px; background: var(--papier); }
+::selection { background: var(--marker); }
+[hidden] { display: none !important; }
+
+/* Das Blatt: Karopapier mit rotem Heftrand */
+.blatt {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 36px 40px 40px 72px;
+    background-color: var(--papier);
+    background-image:
+        linear-gradient(90deg, transparent 47px, var(--heftrand) 47px, var(--heftrand) 49px, transparent 49px),
+        linear-gradient(var(--karo) 1px, transparent 1px),
+        linear-gradient(90deg, var(--karo) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px, 20px 20px;
+    border: 1px solid var(--linie);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(28, 35, 45, .06), 0 8px 24px rgba(28, 35, 45, .06);
+}
+.lead { font-size: 18px; }
+.hinweis, .datum { color: var(--bleistift); font-size: 14px; margin: 0 0 10px; }
+.randnotiz {
+    background: var(--papier-2);
+    border-left: 3px solid var(--linie-stark);
+    padding: 10px 14px;
+    margin: 18px 0;
+    font-size: 15px;
+}
+
+/* Knöpfe */
+.aktionen { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 28px; }
+.knopf {
+    display: inline-flex; align-items: center;
+    padding: 9px 18px;
+    border: 1px solid var(--tinte);
+    border-radius: var(--radius);
+    background: var(--tinte);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+}
+.knopf:hover { background: var(--tinte-dunkel); }
+.knopf:active { transform: translateY(1px); }
+.knopf:focus-visible, .antwort:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
+.knopf.leise { background: var(--papier); color: var(--tinte); }
+.knopf.leise:hover { background: var(--tinte-hauch); }
+.knopf:disabled { opacity: .4; cursor: default; }
+.knopf.fehler { border-color: var(--korrektur); color: var(--korrektur); }
+.datei input { display: none; }
+.tastenhilfe { margin-left: auto; color: var(--bleistift); font-size: 13px; }
+
+/* Fragen */
+.kopf { display: flex; justify-content: space-between; color: var(--bleistift); font-size: 14px; }
+#abschnitt { font-family: var(--serif); font-size: 16px; color: var(--graphit); }
+.fortschritt { height: 4px; background: var(--papier-3); border-radius: 2px; margin: 8px 0 28px; overflow: hidden; }
+#balken { height: 100%; background: var(--tinte); transition: width .25s; }
+#frage { font-size: 24px; margin: 0 0 24px; min-height: 2.5em; }
+
+.antworten { display: grid; gap: 8px; }
+.antworten.skala { grid-template-columns: repeat(5, 1fr); }
+.antwort {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    background: var(--papier);
+    border: 1px solid var(--linie-stark);
+    border-radius: var(--radius);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+.skala .antwort { flex-direction: column; text-align: center; font-size: 14px; gap: 6px; }
+.antwort:hover { border-color: var(--tinte); background: var(--tinte-hauch); }
+.kaestchen {
+    flex: none;
+    display: inline-grid; place-items: center;
+    width: 26px; height: 26px;
+    border: 1.5px solid var(--linie-stark);
+    border-radius: 4px;
+    font: 600 13px var(--mono);
+    color: var(--bleistift);
+    background: var(--papier);
+}
+.antwort.gewaehlt { border-color: var(--tinte); background: var(--tinte-hauch); }
+.antwort.gewaehlt .kaestchen { background: var(--tinte); border-color: var(--tinte); color: #fff; }
+
+/* Ergebnis */
+.raster { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.balkenzeile, .polzeile { display: grid; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; }
+.balkenzeile { grid-template-columns: 150px 1fr 32px; }
+.balkenzeile .zahl { font-family: var(--serif); text-align: right; }
+.spur { height: 10px; background: var(--papier-3); border-radius: 5px; overflow: hidden; }
+.fuellung { height: 100%; background: var(--bleistift); border-radius: 5px; }
+.balkenzeile.stark .name { font-weight: 700; }
+.balkenzeile.stark .fuellung { background: var(--tinte); }
+.balkenzeile.schwach .fuellung { background: var(--bernstein); }
+
+.polzeile { grid-template-columns: 110px 1fr 110px; }
+.polzeile .rechts { text-align: right; }
+.polspur { position: relative; height: 2px; background: var(--linie-stark); }
+.polspur::after { content: ""; position: absolute; left: 50%; top: -4px; height: 10px; border-left: 1px solid var(--linie-stark); }
+.polpunkt {
+    position: absolute; top: -6px;
+    width: 14px; height: 14px; margin-left: -7px;
+    border-radius: 50%;
+    background: var(--tinte);
+    border: 2px solid var(--papier);
+    box-shadow: 0 0 0 1px var(--tinte);
+}
+.polpunkt.leer { background: var(--papier); box-shadow: 0 0 0 1px var(--linie-stark); }
+
+.staerken { color: var(--haken); font-size: 15px; }
+.liste { padding-left: 20px; }
+.liste li { margin: 6px 0; }
+.tipps { padding-left: 22px; }
+.tipps li { margin: 0 0 14px; }
+.tipps li::marker { font-family: var(--serif); font-weight: 700; color: var(--tinte); }
+.tipps p { margin: 2px 0 0; }
+
+@media (max-width: 640px) {
+    body { padding: 0; }
+    .blatt { padding: 24px 18px 32px 40px; border-radius: 0; background-image:
+        linear-gradient(90deg, transparent 23px, var(--heftrand) 23px, var(--heftrand) 25px, transparent 25px),
+        linear-gradient(var(--karo) 1px, transparent 1px),
+        linear-gradient(90deg, var(--karo) 1px, transparent 1px); }
+    .antworten.skala { grid-template-columns: 1fr; }
+    .skala .antwort { flex-direction: row; text-align: left; }
+    .raster { grid-template-columns: 1fr; }
+    .tastenhilfe { display: none; }
+    .balkenzeile { grid-template-columns: 120px 1fr 28px; }
+    .polzeile { grid-template-columns: 90px 1fr 90px; }
+}
+
+@media print {
+    body { background: none; padding: 0; }
+    .blatt { box-shadow: none; border: none; background: none; padding: 0; max-width: none; }
+    .druck-aus { display: none !important; }
+}
