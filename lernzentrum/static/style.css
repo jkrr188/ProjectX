@@ -391,3 +391,69 @@ a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var
 .antwort, .optionen { counter-reset: opt; }
 
 .btn.warn { border-color: var(--warn); color: var(--warn); }
+
+/* ---------- Lernheft-Design: helles Papier, Tinte, Serifen-Überschriften – ohne Verläufe und Leuchteffekte ---------- */
+:root {
+    --bg: #f5f1e8; --panel: #fffdf8; --panel-2: #f4efe4; --panel-3: #e9e2d2; --border: #d9d0bd;
+    --text: #22262b; --muted: #6a6d72; --accent: #24457a; --accent-2: #24457a;
+    --ok: #1a7f3c; --bad: #b3261e; --warn: #a65b00; --schatten: none;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    color-scheme: light;
+}
+body { font: 15.5px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; letter-spacing: 0; }
+h1, h2, h3, h4, .brand b, .countdown b { font-family: var(--serif); font-weight: 600; letter-spacing: 0; color: #1b1e22; }
+h1 { font-size: 30px; }
+h2 { font-size: 21px; }
+h3 { font-size: 17.5px; }
+a { color: var(--accent); }
+code { background: #ece6d8; }
+pre { background: #20242b; color: #e8e6df; border-color: #20242b; }
+pre code { background: none; color: inherit; }
+blockquote { background: var(--panel-2); border-left-color: var(--accent); font-family: var(--serif); font-size: 16.5px; }
+.nav { background: #ece6d8; border-right: 1px solid var(--border); }
+.nav-link { color: #3a3e44; }
+.nav-link:hover { background: #e2dbc9; }
+.nav-link.active { background: var(--panel); color: #1b1e22; box-shadow: inset 3px 0 0 var(--fach); }
+.nav-link .badge { background: #ddd5c2; color: #55585d; }
+.brand { color: #1b1e22; }
+.brand-logo { background: #24457a; border-radius: 6px; font-family: var(--serif); }
+.card { border-radius: 8px; box-shadow: none; background: var(--panel); border: 1px solid var(--border); }
+a.card:hover { transform: none; border-color: var(--fach); box-shadow: 0 2px 0 var(--fach); }
+.btn { border-radius: 6px; background: var(--panel); border: 1px solid #c9bfa9; color: var(--text); }
+.btn:hover { background: var(--panel-2); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); }
+.btn.primary { background: var(--fach); border-color: var(--fach); color: #fff; box-shadow: none; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.warn { background: #fff6e6; }
+.tab { color: var(--muted); border-radius: 0; }
+.tab:hover { color: var(--text); }
+.tab.active { color: #1b1e22; border-bottom-color: var(--fach); font-weight: 650; }
+.pill { background: var(--panel-3); color: #4c4f54; border-radius: 4px; }
+.pill.fach, .klausur-pill { background: var(--fach); color: #fff; }
+.modus.pc { color: #1d5f8a; background: #dcebf3; }
+.modus { background: var(--panel-3); color: #5b5e63; }
+.progress { background: var(--panel-3); height: 7px; border-radius: 3px; }
+.progress > i { border-radius: 3px; }
+.feld, input[type="text"], input[type="number"], textarea, select { background: #fff; border: 1px solid #c9bfa9; color: var(--text); border-radius: 6px; }
+.option { background: #fff; border: 1px solid #c9bfa9; border-radius: 6px; color: var(--text); }
+.option:hover { background: var(--panel-2); border-color: var(--fach); }
+.option.gewaehlt { background: color-mix(in srgb, var(--fach) 14%, #fff); border-color: var(--fach); box-shadow: inset 3px 0 0 var(--fach); }
+.option.richtig { background: #e3f3e7; border-color: var(--ok); }
+.option.falsch { background: #fbe6e4; border-color: var(--bad); }
+.gen { background: #fff; border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+.gen:hover { border-color: var(--fach); background: var(--panel); }
+.datei { background: var(--panel-2); border-radius: 6px; color: var(--text); }
+.tipp { background: #fff6e0; border-left-color: var(--warn); }
+.loesung { background: #eef4ec; border: 1px solid #c5d8c4; border-radius: 6px; }
+.schritt { border-color: var(--border); }
+.rueckmeldung { border-radius: 6px; }
+.rueckmeldung.ok { background: #e3f3e7; color: #14532d; border-color: #9fcfab; }
+.rueckmeldung.bad { background: #fbe6e4; color: #7f1d1d; border-color: #e5aaa5; }
+.rueckmeldung.info { background: #e6eef8; color: #1e3a5f; border-color: #b4c8e2; }
+.streak, .stufe { color: var(--warn); }
+.hero.card, .klausur-hero { background: var(--panel); }
+.segment { background: var(--panel-2); border-radius: 8px; }
+.ampel { background: #cfc7b4; }
+.toast { background: #22262b; color: #fff; }
+* { scrollbar-color: #c9bfa9 transparent; }
