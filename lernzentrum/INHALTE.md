@@ -79,6 +79,11 @@ IDs niemals ändern (sonst geht der Lernstand der Karte verloren) – neue Karte
 }
 ```
 
+Optional `"abgabe": "2026-12-11"` (Termin der Übung) – das Blatt mit dem nächsten Termin steht im Sheets-Tab oben als
+„aktuelles Blatt“. Im Blatt-Modus setzt man je Aufgabe den Status (offen / gelöst / unsicher / kann ich vorrechnen →
+Kreuzerl-Liste); die Musterlösung öffnet sich erst nach einem eigenen Versuch (Antwort geprüft, Ansatz geschrieben oder
+alle Tipps genutzt). Deshalb: **immer 2–3 gestufte Tipps** und wo möglich einen automatischen Check angeben.
+
 Dateinamen-Vorschlag: `blatt04.json`, `skript-kapitel3.json`. Aufgaben-IDs müssen pro Fach eindeutig sein.
 
 ### Prüf-Typen (`check`)

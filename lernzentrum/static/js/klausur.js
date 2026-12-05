@@ -1,5 +1,6 @@
 // Klausur-Tab: Countdown, Probeklausur mit Timer, Trainer, Lernplan mit Fortschritt, Randnotizen fürs Skript.
 import { aufgabeKarte } from "./aufgabe.js";
+import { fortschrittKarte } from "./blatt.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 
 const TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -39,6 +40,7 @@ function uebersicht(box, d) {
             el("div", { class: "countdown" }, el("small", {}, datumText(kl.datum)), el("b", {}, countdown)),
             el("div", { style: { flex: 1, minWidth: "240px" } }, el("h2", { style: { margin: "0 0 6px" } }, kl.titel),
                 el("div", { class: "muted" }, kl.stoff), kl.hilfsmittel ? el("div", { style: { marginTop: "6px" } }, "📖 Erlaubt: ", el("b", {}, kl.hilfsmittel)) : "")),
+        fortschrittKarte(d),
         el("div", { class: "grid", style: { marginTop: "16px" } },
             el("div", { class: "card probeklausur-karte" },
                 el("h3", {}, "📝 Probeklausur"),

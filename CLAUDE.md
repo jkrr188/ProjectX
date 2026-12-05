@@ -27,6 +27,10 @@ Wenn er neues Material erwähnt oder nach Übungen fragt:
 5. Steht eine Prüfung an: `klausur` (Probeklausur-Blöcke, Trainer), `lernplan` und `randnotizen` in `fach.json`
    (Format: `INHALTE.md`). Beweise als geführte Aufgaben (`schritte`), Reihen als `konvergenz`.
 
+Wochenblatt (sparsam arbeiten): nur das neue Blatt-PDF lesen, **eine** Datei `aufgaben/blattNN.json` schreiben (mit `abgabe`,
+je Aufgabe 2–3 Tipps, Check und Musterlösung – der Blatt-Modus zeigt die Lösung erst nach einem eigenen Versuch), dann nur
+`python tests/test_lernlib.py`. Karten/Quiz/Generatoren nur ergänzen, wenn ausdrücklich gewünscht.
+
 Analysis: Klausur Kapitel 0–2 am 9.12.2026 (Skript erlaubt, ohne komplexe Zahlen). Skript-Seite = PDF-Seite − 5.
 Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 

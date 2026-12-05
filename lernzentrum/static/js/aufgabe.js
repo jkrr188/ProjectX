@@ -42,14 +42,28 @@ const meldungBox = (r, extra = "") => {
 
 function rahmen(karte, a, o, cfg) {
     let tippNr = 0;
-    const r = { geloest: false, loesungGezeigt: false };
+    const r = { geloest: false, loesungGezeigt: false, versucht: !!o.schonVersucht };
+    const sperre = !!o.sperre && !o.klausur && !["schritte", "konvergenz"].includes(a.check?.typ);
+    const altesErgebnis = o.onErgebnis;
+    o.onErgebnis = (...x) => {
+        r.versucht = true;
+        altesErgebnis && altesErgebnis(...x);
+    };
+    const darfLoesung = () => {
+        if (!sperre || r.versucht || r.geloest) return true;
+        const tipps = a.tipps || [];
+        if (tipps.length && tippNr >= tipps.length) return true;
+        let text = "";
+        try { text = cfg.hole(); } catch { text = ""; }
+        return !!cfg.selbst && typeof text === "string" && text.trim().length >= 20;
+    };
     const rueck = el("div");
     const ausgabeBox = el("div");
     const tippBox = el("div", { class: "werkzeug" });
     const loesungBox = el("div");
     const pruefenBtn = cfg.pruefenText ? el("button", { class: "btn primary", type: "button", onclick: cfg.onPruefen }, cfg.pruefenText) : null;
     const tippBtn = el("button", { class: "btn", type: "button", onclick: tipp, hidden: !(a.tipps || []).length }, `💡 Tipp (${(a.tipps || []).length})`);
-    const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, "Lösung anzeigen");
+    const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, sperre && !r.versucht ? "🔒 Lösung" : "Lösung anzeigen");
     const kiBtn = el("button", { class: "btn ghost", type: "button", onclick: kiFeedback, title: "Die lokale KI schaut sich deinen Ansatz an" }, "🤖 Feedback");
     const weiterBtn = el("button", { class: "btn", type: "button", onclick: () => o.onNaechste && o.onNaechste(), hidden: !o.onNaechste }, "Nächste →");
     if (!o.klausur) {
@@ -67,6 +81,10 @@ function rahmen(karte, a, o, cfg) {
 
     function zeigeLoesung(still = false) {
         if (r.loesungGezeigt) return;
+        if (!still && !darfLoesung()) {
+            return toast(cfg.selbst ? "Erst selbst versuchen: Schreib deinen Ansatz hin (ein, zwei Sätze) oder nutze die Tipps – dann geht die Lösung auf."
+                : "Erst selbst versuchen: Prüf eine Antwort oder nutze alle Tipps – dann geht die Lösung auf.");
+        }
         r.loesungGezeigt = true;
         const box = el("div", { class: "loesung", style: { marginTop: "14px" } }, el("b", {}, "Lösung"), md(a.loesung || "", "div"));
         if (a.loesung_automat) box.append(automatAnzeige(a.loesung_automat));
