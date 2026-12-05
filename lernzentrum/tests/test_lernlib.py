@@ -83,6 +83,7 @@ def _falsche_antwort(a: dict):
         "felder": lambda: {k: "zzz" for k in c["felder"]},
         "automat": lambda: {"start": "q", "akzeptierend": [], "uebergaenge": [], "alphabet": c["referenz"]["alphabet"]},
         "c": lambda: a.get("vorlage", "int main(void){return 1;}"),
+        "bloecke": lambda: list(reversed(a["check"]["richtig"])),
     }[t]()
 
 

@@ -76,7 +76,7 @@ window.addEventListener("hashchange", router);
 
 async function dashboard() {
     const r = await navLaden();
-    document.documentElement.style.setProperty("--fach", "#6366f1");
+    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     const g = r.gesamt;
     const quote = g.versuche ? Math.round((100 * g.richtig) / g.versuche) : 0;
     const begruessung = ["Schön, dass du da bist!", "Heute ein paar Aufgaben?", "Üben schlägt Lesen.", "Kleine Schritte, jeden Tag."][new Date().getDay() % 4];
@@ -110,7 +110,7 @@ async function dashboard() {
 // Fach-Seite
 // ---------------------------------------------------------------------------
 
-const TABS = [["klausur", "🎓 Klausur"], ["ueben", "🎯 Üben"], ["sheets", "📝 Sheets"], ["karten", "🃏 Karten"], ["quiz", "❓ Quiz"], ["werkzeuge", "🛠 Werkzeuge"], ["material", "📄 Material"], ["tutor", "🤖 KI-Tutor"]];
+const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], ["pdf", "Angaben"], ["karten", "Karteikarten"], ["quiz", "Quiz"], ["werkzeuge", "Werkzeuge"], ["material", "Material"], ["tutor", "KI-Tutor"]];
 
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
@@ -127,7 +127,7 @@ async function fachSeite(id, tab, rest) {
     );
     const inhalt = el("div");
     main.append(inhalt);
-    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
+    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, pdf: pdfTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
 }
 
@@ -141,7 +141,7 @@ function uebenTab(box, d, rest) {
     const modus = speicher.get("ueben.modus", "alle");
     const G = d.generatoren.filter((g) => modus === "alle" || g.modus === modus);
     const zahl = (m) => d.generatoren.filter((g) => g.modus === m).length;
-    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `🖱 Am PC (${zahl("pc")})`], ["blatt", `📝 Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
+    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `Am PC (${zahl("pc")})`], ["blatt", `Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
         el("button", { class: "btn sm" + (m === modus ? " primary" : ""), onclick: () => { speicher.set("ueben.modus", m); box.replaceChildren(); uebenTab(box, d, rest); } }, text)));
     const themen = {};
     G.forEach((g) => (themen[g.thema] ||= []).push(g));
@@ -156,7 +156,7 @@ function uebenTab(box, d, rest) {
             el("h3", {}, thema, klThemen.includes(thema) ? el("span", { class: "pill klausur-pill" }, "📌 Klausur") : "",
                 t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
             el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
-                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "🖱 PC" : "📝 Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "PC" : "Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
     };
     const klausurGens = G.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
     box.append(
@@ -235,7 +235,7 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
 }
 
 async function mixSeite() {
-    document.documentElement.style.setProperty("--fach", "#6366f1");
+    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     aktiv("dashboard");
     main.replaceChildren(el("div", { class: "page-head" }, el("h1", {}, "⚡ Gemischt üben"), el("div", { class: "sub" }, "Aus allen Fächern – deine schwachen Themen kommen öfter dran.")));
     const box = el("div");
@@ -260,6 +260,35 @@ async function mixSeite() {
 
 function sheetsTab(box, d, rest) {
     return blattTab(box, d, rest, { modell, extra: () => kiAufgabeKarte(d.fach.id) });
+}
+
+// ---------- Angaben: Übungsblätter und Skript als PDF neben den Aufgaben ----------
+function pdfTab(box, d, rest) {
+    const id = d.fach.id;
+    const pdfs = d.material.filter((m) => m.typ === "pdf");
+    if (!pdfs.length) return box.append(el("div", { class: "leer" }, "Noch keine PDFs. Lade Übungsblätter und Skript unter „Material“ hoch."));
+    const istLsg = (m) => /l(ö|oe|o)sung/i.test(m.name);
+    const num = (m) => +(m.name.match(/(\d+)/g) || [0]).find((x) => x.length < 3) || 0;
+    const gruppen = [["Übungsblätter", pdfs.filter((m) => m.kategorie === "sheets" && !istLsg(m)).sort((a, b) => num(a) - num(b))],
+        ["Lösungen", pdfs.filter((m) => istLsg(m)).sort((a, b) => num(a) - num(b))],
+        ["Skript und Notizen", pdfs.filter((m) => m.kategorie !== "sheets" && !istLsg(m))]];
+    const gewaehlt = decodeURIComponent(rest.join("/") || speicher.get(`pdf.${id}`, ""));
+    const aktuell = pdfs.find((m) => m.pfad === gewaehlt) || gruppen[0][1].at(-1) || pdfs[0];
+    speicher.set(`pdf.${id}`, aktuell.pfad);
+    const url = `/api/material/${id}/datei/${aktuell.pfad.split("/").map(encodeURIComponent).join("/")}`;
+    const schoen = (m) => m.name.replace(/\.pdf$/i, "").replace(/_/g, " ");
+    const blatt = d.sheets.find((s) => s.quelle && s.quelle.endsWith(aktuell.pfad));
+    const notiz = el("textarea", { class: "feld", rows: 5, placeholder: "Ergebnisse und Notizen zu diesem Blatt (bleiben in diesem Browser gespeichert) …", style: { width: "100%", marginTop: "10px" } });
+    notiz.value = speicher.get(`pdf.notiz.${id}.${aktuell.pfad}`, "");
+    notiz.addEventListener("input", () => speicher.set(`pdf.notiz.${id}.${aktuell.pfad}`, notiz.value));
+    box.append(el("div", { class: "pdf-ansicht" },
+        el("div", { class: "pdf-liste" }, gruppen.filter(([, l]) => l.length).map(([titel, l]) => el("div", {}, el("div", { class: "bloecke-titel", style: { marginTop: "10px" } }, titel),
+            l.map((m) => el("a", { class: "nav-pdf" + (m === aktuell ? " active" : ""), href: `#/fach/${id}/pdf/${m.pfad.split("/").map(encodeURIComponent).join("/")}` }, schoen(m)))))),
+        el("div", {},
+            el("div", { class: "row", style: { marginBottom: "10px" } }, el("h3", { style: { margin: 0 } }, schoen(aktuell)), el("span", { style: { flex: 1 } }),
+                blatt ? el("a", { class: "btn primary sm", href: `#/fach/${id}/sheets/${blatt.aufgaben[0].id}` }, "Aufgaben mit Tipps und Check") : "",
+                el("a", { class: "btn sm", href: url, target: "_blank" }, "In neuem Fenster")),
+            el("iframe", { class: "pdf-rahmen", src: url + "#view=FitH", title: aktuell.name }), notiz)));
 }
 
 function kiAufgabeKarte(id) {
