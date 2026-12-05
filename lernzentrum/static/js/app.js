@@ -1,7 +1,7 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
 import { blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
-import { countdownText, klausurSteht, klausurTab, punktetabelle } from "./klausur.js";
+import { buehne, klausurSteht, klausurTab, punktetabelle } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
 
@@ -81,19 +81,19 @@ async function dashboard() {
     const klausuren = FAECHER.filter((f) => klausurSteht(f.klausur)).sort((a, b) => a.klausur.datum.localeCompare(b.klausur.datum));
     const kartenHeute = FAECHER.reduce((s, f) => s + f.karten_heute, 0);
     main.replaceChildren(
-        el("div", { style: { height: "56px" } }),
-        ...(klausuren.length ? klausuren.map((f) => el("section", { class: "abschnitt" },
-            el("h1", {}, el("a", { href: `#/fach/${f.id}/klausur`, style: { color: "inherit", textDecoration: "none" } }, f.klausur.titel)),
-            el("div", { class: "rand" }, "Nächste Klausur", el("small", {}, el("span", { class: "markiert" }, countdownText(f.klausur.datum)))),
-            punktetabelle(f, f.statistik),
-            el("div", { class: "row pt-fuss" },
-                el("a", { class: "btn primary", href: `#/fach/${f.id}/klausur` }, "Zur Klausurvorbereitung"),
-                el("a", { class: "btn", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
-                (f.statistik.fehler || {}).faellig ? el("a", { class: "btn", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "")))
-            : [el("h1", { class: "abschnitt eng" }, "Übersicht")]),
+        ...(klausuren.length ? klausuren.flatMap((f) => [
+            buehne(f, [
+                el("a", { class: "btn primary gross", href: `#/fach/${f.id}/klausur` }, "Weiterlernen"),
+                el("a", { class: "btn gross", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
+                (f.statistik.fehler || {}).faellig ? el("a", { class: "btn gross", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "",
+            ]),
+            el("section", { class: "abschnitt" },
+                el("div", { class: "rand" }, "Die Klausuraufgaben", el("small", {}, "Klick auf eine Aufgabe, um genau diesen Typ zu üben")),
+                punktetabelle(f, f.statistik)),
+        ]) : [el("h1", { style: { margin: "48px 0 40px" } }, "Übersicht")]),
         el("section", { class: "abschnitt" },
             el("div", { class: "rand" }, "Fächer"),
-            el("div", { class: "liste" }, FAECHER.map((f) => {
+            el("div", { class: "liste faecher" }, FAECHER.map((f) => {
                 const st = f.statistik;
                 const q = st.versuche ? Math.round((100 * st.richtig) / st.versuche) : 0;
                 const stand = [st.versuche ? `${st.versuche} Aufgaben geübt, ${q} % richtig` : "noch nichts geübt",
@@ -102,11 +102,12 @@ async function dashboard() {
                     el("span", { class: "zeile-titel" }, f.name),
                     el("span", { class: "zeile-text" }, f.langname !== f.name ? f.langname : f.beschreibung || "",
                         st.schwach.length ? el("span", { style: { display: "block" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : ""),
+                    el("span", { class: "progress" }, el("i", { style: { width: q + "%" } })),
                     el("span", { class: "zeile-meta" }, stand));
             }))),
         el("section", { class: "abschnitt" },
             el("div", { class: "rand" }, "Heute"),
-            el("p", { class: "vorspann" }, `${g.heute} ${g.heute === 1 ? "Aufgabe" : "Aufgaben"} gerechnet, ${kartenHeute} Karteikarten fällig. `,
+            el("p", { class: "vorspann", style: { marginBottom: "18px" } }, `${g.heute} ${g.heute === 1 ? "Aufgabe" : "Aufgaben"} gerechnet, ${kartenHeute} Karteikarten fällig. `,
                 g.versuche ? `Insgesamt ${g.versuche} Aufgaben, ${quote} % davon richtig` : "Noch keine Aufgabe gerechnet",
                 r.serie > 1 ? ` – ${r.serie} Tage in Folge gelernt.` : "."),
             el("div", { class: "row" }, el("a", { class: "btn", href: "#/fach/mix/ueben" }, "Aus allen Fächern gemischt üben"))),
@@ -125,7 +126,7 @@ const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsbl�
 const RAND = {
     sheets: ["Übungsblätter", "Lösung erst nach einem eigenen Versuch"], karten: ["Karteikarten", "Wiederholen im Abstand"],
     quiz: ["Quiz", "zehn Fragen mit Erklärung"], werkzeuge: ["Werkzeuge", "ausprobieren und nachrechnen"],
-    material: ["Unterlagen", "Angaben, Lösungen, Skript"], tutor: ["KI-Tutor", "kennt dein Skript und rechnet nach"],
+    material: ["Unterlagen", "Angaben, Lösungen, Skript"],
 };
 
 async function fachSeite(id, tab, rest) {
@@ -142,7 +143,7 @@ async function fachSeite(id, tab, rest) {
     );
     const inhalt = el("div");
     // Der Rand nennt, wo man ist – Klausur-Übersicht und Themenliste beschriften ihre Abschnitte selbst
-    const rand = RAND[tab] || (rest.length ? { ueben: ["Üben"], klausur: ["Probeklausur", "wie in der echten Klausur"] }[tab] : null);
+    const rand = !rest.length && RAND[tab];
     main.append(rand ? el("section", { class: "abschnitt" }, el("div", { class: "rand" }, rand[0], rand[1] ? el("small", {}, rand[1]) : ""), inhalt) : inhalt);
     const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: unterlagenTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
@@ -289,7 +290,7 @@ async function mixSeite() {
     const zaehler = el("span", { class: "zaehler" }, "");
     const fachName = el("b");
     const bereich = el("div");
-    main.replaceChildren(el("div", { style: { height: "56px" } }),
+    main.replaceChildren(el("div", { style: { height: "40px" } }),
         el("div", { class: "row runden-leiste" }, el("a", { href: "#/" }, "← Übersicht"), fachName, zaehler, el("span", {}, "Aus allen Fächern – was noch wackelt, kommt öfter dran.")), bereich);
     let richtig = 0, gesamt = 0;
     const naechste = async () => {
@@ -378,7 +379,7 @@ async function kartenTab(box, d) {
     let i = 0;
     const zaehler = el("span", { class: "pill" });
     const buehne = el("div");
-    box.append(el("div", { class: "row runden-leiste" }, zaehler,
+    box.append(el("div", { class: "row runden-leiste karten-leiste" }, zaehler,
         el("span", {}, "Leertaste dreht um, 1 bis 4 bewertet"), el("span", { style: { flex: 1 } }),
         el("button", { class: "btn sm", onclick: () => { stapel = [...r.alle].sort(() => Math.random() - 0.5); i = 0; zeige(); } }, "Alle Karten durchgehen")), buehne);
 

@@ -6,8 +6,9 @@ Quiz, interaktive Werkzeuge und einen KI-Tutor, der dein Skript kennt.
 
 Aktuelle Fächer: **NRLA** · **Analysis** · **ISP (C)** · **Automata Theory**
 
-Aussehen: ein Klausurbogen – links der Korrekturrand mit Haken und Kreuz, oben die Punktetabelle der nächsten Klausur, Antworten zum Ankreuzen
-(Tasten 1–9, Enter, T für Tipp, L für Lösung, ? für alle Kürzel), Strichliste und Rundenende nach 10 Aufgaben.
+Aussehen: dunkel und ruhig wie ein Streamingdienst – oben die nächste Klausur mit Countdown, darunter Reihen aus Kacheln
+für Klausuraufgaben, Lernplan, Trainer und Fächer. Gebaut für Laptop und großen Bildschirm. Antworten zum Ankreuzen
+(Tasten 1–9, Enter, T für Tipp, L für Lösung, ? für alle Kürzel), Rundenende nach 10 Aufgaben.
 
 ## Starten
 

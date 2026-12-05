@@ -54,14 +54,14 @@ export function punktetabelle(fach, statistik) {
         return el("a", { class: "pt-spalte", href: gens.length ? `#/fach/${fach.id}/ueben/${gens.join(",")}` : `#/fach/${fach.id}/quiz`, title: "Diese Aufgabe üben" },
             el("span", { class: "pt-nr" }, `Aufgabe ${i + 1}`),
             el("span", { class: "pt-titel" }, titel),
-            el("span", { class: "pt-punkte" }, erg ? el("b", {}, zahl(erg.punkte)) : el("b", { class: "pt-leer" }), `/ ${zahl(b.punkte)}`, el("span", { class: "pt-stand" }, stand)));
+            el("span", { class: "pt-punkte" }, erg ? [el("b", {}, zahl(erg.punkte)), `von ${zahl(b.punkte)} Punkten`] : `${zahl(b.punkte)} Punkte`, el("span", { class: "pt-stand" }, stand)));
     });
     const max = kl.bloecke.reduce((s, b) => s + b.punkte, 0);
     const n = (statistik.klausuren || []).length;
     spalten.push(el("a", { class: "pt-spalte summe", href: `#/fach/${fach.id}/klausur/start`, title: "Probeklausur schreiben" },
         el("span", { class: "pt-nr" }, "Summe"),
-        el("span", { class: "pt-titel" }, letzte ? "letzte Probeklausur" : "Probeklausur"),
-        el("span", { class: "pt-punkte" }, letzte ? el("b", {}, zahl(letzte.punkte)) : el("b", { class: "pt-leer" }), `/ ${zahl(max)}`,
+        el("span", { class: "pt-titel" }, letzte ? "Letzte Probeklausur" : "Probeklausur schreiben"),
+        el("span", { class: "pt-punkte" }, letzte ? [el("b", {}, zahl(letzte.punkte)), `von ${zahl(max)} Punkten`] : `${zahl(max)} Punkte`,
             el("span", { class: "pt-stand" }, n ? `${n}-mal geschrieben` : "noch nicht geschrieben"))));
     return el("div", { class: "punkte-tabelle", style: { "--spalten": kl.bloecke.length } }, spalten);
 }
@@ -77,22 +77,32 @@ function uebersicht(box, d) {
     const rest = tageBis(kl.datum);
 
     box.append(
+        buehne(d.fach, [
+            el("a", { class: "btn primary gross", href: `#/fach/${id}/klausur/start` }, "Probeklausur schreiben"), dauerWahl,
+            el("a", { class: "btn gross", href: `#/fach/${id}/ueben` }, "Themen üben"),
+        ], kl.hilfsmittel ? el("p", { class: "muted" }, "Erlaubt: ", kl.hilfsmittel) : ""),
         el("section", { class: "abschnitt" },
-            el("h1", {}, kl.titel),
-            el("div", { class: "rand" }, datumLang(kl.datum), el("small", {}, el("span", { class: rest >= 0 ? "markiert" : "" }, countdownText(kl.datum)))),
-            el("p", { class: "vorspann" }, kl.stoff),
-            kl.hilfsmittel ? el("p", { class: "spalte" }, "Erlaubt: ", el("b", {}, kl.hilfsmittel)) : ""),
-        el("section", { class: "abschnitt" },
-            el("div", { class: "rand" }, "Punkte", el("small", {}, "Klick auf eine Aufgabe: genau die üben")),
-            punktetabelle(d.fach, d.statistik),
-            el("div", { class: "row pt-fuss" }, el("a", { class: "btn primary", href: `#/fach/${id}/klausur/start` }, "Probeklausur schreiben"), dauerWahl,
-                el("span", { class: "muted klein" }, verlauf.length ? "Bisher: " + verlauf.map((k) => `${zahl(k.punkte)}/${zahl(k.max)}`).join(", ")
-                    : "Jedes Mal neue Aufgaben, keine Tipps bis zur Abgabe, danach Punkte und Musterlösungen."))),
+            el("div", { class: "rand" }, "Die Klausuraufgaben", el("small", {}, verlauf.length ? "Probeklausuren bisher: " + verlauf.map((k) => `${zahl(k.punkte)}/${zahl(k.max)}`).join(", ")
+                : "Klick auf eine Aufgabe, um genau diesen Typ zu üben")),
+            punktetabelle(d.fach, d.statistik)),
         d.fach.lernplan ? lernplan(d) : "",
         (kl.trainer || []).length ? training(kl.trainer) : "",
         el("section", { class: "abschnitt" }, el("div", { class: "rand" }, "Stand je Thema"), fortschrittKarte(d)),
         d.fach.randnotizen ? randnotizen(d.fach.randnotizen) : "",
     );
+}
+
+/** Bühne: die nächste Klausur groß, rechts die Tage bis dahin. */
+export function buehne(fach, knoepfe, zusatz = "") {
+    const kl = fach.klausur;
+    const rest = tageBis(kl.datum);
+    return el("section", { class: "hero" },
+        el("div", {},
+            el("div", { class: "hero-zeit" }, el("b", {}, countdownText(kl.datum)), datumLang(kl.datum)),
+            el("h1", {}, kl.titel),
+            el("p", { class: "vorspann" }, kl.stoff), zusatz,
+            el("div", { class: "row" }, knoepfe)),
+        rest >= 0 ? el("div", { class: "hero-zahl", "aria-hidden": "true" }, el("b", {}, rest), el("span", {}, rest === 1 ? "Tag bis zur Klausur" : "Tage bis zur Klausur")) : "");
 }
 
 function fortschritt(item, d) {
@@ -149,22 +159,16 @@ function lernplan(d) {
         });
         zeigeStand();
         const klasse = tag.datum === heute ? " heute" : tag.datum < heute ? " vergangen" : "";
-        const det = el("details", { class: "plan-tag" + klasse },
-            el("summary", {}, el("span", { class: "plan-datum" }, el("span", {}, tag.datum === heute ? "Heute" : datumText(tag.datum))), el("span", { class: "plan-titel" }, tag.titel), stand),
+        return el("div", { class: "plan-tag" + klasse },
+            el("div", { class: "plan-kopf" }, el("span", { class: "plan-datum" }, tag.datum === heute ? "Heute" : datumText(tag.datum)), stand),
+            el("div", { class: "plan-titel" }, tag.titel),
             el("div", { class: "plan-liste" }, items));
-        det.open = tag.datum === heute;
-        return det;
     });
-    // Liegt heute außerhalb des Plans, den nächsten offenen Tag aufklappen
-    if (!tagZeilen.some((t) => t.open)) {
-        const i = tage.findIndex((t) => t.datum > heute);
-        if (i >= 0) tagZeilen[i].open = true;
-    }
     zeigeZaehler();
     return el("section", { class: "abschnitt" },
         el("div", { class: "rand" }, d.fach.lernplan.titel || "Lernplan", zaehler),
-        tagZeilen,
-        el("p", { class: "muted klein", style: { marginTop: "10px" } }, "Übungsziele haken sich von selbst ab, sobald genug Aufgaben richtig sind. Den Rest hakst du ab."));
+        el("div", { class: "plan-grid" }, tagZeilen),
+        el("p", { class: "muted klein", style: { marginTop: "14px" } }, "Übungsziele haken sich von selbst ab, sobald genug Aufgaben richtig sind. Den Rest hakst du ab."));
 }
 
 /** Trainer, nach „gruppe“ sortiert (ohne Gruppe: eine gemeinsame Liste). */
@@ -186,7 +190,7 @@ function training(trainer) {
 
 function randnotizen(notizen) {
     return el("section", { class: "abschnitt" },
-        el("div", { class: "rand" }, "Randnotizen", el("small", {}, "zum Übertragen ins Skript")),
+        el("div", { class: "rand" }, "Randnotizen fürs Skript", el("small", {}, "kurz genug zum Abschreiben")),
         el("table", { class: "randnotizen" }, notizen.map((n) => el("tr", {}, el("td", {}, n.seite), el("td", {}, n.wo), el("td", {}, n.text)))));
 }
 
@@ -232,7 +236,7 @@ async function probeklausur(box, d, ctx) {
     const ergebnisBox = el("div");
     const liste = el("div", { class: "klausur-aufgaben" });
     box.replaceChildren(leiste, ergebnisBox,
-        el("div", { class: "rueckmeldung info", style: { marginBottom: "16px" } },
+        el("div", { class: "rueckmeldung info klausur-hinweis", style: { marginBottom: "26px" } },
             md(`**${kl.titel}** – wie in der echten Klausur: keine Tipps und keine Lösungen bis zur Abgabe. ${kl.hilfsmittel ? "Erlaubt: " + kl.hilfsmittel + "." : ""} Teilpunkte gibt es für richtige Teilschritte.`, "span")),
         liste);
 

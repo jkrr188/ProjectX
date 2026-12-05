@@ -38,12 +38,16 @@ rekursive Folge/Grenzwerte/Abbildungen, vier Reihen mit Kriterium, Induktion, vi
 Skript-Seite = PDF-Seite − 5.
 Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 
-Design „Klausurbogen“ (`static/style.css`, Tokens oben): weißes Blatt auf tafelgrüner Unterlage (`--tafel`, Kopfzeile in Kreideweiß); links läuft ein Korrekturrand durch (`.abschnitt` + `.rand` für
-Abschnittsnamen, Termine, Haken/Kreuz), rechts eine Spalte ohne Karten und Kästen – Listen sind `.liste` mit `.zeile`.
-Herzstück ist die Punktetabelle der Klausur (`punktetabelle()` in `klausur.js`). Zwei Schriften: `--satz` (KaTeX_Main) für Angaben,
-Überschriften und Punkte, `--formular`/`--schmal` (Barlow) für alles zum Bedienen. Schwarz gedruckt, Königsblau (`--tinte`) = anklickbar,
-Rot/Grün nur für Korrektur, Textmarker-Gelb nur für „heute“ und Tipps. Keine Emojis, keine Pillen/Badges, keine Großbuchstaben-Labels,
-keine „→“ an Knöpfen, keine Fachfarben. Jeder Reiter beschriftet den Rand (`RAND` in `app.js`). Trainer in `klausur.trainer` bekommen eine `gruppe`. Neue Komponenten mit den vorhandenen Tokens bauen.
+Design „Abend“ (`static/style.css`, Tokens oben): dunkle, ruhige Oberfläche wie bei einem Streamingdienst, gebaut für Laptop und
+großen Bildschirm (Inhalt bis 1760 px breit, schmale Fenster sind zweitrangig). Oben eine feste Leiste (`.nav`) mit den Fächern, darunter
+die „Bühne“ der nächsten Klausur (`buehne()` in `klausur.js`: Countdown, Titel, ein weißer Hauptknopf, große Zahl der Resttage), dann
+Reihen aus Kacheln: `.abschnitt` mit Reihentitel `.rand`, darin `.liste` mit `.zeile`. Die Klausuraufgaben stehen als Kachelreihe
+(`punktetabelle()`). Aufgaben, Karten und Chat sitzen mittig in Lesebreite (`--lese`). Eine Schrift (Geist, Code in Geist Mono, Formeln KaTeX).
+Farben: fast schwarzer Grund (`--grund`), Flächen nur eine Stufe heller, ein einziger Akzent (`--akzent`), pro Ansicht genau ein weißer
+Hauptknopf (`.btn.primary`); Grün/Rot nur für richtig/falsch, Gelb nur für „heute“ und Tipps. Keine Emojis, keine Großbuchstaben-Labels,
+keine „→“ an Knöpfen, keine Fachfarben, keine bunten Verläufe außerhalb der Bühne. Bewegung nur beim Auftritt der Bühne und als Antwort
+auf Zeigen/Klicken. Jeder Reiter hat einen Reihentitel (`RAND` in `app.js`). Trainer in `klausur.trainer` bekommen eine `gruppe`.
+Neue Komponenten mit den vorhandenen Tokens bauen; `--fach`, `--text`, `--panel` usw. sind Hex-Aliasse für `visual.js`.
 
 Starter `starten.py` (Doppelklick-Symbol, nur Standardbibliothek): prüft die Pakete aus `requirements.txt` über `PAKETE` –
 bei neuen Abhängigkeiten dort mit eintragen (`python tests/test_starten.py` merkt es sonst).

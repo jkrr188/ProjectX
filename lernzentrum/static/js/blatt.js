@@ -157,6 +157,7 @@ export function fortschrittKarte(d) {
         el("div", { class: "liste" }, zeilen.map((z) => el("a", { class: "zeile stand-zeile", href: link(z.n) },
             el("span", { class: "zeile-titel" }, z.n),
             el("span", { class: "zeile-text" }, z.t ? `${z.t.quote} % der letzten ${z.t.letzte.length}, insgesamt ${z.t.versuche} Aufgaben` : "noch nicht geübt"),
+            el("span", { class: "progress " + z.a[0] }, el("i", { style: { width: (z.t ? z.t.quote : 0) + "%" } })),
             el("span", { class: "zeile-meta " + z.a[0] + "-text" }, z.a[1])))));
 
     // Auswertung über alle Probeklausuren, je Block
