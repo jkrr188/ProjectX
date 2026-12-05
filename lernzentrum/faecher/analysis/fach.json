@@ -24,10 +24,10 @@
     "plotter"
   ],
   "klausur": {
-    "titel": "Analysis-Klausur: Kapitel 0–2",
+    "titel": "Analysis-Nachklausur: Kapitel 0–2",
     "datum": "2026-12-09",
     "dauer": 90,
-    "stoff": "Kapitel 0 (Logik, Mengen, Abbildungen), Kapitel 1 (Induktion, Binomialkoeffizienten), Kapitel 2 bis 2.8 (Zahlbereiche, Folgen, Reihen) – ohne komplexe Zahlen",
+    "stoff": "Wie die Altklausuren 2025/2026: 5 Aufgaben à 4 Punkte (20 P.) – Grenzwert per Definition oder Induktion, rekursive Folge / Grenzwerte / Abbildungen, vier Reihen mit Kriterium, Induktion, vier Aussagen „Richtig oder falsch?“. Als Nachklausur eher eine Stufe schwerer. Ohne komplexe Zahlen.",
     "hilfsmittel": "Skript (mit eigenen Randnotizen)",
     "themen": [
       "Logik und Mengen",
@@ -40,71 +40,66 @@
     ],
     "bloecke": [
       {
-        "titel": "Logik",
-        "punkte": 6,
-        "generatoren": [
-          "ana.normalform",
-          "ana.aequivalenz",
-          "ana.verneinung"
-        ]
-      },
-      {
-        "titel": "Mengen und Abbildungen",
-        "punkte": 5,
-        "generatoren": [
-          "ana.mengen",
-          "ana.abbildungen",
-          "ana.bild_urbild"
-        ]
-      },
-      {
-        "titel": "Ungleichung",
-        "punkte": 5,
-        "generatoren": [
-          "ana.ungleichung"
-        ]
-      },
-      {
-        "titel": "Vollständige Induktion",
-        "punkte": 8,
-        "generatoren": [
-          "ana.induktion",
-          "ana.teilbarkeit",
-          "ana.induktion_ungl"
-        ]
-      },
-      {
-        "titel": "Grenzwerte",
-        "punkte": 6,
-        "generatoren": [
-          "ana.grenzwerte",
-          "ana.e_folgen"
-        ]
-      },
-      {
-        "titel": "Folgen: Definition, Häufungswerte, Rekursion",
-        "punkte": 8,
-        "generatoren": [
-          "ana.eps_n",
-          "ana.haeufungswerte",
-          "ana.rekursiv"
-        ]
-      },
-      {
-        "titel": "Reihen",
-        "punkte": 8,
-        "generatoren": [
-          "ana.konvergenz",
-          "ana.reihenwert"
-        ]
-      },
-      {
-        "titel": "Richtig oder falsch?",
+        "titel": "1. Beweis: Grenzwert per Definition, Induktion oder Mengen",
         "punkte": 4,
-        "quiz": 4
+        "generatoren": [
+          "ana.kl_eps",
+          "ana.kl_induktion",
+          "ana.kl_mengen"
+        ]
+      },
+      {
+        "titel": "2. Folgen: rekursiv oder Grenzwerte",
+        "punkte": 4,
+        "generatoren": [
+          "ana.kl_rekursiv",
+          "ana.kl_grenzwerte"
+        ]
+      },
+      {
+        "titel": "3. Vier Reihen mit Kriterium",
+        "punkte": 4,
+        "generatoren": [
+          "ana.kl_reihen"
+        ]
+      },
+      {
+        "titel": "4. Abbildungen oder Induktion",
+        "punkte": 4,
+        "generatoren": [
+          "ana.kl_abbildungen",
+          "ana.kl_induktion"
+        ]
+      },
+      {
+        "titel": "5. Richtig oder falsch – mit Begründung",
+        "punkte": 4,
+        "generatoren": [
+          "ana.kl_rf"
+        ]
       }
     ],
     "trainer": [
+      {
+        "titel": "📜 Altklausuren durcharbeiten",
+        "text": "Alle vier Altklausuren (2025 A, B, Ersatztermin und deine vom 28.11.2026) als Aufgaben mit Tipps und Check – plus die Angaben als PDF.",
+        "link": "#/fach/analysis/sheets"
+      },
+      {
+        "titel": "🎯 Klausur-Stil gemischt",
+        "text": "Neue Aufgaben genau nach dem Muster der Altklausuren, eine Stufe schwerer: ε-N mit quadratischem Bruch, rekursive Folgen, vier Reihen, Induktion, Abbildungen, Richtig/Falsch.",
+        "link": "#/fach/analysis/ueben/ana.kl_eps,ana.kl_rekursiv,ana.kl_grenzwerte,ana.kl_reihen,ana.kl_induktion,ana.kl_abbildungen,ana.kl_mengen,ana.kl_rf"
+      },
+      {
+        "titel": "📊 Vier Reihen wie in der Klausur",
+        "text": "Aufgabe 3 jeder Altklausur: Ergebnis und Kriterium – inklusive Fallen wie Teleskop-Attrappen und (−1)ⁿ ohne Nullfolge.",
+        "link": "#/fach/analysis/ueben/ana.kl_reihen"
+      },
+      {
+        "titel": "⚖️ Richtig/Falsch wie in der Klausur",
+        "text": "Aufgabe 5: vier Aussagen mit Begründung oder Gegenbeispiel – alle Aussagen der Altklausuren und schwerere dazu.",
+        "link": "#/fach/analysis/ueben/ana.kl_rf"
+      },
       {
         "titel": "🖱 PC-Runde (ohne Blatt)",
         "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
@@ -185,6 +180,11 @@
         "titel": "Kapitel 0: Logik, Mengen, Abbildungen",
         "aufgaben": [
           {
+            "text": "Altklausur 2025 A komplett (auch die PDF-Angabe auf Papier)",
+            "link": "#/fach/analysis/sheets/ana-k25a-1",
+            "sheet": "ana-k25a-"
+          },
+          {
             "text": "Blatt 1 durcharbeiten (Terme, Wahrheitstafeln, Normalform, Mengen)",
             "link": "#/fach/analysis/sheets/ana-b1-1",
             "sheet": "ana-b1-"
@@ -244,6 +244,11 @@
         "titel": "Kapitel 1: Induktion und Binomialkoeffizienten",
         "aufgaben": [
           {
+            "text": "Altklausur 2025 B komplett",
+            "link": "#/fach/analysis/sheets/ana-k25b-1",
+            "sheet": "ana-k25b-"
+          },
+          {
             "text": "Blatt 3 durcharbeiten (Induktion, Bernoulli, Binomialkoeffizienten)",
             "link": "#/fach/analysis/sheets/ana-b3-1",
             "sheet": "ana-b3-"
@@ -298,6 +303,11 @@
         "titel": "Kapitel 2: Zahlbereiche und Folgen",
         "aufgaben": [
           {
+            "text": "Ersatztermin 2025 komplett",
+            "link": "#/fach/analysis/sheets/ana-k25e-1",
+            "sheet": "ana-k25e-"
+          },
+          {
             "text": "Skript S. 24–25: Beweis √2 ∉ ℚ nachvollziehen, dann Blatt 4/1",
             "link": "#/fach/analysis/sheets/ana-b4-1"
           },
@@ -348,6 +358,11 @@
         "datum": "2026-12-08",
         "titel": "Kapitel 2: Reihen + Probeklausur",
         "aufgaben": [
+          {
+            "text": "Deine Klausur 2026 B nachrechnen – jede Aufgabe, die nicht saß",
+            "link": "#/fach/analysis/sheets/ana-k26b-1",
+            "sheet": "ana-k26b-"
+          },
           {
             "text": "Blatt 6 durcharbeiten (e, Teleskop, geometrische Reihen)",
             "link": "#/fach/analysis/sheets/ana-b6-1",

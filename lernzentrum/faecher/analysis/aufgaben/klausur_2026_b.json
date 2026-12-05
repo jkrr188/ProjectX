@@ -1,0 +1,467 @@
+{
+ "titel": "Klausur 28.11.2026 – Gruppe B (deine Klausur)",
+ "quelle": "material/sheets/EGIRAFFE Analysis T1 VU - deryHD - Klausurangabe - 2026WS - Gruppe B.pdf",
+ "aufgaben": [
+  {
+   "id": "ana-k26b-1",
+   "titel": "Aufgabe 1: Vollständige Induktion (4 P.)",
+   "thema": "Vollständige Induktion",
+   "frage": "Zeigen Sie mit vollständiger Induktion: $\\sum_{k=1}^{n} (6k - 5) = n(3n - 2)$ für alle $n \\ge 1$. **Ein Baustein gehört nicht dazu.**",
+   "eingabe": {
+    "typ": "bloecke",
+    "bloecke": [
+     {
+      "id": "b0",
+      "text": "$= n(3n - 2) + 6n - 5$ (nach IV)"
+     },
+     {
+      "id": "b1",
+      "text": "$= (n+1)(3(n+1) - 2)$ (ausmultiplizieren und vergleichen) $\\blacksquare$"
+     },
+     {
+      "id": "b2",
+      "text": "**IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} (6k - 5) = n(3n - 2)$."
+     },
+     {
+      "id": "b3",
+      "text": "**IA** $n = 1$: links $(6 - 5) = 1$, rechts ebenfalls $1$ (einsetzen) ✓"
+     },
+     {
+      "id": "b4",
+      "text": "**IS:** $\\sum_{k=1}^{n+1} (6k - 5) = \\sum_{k=1}^{n} (6k - 5) + (6(n+1) - 5)$"
+     },
+     {
+      "id": "b5",
+      "text": "$= n(3n - 2) + 6n + 1$ (nach IV)"
+     }
+    ]
+   },
+   "check": {
+    "typ": "bloecke",
+    "richtig": [
+     "b3",
+     "b2",
+     "b4",
+     "b5",
+     "b1"
+    ],
+    "beispiel": [
+     "b3",
+     "b2",
+     "b4",
+     "b5",
+     "b1"
+    ]
+   },
+   "loesung": "1. **IA** $n = 1$: links $(6 - 5) = 1$, rechts ebenfalls $1$ (einsetzen) ✓\n\n2. **IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} (6k - 5) = n(3n - 2)$.\n\n3. **IS:** $\\sum_{k=1}^{n+1} (6k - 5) = \\sum_{k=1}^{n} (6k - 5) + (6(n+1) - 5)$\n\n4. $= n(3n - 2) + 6n + 1$ (nach IV)\n\n5. $= (n+1)(3(n+1) - 2)$ (ausmultiplizieren und vergleichen) $\\blacksquare$",
+   "tipps": [
+    "Abgespalten wird der Summand mit $k = n+1$: $6(n+1) - 5 = 6n + 1$."
+   ]
+  },
+  {
+   "id": "ana-k26b-2",
+   "titel": "Aufgabe 2: Grenzwerte mit Rechenregeln (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Verwenden Sie die Rechenregeln für Grenzwerte, um die Grenzwerte der folgenden Folgen zu bestimmen.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $a_n = \\frac{6n^3 - 2n + 4}{2n^3 + 9n^2 - 3}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$\\frac{4}{3}$",
+       "$\\frac{2}{3}$",
+       "$3$",
+       "$0$"
+      ]
+     },
+     "erklaerung": "Durch $n^3$ kürzen: $\\frac{6}{2} = 3$.",
+     "loesung": "$3$"
+    },
+    {
+     "frage": "**b)** $a_n = \\frac{4^{n+2} - 3^{n+1}}{4^n + n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$16$",
+       "$4$",
+       "$1$",
+       "$\\frac{16}{3}$"
+      ]
+     },
+     "erklaerung": "Durch $4^n$ teilen: $\\frac{16 - 3\\left(\\frac34\\right)^n}{1 + \\frac{n}{4^n}} \\to 16$.",
+     "loesung": "$16$"
+    },
+    {
+     "frage": "**c)** $a_n = \\frac{(-1)^n n + 6}{n^2 + 3}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$1$",
+       "$0$",
+       "$-1$",
+       "$2$"
+      ]
+     },
+     "erklaerung": "$|c_n| \\le \\frac{n + 6}{n^2} \\to 0$.",
+     "loesung": "$0$"
+    },
+    {
+     "frage": "**d)** $a_n = \\frac{n^2 + 5n}{7n + 4} - \\frac{n}{7}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$\\frac{1}{7}$",
+       "$0$",
+       "$\\frac{5}{7}$",
+       "$\\frac{31}{49}$"
+      ]
+     },
+     "erklaerung": "Hauptnenner: $\\frac{31n}{7(7n+4)} \\to \\frac{31}{49}$.",
+     "loesung": "$\\frac{31}{49}$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** $3$ Durch $n^3$ kürzen: $\\frac{6}{2} = 3$.\n\n**b)** $16$ Durch $4^n$ teilen: $\\frac{16 - 3\\left(\\frac34\\right)^n}{1 + \\frac{n}{4^n}} \\to 16$.\n\n**c)** $0$ $|c_n| \\le \\frac{n + 6}{n^2} \\to 0$.\n\n**d)** $\\frac{31}{49}$ Hauptnenner: $\\frac{31n}{7(7n+4)} \\to \\frac{31}{49}$.",
+   "tipps": [
+    "Rational: durch die höchste Potenz kürzen. Potenzen $c^n$: durch die größte Basis teilen.",
+    "Differenzen: Hauptnenner oder (bei Wurzeln) 3. binomische Formel."
+   ]
+  },
+  {
+   "id": "ana-k26b-3",
+   "titel": "Aufgabe 3: Injektiv, surjektiv, bijektiv? (4 P.)",
+   "thema": "Abbildungen",
+   "frage": "Untersuchen Sie die folgenden Abbildungen auf Injektivität, Surjektivität und Bijektivität. ($\\mathbb{N}$ inklusive 0; Stetigkeit + Zwischenwertsatz erlaubt.)",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $f: \\mathbb{Z} \\to \\mathbb{N},\\ f(n) = |n|$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "$f(1) = f(-1)$; jedes $m \\in \\mathbb{N}$ ist $f(m)$.",
+     "loesung": "surjektiv, aber nicht injektiv"
+    },
+    {
+     "frage": "**b)** $f: \\mathbb{N} \\to \\mathbb{N},\\ f(n) = n + 4$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "streng monoton; $0, 1, 2, 3$ werden nicht getroffen.",
+     "loesung": "injektiv, aber nicht surjektiv"
+    },
+    {
+     "frage": "**c)** $f: [-1,1] \\to [-1,1],\\ f(x) = x^2$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "$f(-1) = f(1)$; negative Werte werden nicht getroffen.",
+     "loesung": "weder injektiv noch surjektiv"
+    },
+    {
+     "frage": "**d)** $f: [0,1] \\to [4,7],\\ f(x) = x^3 + 2x + 4$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "streng monoton wachsend, stetig, $f(0) = 4$, $f(1) = 7$ (Zwischenwertsatz).",
+     "loesung": "bijektiv"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** surjektiv, aber nicht injektiv $f(1) = f(-1)$; jedes $m \\in \\mathbb{N}$ ist $f(m)$.\n\n**b)** injektiv, aber nicht surjektiv streng monoton; $0, 1, 2, 3$ werden nicht getroffen.\n\n**c)** weder injektiv noch surjektiv $f(-1) = f(1)$; negative Werte werden nicht getroffen.\n\n**d)** bijektiv streng monoton wachsend, stetig, $f(0) = 4$, $f(1) = 7$ (Zwischenwertsatz).",
+   "tipps": [
+    "Injektiv widerlegen: zwei Stellen mit gleichem Wert. Surjektiv widerlegen: ein Wert der **Zielmenge**, der nie getroffen wird.",
+    "Auf Intervallen: streng monoton ⇒ injektiv; stetig + Randwerte = Zielmenge-Ränder ⇒ surjektiv (Zwischenwertsatz)."
+   ]
+  },
+  {
+   "id": "ana-k26b-4",
+   "titel": "Aufgabe 4: Vier Reihen (4 P.)",
+   "thema": "Reihen",
+   "frage": "Untersuchen Sie die folgenden Reihen auf Konvergenz. Geben Sie jeweils an, welches Konvergenzkriterium Sie verwendet haben.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{5n + 1}{n^2 + 4n + 7}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – Quotientenkriterium, weil $\\left|\\frac{a_{n+1}}{a_n}\\right| < 1$ für alle $n$",
+       "konvergent – die Glieder bilden eine Nullfolge"
+      ]
+     },
+     "erklaerung": "$n a_n \\to 5 > 0$ – Grenzwertkriterium mit $\\sum\\frac1n$.",
+     "loesung": "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$"
+    },
+    {
+     "frage": "**b)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{6^n}{(2n)!}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – die Glieder bilden eine Nullfolge",
+       "konvergent – Quotientenkriterium, Grenzwert $< 1$",
+       "divergent – Quotientenkriterium, Grenzwert $> 1$"
+      ]
+     },
+     "erklaerung": "Quotient $\\frac{6}{(2n+1)(2n+2)} \\to 0$.",
+     "loesung": "konvergent – Quotientenkriterium, Grenzwert $< 1$"
+    },
+    {
+     "frage": "**c)** $\\displaystyle\\sum_{n=1}^{\\infty} (-1)^n \\frac{3n^2}{4n^2 + 1}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "divergent – die Glieder bilden keine Nullfolge",
+       "konvergent, aber nicht absolut – Leibnizkriterium",
+       "konvergent – Leibnizkriterium",
+       "konvergent – die Glieder bilden eine Nullfolge"
+      ]
+     },
+     "erklaerung": "$|a_n| \\to \\frac34 \\ne 0$ – keine Nullfolge (Leibniz nicht anwendbar).",
+     "loesung": "divergent – die Glieder bilden keine Nullfolge"
+    },
+    {
+     "frage": "**d)** $\\displaystyle\\sum_{n=1}^{\\infty} \\left(\\frac{1}{4n - 1} - \\frac{1}{4n + 1}\\right)$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – Quotientenkriterium, weil $\\left|\\frac{a_{n+1}}{a_n}\\right| < 1$ für alle $n$",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$",
+       "konvergent – Teleskopsumme, alle Glieder heben sich weg"
+      ]
+     },
+     "erklaerung": "Keine Teleskopsumme! $= \\frac{2}{16n^2 - 1} \\le \\frac{2}{15n^2}$ – Majorante.",
+     "loesung": "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$ $n a_n \\to 5 > 0$ – Grenzwertkriterium mit $\\sum\\frac1n$.\n\n**b)** konvergent – Quotientenkriterium, Grenzwert $< 1$ Quotient $\\frac{6}{(2n+1)(2n+2)} \\to 0$.\n\n**c)** divergent – die Glieder bilden keine Nullfolge $|a_n| \\to \\frac34 \\ne 0$ – keine Nullfolge (Leibniz nicht anwendbar).\n\n**d)** konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$ Keine Teleskopsumme! $= \\frac{2}{16n^2 - 1} \\le \\frac{2}{15n^2}$ – Majorante.",
+   "tipps": [
+    "Zuerst immer: Ist $(a_n)$ überhaupt eine Nullfolge?",
+    "Rational in $n$ → Gradunterschied; Fakultät/Potenz → Quotient; $(-1)^n$ → Leibniz und Betragsreihe getrennt.",
+    "Quotientenkriterium mit Grenzwert $1$ heißt **keine Aussage**."
+   ]
+  },
+  {
+   "id": "ana-k26b-5",
+   "titel": "Aufgabe 5: Richtig oder falsch? (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Richtig oder Falsch? Geben Sie eine Begründung oder ein Gegenbeispiel.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** Divergiert $\\sum a_n$, so ist $(a_n)$ keine Nullfolge.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Richtig – Cauchy-Kriterium",
+       "Richtig – Kontraposition des Nullfolgenkriteriums",
+       "Falsch – Gegenbeispiel $a_n = \\frac1n$: Nullfolge, aber divergente Reihe",
+       "Falsch – Gegenbeispiel $a_n = 1$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = \\frac1n$: Nullfolge, aber divergente Reihe"
+    },
+    {
+     "frage": "**b)** Ist $(a_n)$ eine monotone Folge nicht-negativer Zahlen, so ist $\\sum (-1)^n a_n$ konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = 1$ (monoton, aber keine Nullfolge)",
+       "Falsch – Gegenbeispiel $a_n = \\frac1n$",
+       "Richtig – die Partialsummen sind beschränkt",
+       "Richtig – Leibnizkriterium"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = 1$ (monoton, aber keine Nullfolge)"
+    },
+    {
+     "frage": "**c)** Sind $f, g: \\mathbb{R} \\to \\mathbb{R}$ surjektiv, so ist auch $f + g$ surjektiv.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $f(x) = x,\\ g(x) = -x$, $f+g = 0$",
+       "Falsch – Gegenbeispiel $f(x) = g(x) = x$",
+       "Richtig – Summe surjektiver Funktionen ist surjektiv",
+       "Richtig – Zwischenwertsatz"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $f(x) = x,\\ g(x) = -x$, $f+g = 0$"
+    },
+    {
+     "frage": "**d)** Jede beschränkte Folge in $\\mathbb{R}$ ist konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = n$",
+       "Richtig – Satz von Bolzano-Weierstraß",
+       "Falsch – Gegenbeispiel $a_n = (-1)^n$",
+       "Richtig – Vollständigkeit von $\\mathbb{R}$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = (-1)^n$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** Falsch – Gegenbeispiel $a_n = \\frac1n$: Nullfolge, aber divergente Reihe \n\n**b)** Falsch – Gegenbeispiel $a_n = 1$ (monoton, aber keine Nullfolge) \n\n**c)** Falsch – Gegenbeispiel $f(x) = x,\\ g(x) = -x$, $f+g = 0$ \n\n**d)** Falsch – Gegenbeispiel $a_n = (-1)^n$ ",
+   "tipps": [
+    "Standard-Gegenbeispiele: $(-1)^n$, $\\frac1n$, $n$, $\\frac{(-1)^n}{n}$.",
+    "„Richtig“ braucht einen Satz aus dem Skript oder eine kurze Rechnung."
+   ]
+  }
+ ]
+}
