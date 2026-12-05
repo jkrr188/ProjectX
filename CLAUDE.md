@@ -45,6 +45,9 @@ Herzstück ist die Punktetabelle der Klausur (`punktetabelle()` in `klausur.js`)
 Rot/Grün nur für Korrektur, Textmarker-Gelb nur für „heute“ und Tipps. Keine Emojis, keine Pillen/Badges, keine Großbuchstaben-Labels,
 keine „→“ an Knöpfen, keine Fachfarben. Jeder Reiter beschriftet den Rand (`RAND` in `app.js`). Trainer in `klausur.trainer` bekommen eine `gruppe`. Neue Komponenten mit den vorhandenen Tokens bauen.
 
+Starter `starten.py` (Doppelklick-Symbol, nur Standardbibliothek): prüft die Pakete aus `requirements.txt` über `PAKETE` –
+bei neuen Abhängigkeiten dort mit eintragen (`python tests/test_starten.py` merkt es sonst).
+
 Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.
 
 ## Playground (`playground/`)

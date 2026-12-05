@@ -11,6 +11,30 @@ Aussehen: ein Klausurbogen – links der Korrekturrand mit Haken und Kreuz, oben
 
 ## Starten
 
+### Per Doppelklick (Linux)
+
+Einmal im Terminal, im Ordner des Repos:
+
+```bash
+python3 lernzentrum/starten.py --verknuepfung
+```
+
+Danach liegt **Lernzentrum** im App-Menü und auf dem Schreibtisch (per Rechtsklick lässt es sich
+ans Dock heften). Ein Klick darauf
+
+- richtet beim allerersten Mal die Python-Pakete ein (`.venv/`, etwa eine Minute),
+- startet den Server und – falls installiert und noch nicht aktiv – Ollama,
+- öffnet das Lernzentrum als eigenes Fenster ohne Adressleiste (mit Chrome oder Chromium; sonst als Tab im normalen Browser).
+
+Fenster schließen beendet auch den Server. Rechtsklick aufs Symbol bietet außerdem „Neueste Version holen und starten“
+(`git pull`, dann Start) und „Lernzentrum beenden“. Geht etwas schief, erscheint ein Dialog; Einzelheiten stehen in
+`daten/start.log`. Wenn du den Ordner verschiebst, den Befehl oben noch einmal ausführen.
+
+Das eigene Fenster hat ein eigenes Browser-Profil: Das KI-Modell wählst du dort einmal neu aus, dein Lernfortschritt
+liegt wie immer in `daten/` und ist überall derselbe.
+
+### Von Hand
+
 ```bash
 cd lernzentrum
 ```
@@ -77,6 +101,7 @@ Neues Fach: Ordner `faecher/<id>/` mit `fach.json` anlegen (siehe INHALTE.md) �
 
 ```bash
 python tests/test_lernlib.py
+python tests/test_starten.py
 ```
 
 Prüft alle Generatoren (Lösung wird angenommen, Unsinn abgelehnt) und alle Inhalte
@@ -86,6 +111,7 @@ Prüft alle Generatoren (Lösung wird angenommen, Unsinn abgelehnt) und alle Inh
 
 ```
 app.py              Flask-Server (nur lokal erreichbar)
+starten.py          Doppelklick-Starter: Server, Ollama und Fenster in einem Schritt
 lernlib/            die Lern-Bibliothek – exakt rechnen, prüfen, erzeugen
   aufgaben.py       alle Aufgaben-Generatoren (Register)
   pruefen.py        Antworten prüfen
