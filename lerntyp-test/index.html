@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lerntyp-Test</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="blatt">
+
+    <!-- Start -->
+    <section id="start" hidden>
+        <h1>Lerntyp-Test</h1>
+        <p class="lead">Etwa 40 kurze Fragen, rund 5 Minuten. Danach bekommst du ein Profil, wie du am liebsten
+            lernst, was dir bei Erklärungen hilft und welche Tipps für deine Klausurvorbereitung passen.</p>
+        <div class="randnotiz">
+            <strong>Gut zu wissen:</strong> Die Idee fester „Lerntypen“ (nur visuell, nur auditiv …) ist
+            wissenschaftlich schwach belegt. Der Test misst deshalb <em>Vorlieben</em> – die helfen bei
+            Erklärungen – und vor allem deine <em>Lerngewohnheiten</em>. Die Klausur-Tipps stützen sich auf
+            Methoden, die nachweislich wirken: Abfragen, verteiltes Lernen, Fehler auswerten.
+        </div>
+        <p class="aktionen">
+            <button class="knopf" id="los">Test starten</button>
+            <button class="knopf leise" id="weiter" hidden>Weitermachen</button>
+            <button class="knopf leise" id="zumErgebnis" hidden>Letztes Ergebnis ansehen</button>
+            <label class="knopf leise datei">lerntyp.json laden<input type="file" accept=".json,application/json" class="laden"></label>
+        </p>
+    </section>
+
+    <!-- Fragen -->
+    <section id="fragen" hidden>
+        <div class="kopf">
+            <span id="abschnitt"></span>
+            <span id="zaehler"></span>
+        </div>
+        <div class="fortschritt"><div id="balken"></div></div>
+        <h2 id="frage"></h2>
+        <div id="antworten" class="antworten"></div>
+        <p class="aktionen">
+            <button class="knopf leise" id="zurueck">Zurück</button>
+            <button class="knopf leise" id="ueberspringen">Überspringen</button>
+            <span class="tastenhilfe">Tasten <kbd>1</kbd>–<kbd>5</kbd> zum Antworten, <kbd>←</kbd> zurück</span>
+        </p>
+    </section>
+
+    <!-- Ergebnis -->
+    <section id="ergebnis" hidden>
+        <h1>Dein Lernprofil</h1>
+        <p class="lead" id="kurzprofil"></p>
+        <p class="datum" id="datum"></p>
+
+        <div class="raster">
+            <div>
+                <h3>Zugänge</h3>
+                <p class="hinweis">Wie gern du Stoff auf diesem Weg aufnimmst.</p>
+                <div id="kanaele"></div>
+            </div>
+            <div>
+                <h3>Herangehen</h3>
+                <p class="hinweis">Wo du zwischen den beiden Polen liegst.</p>
+                <div id="pole"></div>
+            </div>
+        </div>
+
+        <h3>Lerngewohnheiten</h3>
+        <p class="hinweis">Je höher, desto mehr nutzt du schon Methoden, die in Klausuren nachweislich helfen.</p>
+        <div id="gewohnheiten"></div>
+        <p id="staerken" class="staerken"></p>
+
+        <h2>So erklärt man dir etwas am besten</h2>
+        <ul id="erklaeren" class="liste"></ul>
+
+        <h2>Tipps für deine Klausurvorbereitung</h2>
+        <ol id="tipps" class="tipps"></ol>
+
+        <p class="aktionen druck-aus">
+            <button class="knopf" id="download">lerntyp.json herunterladen</button>
+            <button class="knopf leise" id="drucken">Drucken</button>
+            <button class="knopf leise" id="nochmal">Test wiederholen</button>
+            <label class="knopf leise datei">Andere Datei laden<input type="file" accept=".json,application/json" class="laden"></label>
+        </p>
+        <p class="hinweis druck-aus">Das Ergebnis bleibt in diesem Browser gespeichert. Die Datei
+            <code>lerntyp.json</code> kannst du ins Lernzentrum mitnehmen, damit Erklärungen dazu passen.</p>
+    </section>
+</main>
+
+<script src="fragen.js"></script>
+<script src="auswertung.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
