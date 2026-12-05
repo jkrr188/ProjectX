@@ -395,9 +395,10 @@ def main(argv: list[str] | None = None) -> int:
         signal.signal(sig, _abbruch)
     try:
         if args.verknuepfung:
-            for ziel in verknuepfung():
+            ziele = verknuepfung()
+            for ziel in ziele:
                 print(f"Angelegt: {ziel}")
-            print("Fertig. Das Lernzentrum steht jetzt im App-Menü (und auf dem Schreibtisch).")
+            print("Fertig. Das Lernzentrum steht jetzt im App-Menü" + (" und auf dem Schreibtisch." if len(ziele) > 1 else "."))
         elif args.beenden:
             if beenden():
                 melden("Das Lernzentrum wurde beendet.")
