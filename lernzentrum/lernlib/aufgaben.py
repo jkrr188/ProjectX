@@ -42,8 +42,25 @@ def generator(id: str, fach: str, thema: str, titel: str, stufe: int = 2):
     return deco
 
 
+_MODUS: dict[str, str] = {}
+# Rechenaufgaben mit kurzer Zahleneingabe, die trotzdem gut am PC gehen
+PC_IDS = {"ana.konvergenz"}
+
+
+def modus(id: str) -> str:
+    """'pc' = per Klick/Tastatur ohne Blatt lösbar, 'blatt' = Rechnung auf Papier nötig."""
+    if id not in _MODUS:
+        try:
+            a = GENERATOREN[id]["fn"](random.Random(f"{id}:1"))
+            typ = (a.get("eingabe") or {}).get("typ") or (a.get("check") or {}).get("typ")
+        except Exception:
+            typ = None
+        _MODUS[id] = "pc" if typ in ("auswahl", "konvergenz") or id in PC_IDS else "blatt"
+    return _MODUS[id]
+
+
 def liste(fach: str | None = None) -> list[dict]:
-    return [{k: v for k, v in g.items() if k != "fn"} for g in GENERATOREN.values() if fach is None or g["fach"] == fach]
+    return [{**{k: v for k, v in g.items() if k != "fn"}, "modus": modus(g["id"])} for g in GENERATOREN.values() if fach is None or g["fach"] == fach]
 
 
 def erzeugen(id: str, seed: int | None = None) -> dict:
@@ -1717,3 +1734,4 @@ def _konvergenz(rng):
 
 
 from . import aufgaben_ana2  # noqa: E402,F401  (weitere Analysis-Übungsmethoden)
+from . import aufgaben_ana3  # noqa: E402,F401  (PC-Übungen Analysis)

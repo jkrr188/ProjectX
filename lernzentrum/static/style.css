@@ -381,3 +381,11 @@ a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var
 ::selection { background: color-mix(in srgb, var(--fach) 40%, transparent); }
 * { scrollbar-width: thin; scrollbar-color: #2b3242 transparent; }
 @media (max-width: 800px) { #main { padding: 18px 14px 48px; } }
+
+/* PC- und Blatt-Übungen */
+.segment { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--panel); }
+.segment .btn { border-color: transparent; }
+.modus { float: right; font-size: 11px; padding: 1px 7px; border-radius: 6px; margin-left: 6px; background: var(--panel-3); color: var(--muted); }
+.modus.pc { color: #7dd3fc; background: rgba(56, 189, 248, .12); }
+.aufgabe .option, .option { counter-increment: opt; }
+.antwort, .optionen { counter-reset: opt; }
