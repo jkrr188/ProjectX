@@ -31,7 +31,11 @@ Wochenblatt (sparsam arbeiten): nur das neue Blatt-PDF lesen, **eine** Datei `au
 je Aufgabe 2–3 Tipps, Check und Musterlösung – der Blatt-Modus zeigt die Lösung erst nach einem eigenen Versuch), dann nur
 `python tests/test_lernlib.py`. Karten/Quiz/Generatoren nur ergänzen, wenn ausdrücklich gewünscht.
 
-Analysis: Klausur Kapitel 0–2 am 9.12.2026 (Skript erlaubt, ohne komplexe Zahlen). Skript-Seite = PDF-Seite − 5.
+Analysis: **Nachklausur** Kapitel 0–2 am 9.12.2026 (Skript erlaubt, ohne komplexe Zahlen; die 1. Klausur war am 28.11.2026).
+Format laut Altklausuren (`material/sheets/Klausur_1_*`, `EGIRAFFE … 2026WS`): 5 Aufgaben à 4 Punkte – ε-N/Induktion/Mengen,
+rekursive Folge/Grenzwerte/Abbildungen, vier Reihen mit Kriterium, Induktion, vier Aussagen Richtig/Falsch. Generatoren dafür:
+`lernlib/aufgaben_ana7.py` (`ana.kl_*`), Altklausuren als Aufgaben: `aufgaben/klausur_*.json`. Klausur 2 (Ableitungen) ist nicht Stoff.
+Skript-Seite = PDF-Seite − 5.
 Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 
 Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.

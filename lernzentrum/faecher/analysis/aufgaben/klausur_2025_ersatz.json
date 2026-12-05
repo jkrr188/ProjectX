@@ -1,0 +1,469 @@
+{
+ "titel": "Altklausur Ersatztermin 3.12.2025",
+ "quelle": "material/sheets/Klausur_1_Ersatztermin_WS2025.pdf",
+ "aufgaben": [
+  {
+   "id": "ana-k25e-1",
+   "titel": "Aufgabe 1: Mengengleichheit per Wahrheitstafel (4 P.)",
+   "thema": "Logik und Mengen",
+   "frage": "Beweisen Sie für alle Mengen $A, B$: $(A \\setminus B) \\cup B = A \\cup B$, indem Sie eine Wahrheitstafel für $x \\in (A \\setminus B) \\cup B$ und für $x \\in A \\cup B$ aufstellen. Zeilen in der Reihenfolge $(x\\in A,\\ x\\in B) = (W,W),\\ (W,F),\\ (F,W),\\ (F,F)$.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**Spalte 1:** $x \\in A \\setminus B$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$W\\ F\\ F\\ F$",
+       "$F\\ W\\ F\\ F$",
+       "$F\\ F\\ W\\ F$",
+       "$W\\ W\\ W\\ F$"
+      ]
+     },
+     "erklaerung": "Zeilen in der Reihenfolge $(x\\in A,\\ x\\in B) = (W,W),\\ (W,F),\\ (F,W),\\ (F,F)$.",
+     "loesung": "$F\\ W\\ F\\ F$"
+    },
+    {
+     "frage": "**Spalte 2:** $x \\in (A \\setminus B) \\cup B$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$W\\ F\\ F\\ F$",
+       "$F\\ W\\ F\\ F$",
+       "$F\\ F\\ W\\ F$",
+       "$W\\ W\\ W\\ F$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "$W\\ W\\ W\\ F$"
+    },
+    {
+     "frage": "**Spalte 3:** $x \\in A \\cup B$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$F\\ W\\ F\\ F$",
+       "$F\\ F\\ W\\ F$",
+       "$W\\ F\\ F\\ F$",
+       "$W\\ W\\ W\\ F$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "$W\\ W\\ W\\ F$"
+    },
+    {
+     "frage": "**Schluss.**",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Die Spalten unterscheiden sich, die Aussage ist falsch",
+       "Die Gleichheit folgt aus dem Venn-Diagramm",
+       "Die Spalten für $x \\in (A \\setminus B) \\cup B$ und $x \\in A \\cup B$ stimmen in allen Zeilen überein, also $(A \\setminus B) \\cup B = A \\cup B$",
+       "Die Spalten stimmen in einer Zeile überein, also $(A \\setminus B) \\cup B = A \\cup B$"
+      ]
+     },
+     "erklaerung": "Gleichheit von Mengen heißt: $x \\in$ links $\\iff x \\in$ rechts – für jede Belegung.",
+     "loesung": "Die Spalten für $x \\in (A \\setminus B) \\cup B$ und $x \\in A \\cup B$ stimmen in allen Zeilen überein, also $(A \\setminus B) \\cup B = A \\cup B$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     }
+    ]
+   },
+   "loesung": "**Spalte 1:** $F\\ W\\ F\\ F$ Zeilen in der Reihenfolge $(x\\in A,\\ x\\in B) = (W,W),\\ (W,F),\\ (F,W),\\ (F,F)$.\n\n**Spalte 2:** $W\\ W\\ W\\ F$ \n\n**Spalte 3:** $W\\ W\\ W\\ F$ \n\n**Schluss.** Die Spalten für $x \\in (A \\setminus B) \\cup B$ und $x \\in A \\cup B$ stimmen in allen Zeilen überein, also $(A \\setminus B) \\cup B = A \\cup B$ Gleichheit von Mengen heißt: $x \\in$ links $\\iff x \\in$ rechts – für jede Belegung.",
+   "tipps": [
+    "$x \\in A \\setminus B$ heißt $x \\in A \\land x \\notin B$.",
+    "Von innen nach außen auswerten."
+   ]
+  },
+  {
+   "id": "ana-k25e-2",
+   "titel": "Aufgabe 2: Injektiv, surjektiv, bijektiv? (4 P.)",
+   "thema": "Abbildungen",
+   "frage": "Geben Sie an und beweisen Sie, ob die folgenden Funktionen injektiv/surjektiv/bijektiv sind.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $f: [-1,1] \\to [0,10],\\ f(x) = 2x + 4$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "streng monoton ⇒ injektiv; Bild $[2,6] \\ne [0,10]$.",
+     "loesung": "injektiv, aber nicht surjektiv"
+    },
+    {
+     "frage": "**b)** $f: [-1,1] \\to [0,10],\\ f(x) = x^2 + 4$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "$f(-1) = f(1)$; Bild ist nur $[4,5]$.",
+     "loesung": "weder injektiv noch surjektiv"
+    },
+    {
+     "frage": "**c)** $f: [-1,1] \\to [0,10],\\ f(x) = 10|x|$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "$f(-1) = f(1)$; Bild $= [0,10]$.",
+     "loesung": "surjektiv, aber nicht injektiv"
+    },
+    {
+     "frage": "**d)** $f: [-1,1] \\to [0,10],\\ f(x) = 5(x+1)$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "bijektiv",
+       "injektiv, aber nicht surjektiv",
+       "surjektiv, aber nicht injektiv",
+       "weder injektiv noch surjektiv"
+      ]
+     },
+     "erklaerung": "streng monoton, $f(-1) = 0$, $f(1) = 10$.",
+     "loesung": "bijektiv"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** injektiv, aber nicht surjektiv streng monoton ⇒ injektiv; Bild $[2,6] \\ne [0,10]$.\n\n**b)** weder injektiv noch surjektiv $f(-1) = f(1)$; Bild ist nur $[4,5]$.\n\n**c)** surjektiv, aber nicht injektiv $f(-1) = f(1)$; Bild $= [0,10]$.\n\n**d)** bijektiv streng monoton, $f(-1) = 0$, $f(1) = 10$.",
+   "tipps": [
+    "Injektiv widerlegen: zwei Stellen mit gleichem Wert. Surjektiv widerlegen: ein Wert der **Zielmenge**, der nie getroffen wird.",
+    "Auf Intervallen: streng monoton ⇒ injektiv; stetig + Randwerte = Zielmenge-Ränder ⇒ surjektiv (Zwischenwertsatz)."
+   ]
+  },
+  {
+   "id": "ana-k25e-3",
+   "titel": "Aufgabe 3: Vier Reihen (4 P.)",
+   "thema": "Reihen",
+   "frage": "Untersuchen Sie die folgenden Reihen auf Konvergenz. Geben Sie jeweils an, welches Konvergenzkriterium Sie verwendet haben.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{4n + 2}{2n^3 + 8n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – Teleskopsumme, alle Glieder heben sich weg",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$",
+       "konvergent – Quotientenkriterium, weil $\\left|\\frac{a_{n+1}}{a_n}\\right| < 1$ für alle $n$"
+      ]
+     },
+     "erklaerung": "$n^2 a_n \\to 2$ – Grenzwertkriterium mit $\\sum\\frac{1}{n^2}$.",
+     "loesung": "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$"
+    },
+    {
+     "frage": "**b)** $\\displaystyle\\sum_{n=1}^{\\infty} \\left(1 - \\frac1n\\right)^{n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent, aber nicht absolut – Leibnizkriterium",
+       "konvergent – die Glieder bilden eine Nullfolge",
+       "divergent – die Glieder bilden keine Nullfolge",
+       "konvergent – Leibnizkriterium"
+      ]
+     },
+     "erklaerung": "$a_n \\to e^{-1} \\ne 0$ – keine Nullfolge.",
+     "loesung": "divergent – die Glieder bilden keine Nullfolge"
+    },
+    {
+     "frage": "**c)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{n!}{2^n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – die Glieder bilden eine Nullfolge",
+       "divergent – Quotientenkriterium, Grenzwert $> 1$",
+       "konvergent – Quotientenkriterium, Grenzwert $< 1$",
+       "konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$"
+      ]
+     },
+     "erklaerung": "Quotient $\\frac{n+1}{2} \\to \\infty$.",
+     "loesung": "divergent – Quotientenkriterium, Grenzwert $> 1$"
+    },
+    {
+     "frage": "**d)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{3^n}{2^n + 4^n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "divergent – die Glieder bilden keine Nullfolge",
+       "konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "divergent – Quotientenkriterium, Grenzwert $> 1$"
+      ]
+     },
+     "erklaerung": "$a_n \\le \\left(\\frac34\\right)^n$ – geometrische Majorante.",
+     "loesung": "konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$ $n^2 a_n \\to 2$ – Grenzwertkriterium mit $\\sum\\frac{1}{n^2}$.\n\n**b)** divergent – die Glieder bilden keine Nullfolge $a_n \\to e^{-1} \\ne 0$ – keine Nullfolge.\n\n**c)** divergent – Quotientenkriterium, Grenzwert $> 1$ Quotient $\\frac{n+1}{2} \\to \\infty$.\n\n**d)** konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$ $a_n \\le \\left(\\frac34\\right)^n$ – geometrische Majorante.",
+   "tipps": [
+    "Zuerst immer: Ist $(a_n)$ überhaupt eine Nullfolge?",
+    "Rational in $n$ → Gradunterschied; Fakultät/Potenz → Quotient; $(-1)^n$ → Leibniz und Betragsreihe getrennt.",
+    "Quotientenkriterium mit Grenzwert $1$ heißt **keine Aussage**."
+   ]
+  },
+  {
+   "id": "ana-k25e-4",
+   "titel": "Aufgabe 4: Vollständige Induktion (4 P.)",
+   "thema": "Vollständige Induktion",
+   "frage": "Beweisen Sie mit vollständiger Induktion: $\\sum_{k=1}^{n} k^2 \\le \\frac{(n+1)^3}{3}$ für alle $n \\ge 1$. **Ein Baustein gehört nicht dazu.**",
+   "eingabe": {
+    "typ": "bloecke",
+    "bloecke": [
+     {
+      "id": "b0",
+      "text": "**IS:** $\\sum_{k=1}^{n+1} k^2 = \\sum_{k=1}^{n} k^2 + (n+1)^2 \\le \\frac{(n+1)^3}{3} + (n+1)^2$ (IV)"
+     },
+     {
+      "id": "b1",
+      "text": "$\\le \\frac{(n+1)^3}{3} + n^2$ (IV)"
+     },
+     {
+      "id": "b2",
+      "text": "**IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} k^2 \\le \\frac{(n+1)^3}{3}$."
+     },
+     {
+      "id": "b3",
+      "text": "**IA** $n=1$: $1 \\le \\frac{8}{3}$ ✓"
+     },
+     {
+      "id": "b4",
+      "text": "Es ist $(n+2)^3 - (n+1)^3 = 3(n+1)^2 + 3(n+1) + 1 \\ge 3(n+1)^2$ ✓ $\\blacksquare$"
+     },
+     {
+      "id": "b5",
+      "text": "Zu zeigen bleibt $\\frac{(n+1)^3}{3} + (n+1)^2 \\le \\frac{(n+2)^3}{3}$, d. h. $3(n+1)^2 \\le (n+2)^3 - (n+1)^3$."
+     }
+    ]
+   },
+   "check": {
+    "typ": "bloecke",
+    "richtig": [
+     "b3",
+     "b2",
+     "b0",
+     "b5",
+     "b4"
+    ],
+    "beispiel": [
+     "b3",
+     "b2",
+     "b0",
+     "b5",
+     "b4"
+    ]
+   },
+   "loesung": "1. **IA** $n=1$: $1 \\le \\frac{8}{3}$ ✓\n\n2. **IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} k^2 \\le \\frac{(n+1)^3}{3}$.\n\n3. **IS:** $\\sum_{k=1}^{n+1} k^2 = \\sum_{k=1}^{n} k^2 + (n+1)^2 \\le \\frac{(n+1)^3}{3} + (n+1)^2$ (IV)\n\n4. Zu zeigen bleibt $\\frac{(n+1)^3}{3} + (n+1)^2 \\le \\frac{(n+2)^3}{3}$, d. h. $3(n+1)^2 \\le (n+2)^3 - (n+1)^3$.\n\n5. Es ist $(n+2)^3 - (n+1)^3 = 3(n+1)^2 + 3(n+1) + 1 \\ge 3(n+1)^2$ ✓ $\\blacksquare$",
+   "tipps": [
+    "Bei Ungleichungen: IV einsetzen, dann die **Lücke** zur Behauptung für $n+1$ abschätzen.",
+    "$(x+1)^3 = x^3 + 3x^2 + 3x + 1$ mit $x = n+1$."
+   ],
+   "schritte": []
+  },
+  {
+   "id": "ana-k25e-5",
+   "titel": "Aufgabe 5: Richtig oder falsch? (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Richtig oder falsch? Geben Sie eine Begründung oder ein Gegenbeispiel.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** Ist $(a_n)$ konvergent, so ist $\\left(\\frac{1}{a_n}\\right)$ konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = n$",
+       "Richtig – weil $\\frac{1}{a_n} \\to \\frac{1}{a}$",
+       "Richtig – Grenzwertsatz für Quotienten",
+       "Falsch – Gegenbeispiel $a_n = \\frac1n \\to 0$, aber $\\frac{1}{a_n} = n$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = \\frac1n \\to 0$, aber $\\frac{1}{a_n} = n$"
+    },
+    {
+     "frage": "**b)** Ist $(a_n b_n)$ konvergent, so sind $(a_n)$ und $(b_n)$ konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Richtig – beide Faktoren müssen beschränkt sein",
+       "Falsch – Gegenbeispiel $a_n = \\frac1n,\\ b_n = 2$",
+       "Richtig – Grenzwertsatz für Produkte",
+       "Falsch – Gegenbeispiel $a_n = b_n = (-1)^n$, $a_n b_n = 1$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = b_n = (-1)^n$, $a_n b_n = 1$"
+    },
+    {
+     "frage": "**c)** Mit dem Quotientenkriterium lässt sich für jede Reihe eine eindeutige Aussage treffen.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – es gilt nur für positive Glieder",
+       "Richtig – entweder $q<1$ oder $q>1$",
+       "Richtig – sonst nimmt man das Wurzelkriterium",
+       "Falsch – $\\sum \\frac1n$ und $\\sum \\frac{1}{n^2}$ haben beide Quotientengrenzwert 1"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – $\\sum \\frac1n$ und $\\sum \\frac{1}{n^2}$ haben beide Quotientengrenzwert 1"
+    },
+    {
+     "frage": "**d)** Bilden die Glieder $a_n$ eine monoton fallende Nullfolge, so konvergiert $\\sum a_n$.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = \\frac1n$ (harmonische Reihe)",
+       "Richtig – Leibnizkriterium",
+       "Falsch – Gegenbeispiel $a_n = \\frac{1}{n^2}$",
+       "Richtig – notwendiges Kriterium ist erfüllt"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = \\frac1n$ (harmonische Reihe)"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** Falsch – Gegenbeispiel $a_n = \\frac1n \\to 0$, aber $\\frac{1}{a_n} = n$ \n\n**b)** Falsch – Gegenbeispiel $a_n = b_n = (-1)^n$, $a_n b_n = 1$ \n\n**c)** Falsch – $\\sum \\frac1n$ und $\\sum \\frac{1}{n^2}$ haben beide Quotientengrenzwert 1 \n\n**d)** Falsch – Gegenbeispiel $a_n = \\frac1n$ (harmonische Reihe) ",
+   "tipps": [
+    "Standard-Gegenbeispiele: $(-1)^n$, $\\frac1n$, $n$, $\\frac{(-1)^n}{n}$.",
+    "„Richtig“ braucht einen Satz aus dem Skript oder eine kurze Rechnung."
+   ]
+  }
+ ]
+}

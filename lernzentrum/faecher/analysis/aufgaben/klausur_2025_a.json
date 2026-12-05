@@ -1,0 +1,485 @@
+{
+ "titel": "Altklausur 22.11.2025 – Gruppe A",
+ "quelle": "material/sheets/Klausur_1_A_WS2025.pdf",
+ "aufgaben": [
+  {
+   "id": "ana-k25a-1",
+   "titel": "Aufgabe 1: Grenzwert per Definition (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Beweisen Sie unmittelbar anhand der Definition des Grenzwertes (ohne Rechenregeln), dass $\\displaystyle\\lim_{n\\to\\infty} \\frac{2n^2 + 4n + 6}{n^2 + n} = 2$.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**Schritt 1 – Abstand.** Was ist $|a_n - 2|$?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$\\dfrac{6n + 6}{n^2 + n}$",
+       "$\\dfrac{6}{n^2 + n}$",
+       "$\\dfrac{4n + 6}{n^2 + n}$",
+       "$\\dfrac{2n + 6}{n^2 + n}$"
+      ]
+     },
+     "erklaerung": "$2(n^2 + n) = 2n^2 + 2n$ abziehen: übrig bleibt $2n + 6$ im Zähler (positiv, Betrag fällt weg).",
+     "loesung": "$\\dfrac{2n + 6}{n^2 + n}$"
+    },
+    {
+     "frage": "**Schritt 2 – Abschätzen.** Wir wollen $\\frac{C}{n}$. Welche Abschätzung ist für alle $n \\ge 1$ richtig?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{2n + 6n}{n^2} = \\dfrac{8}{n}$",
+       "$\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{8}{n^2}$",
+       "$\\dfrac{2n + 6}{n^2 + n} \\ge \\dfrac{8}{n}$",
+       "$\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{2n}{n^2} = \\dfrac{2}{n}$"
+      ]
+     },
+     "erklaerung": "Zähler vergrößern ($6 \\le 6n$), Nenner verkleinern ($n^2 + n \\ge n^2$). Die Konstante $6$ einfach wegzulassen wäre falsch!",
+     "loesung": "$\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{2n + 6n}{n^2} = \\dfrac{8}{n}$"
+    },
+    {
+     "frage": "**Schritt 3 – $N(\\varepsilon)$ wählen.**",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$N(\\varepsilon) = \\dfrac{8}{\\varepsilon}$, denn $\\dfrac{8}{n} < \\varepsilon \\iff n > \\dfrac{8}{\\varepsilon}$",
+       "$N(\\varepsilon) = 8\\varepsilon$",
+       "$N(\\varepsilon) = \\dfrac{\\varepsilon}{8}$",
+       "$N(\\varepsilon) = \\sqrt{\\dfrac{8}{\\varepsilon}}$"
+      ]
+     },
+     "erklaerung": "Kleines $\\varepsilon$ ⇒ großes $N$.",
+     "loesung": "$N(\\varepsilon) = \\dfrac{8}{\\varepsilon}$, denn $\\dfrac{8}{n} < \\varepsilon \\iff n > \\dfrac{8}{\\varepsilon}$"
+    },
+    {
+     "frage": "**Schritt 4 – Aufschreiben.**",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Sei $n > 8$. Dann ist $|a_n - 2| < 1$, also $\\lim a_n = 2$.",
+       "Es gibt ein $\\varepsilon > 0$ mit $|a_n - 2| < \\varepsilon$ für alle $n$.",
+       "Sei $\\varepsilon > 0$. Für alle $n > N(\\varepsilon) = \\frac{8}{\\varepsilon}$ gilt $|a_n - 2| \\le \\frac{8}{n} < \\varepsilon$. Also $\\lim a_n = 2$.",
+       "Für $n \\to \\infty$ gilt $\\frac{8}{n} \\to 0$, also $\\lim a_n = 2$ (Grenzwertsätze)."
+      ]
+     },
+     "erklaerung": "Die Angabe verbietet die Rechenregeln – der Beweis muss mit „Sei $\\varepsilon>0$ … für alle $n > N(\\varepsilon)$“ geführt werden.",
+     "loesung": "Sei $\\varepsilon > 0$. Für alle $n > N(\\varepsilon) = \\frac{8}{\\varepsilon}$ gilt $|a_n - 2| \\le \\frac{8}{n} < \\varepsilon$. Also $\\lim a_n = 2$."
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     }
+    ]
+   },
+   "loesung": "**Schritt 1 – Abstand.** $\\dfrac{2n + 6}{n^2 + n}$ $2(n^2 + n) = 2n^2 + 2n$ abziehen: übrig bleibt $2n + 6$ im Zähler (positiv, Betrag fällt weg).\n\n**Schritt 2 – Abschätzen.** $\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{2n + 6n}{n^2} = \\dfrac{8}{n}$ Zähler vergrößern ($6 \\le 6n$), Nenner verkleinern ($n^2 + n \\ge n^2$). Die Konstante $6$ einfach wegzulassen wäre falsch!\n\n**Schritt 3 – $N(\\varepsilon)$ wählen.** $N(\\varepsilon) = \\dfrac{8}{\\varepsilon}$, denn $\\dfrac{8}{n} < \\varepsilon \\iff n > \\dfrac{8}{\\varepsilon}$ Kleines $\\varepsilon$ ⇒ großes $N$.\n\n**Schritt 4 – Aufschreiben.** Sei $\\varepsilon > 0$. Für alle $n > N(\\varepsilon) = \\frac{8}{\\varepsilon}$ gilt $|a_n - 2| \\le \\frac{8}{n} < \\varepsilon$. Also $\\lim a_n = 2$. Die Angabe verbietet die Rechenregeln – der Beweis muss mit „Sei $\\varepsilon>0$ … für alle $n > N(\\varepsilon)$“ geführt werden.",
+   "tipps": [
+    "Abstand ausrechnen, dann nach oben durch $\\frac{C}{n}$ abschätzen, dann $N(\\varepsilon)$."
+   ]
+  },
+  {
+   "id": "ana-k25a-2",
+   "titel": "Aufgabe 2: Rekursive Folge (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Zeigen Sie, dass die rekursiv definierte Folge $a_1 = 2$, $a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4}$ für $n \\ge 1$ konvergent ist, und berechnen Sie den Grenzwert.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**Schritt 1 – Kandidat.** Wenn die Folge gegen $a$ konvergiert, muss $a$ die Fixpunktgleichung erfüllen. Welcher Wert kommt heraus?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$a = \\frac{3}{8}$",
+       "$a = 2$",
+       "$a = \\frac{1}{4}$",
+       "$a = \\frac{1}{2}$"
+      ]
+     },
+     "erklaerung": "$a = \\frac{a}{2} + \\frac{1}{4} \\iff a\\left(1 - \\frac{1}{2}\\right) = \\frac{1}{4} \\iff a = \\frac{1}{2}$.",
+     "loesung": "$a = \\frac{1}{2}$"
+    },
+    {
+     "frage": "**Schritt 2 – Vermutung.** $a_1 = 2$, $a_2 = \\frac{5}{4}$. Was vermutest du?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$(a_n)$ ist monoton fallend und $a_n \\le \\frac{1}{2}$ für alle $n$",
+       "$(a_n)$ ist monoton wachsend und $a_n \\ge \\frac{1}{2}$ für alle $n$",
+       "$(a_n)$ ist monoton fallend und $a_n \\ge \\frac{1}{2}$ für alle $n$",
+       "$(a_n)$ ist nicht monoton, aber beschränkt"
+      ]
+     },
+     "erklaerung": "Der Startwert liegt über dem Fixpunkt $\\frac{1}{2}$ – die Folge läuft von dort auf ihn zu.",
+     "loesung": "$(a_n)$ ist monoton fallend und $a_n \\ge \\frac{1}{2}$ für alle $n$"
+    },
+    {
+     "frage": "**Schritt 3 – Schranke per Induktion.** Wie lautet der Induktionsschritt für $a_n \\ge \\frac{1}{2}$?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$a_{n+1} - \\frac{1}{2} = a_n - \\frac{1}{2}$",
+       "$a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4} \\le \\frac{\\frac{1}{2}}{2} + \\frac{1}{4} = \\frac{1}{2}$",
+       "$a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4} \\ge \\frac{\\frac{1}{2}}{2} + \\frac{1}{4} = \\frac{1}{2}$",
+       "$a_{n+1} \\ge a_n \\ge \\frac{1}{2}$, weil die Folge monoton ist"
+      ]
+     },
+     "erklaerung": "Die IV $a_n \\ge \\frac{1}{2}$ wird eingesetzt; die Abbildung $x \\mapsto \\frac{x}{2} + \\frac{1}{4}$ ist monoton wachsend.",
+     "loesung": "$a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4} \\ge \\frac{\\frac{1}{2}}{2} + \\frac{1}{4} = \\frac{1}{2}$"
+    },
+    {
+     "frage": "**Schritt 4 – Monotonie.** Welche Rechnung zeigt sie (mit Schritt 3)?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "$a_{n+1} - a_n = \\frac{1}{4} - \\frac{1}{2}\\,a_n = \\frac{1}{2}\\left(\\frac{1}{2} - a_n\\right) \\le 0$",
+       "$a_{n+1} - a_n = \\frac{1}{4} > 0$",
+       "$a_{n+1} - a_n = \\frac{1}{2}\\left(\\frac{1}{2} - a_n\\right) \\ge 0$",
+       "$\\frac{a_{n+1}}{a_n} = \\frac{1}{2} < 1$"
+      ]
+     },
+     "erklaerung": "Wegen $a_n \\ge \\frac{1}{2}$ ist die Klammer $\\le 0$.",
+     "loesung": "$a_{n+1} - a_n = \\frac{1}{4} - \\frac{1}{2}\\,a_n = \\frac{1}{2}\\left(\\frac{1}{2} - a_n\\right) \\le 0$"
+    },
+    {
+     "frage": "**Schritt 5 – Schluss.** Was folgt?",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Beschränkt ⇒ konvergent (Bolzano-Weierstraß), also $\\lim a_n = \\frac{1}{2}$",
+       "Monoton fallend und nach unten beschränkt ⇒ konvergent (Monotoniekriterium); der Grenzwert erfüllt die Fixpunktgleichung, also $\\lim a_n = \\frac{1}{2}$",
+       "Monoton ⇒ konvergent, also $\\lim a_n = \\frac{1}{2}$",
+       "Aus der Fixpunktgleichung allein folgt $\\lim a_n = \\frac{1}{2}$"
+      ]
+     },
+     "erklaerung": "Die Fixpunktgleichung liefert nur den **Kandidaten** – die Konvergenz muss vorher gezeigt sein.",
+     "loesung": "Monoton fallend und nach unten beschränkt ⇒ konvergent (Monotoniekriterium); der Grenzwert erfüllt die Fixpunktgleichung, also $\\lim a_n = \\frac{1}{2}$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     }
+    ]
+   },
+   "loesung": "**Schritt 1 – Kandidat.** $a = \\frac{1}{2}$ $a = \\frac{a}{2} + \\frac{1}{4} \\iff a\\left(1 - \\frac{1}{2}\\right) = \\frac{1}{4} \\iff a = \\frac{1}{2}$.\n\n**Schritt 2 – Vermutung.** $(a_n)$ ist monoton fallend und $a_n \\ge \\frac{1}{2}$ für alle $n$ Der Startwert liegt über dem Fixpunkt $\\frac{1}{2}$ – die Folge läuft von dort auf ihn zu.\n\n**Schritt 3 – Schranke per Induktion.** $a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4} \\ge \\frac{\\frac{1}{2}}{2} + \\frac{1}{4} = \\frac{1}{2}$ Die IV $a_n \\ge \\frac{1}{2}$ wird eingesetzt; die Abbildung $x \\mapsto \\frac{x}{2} + \\frac{1}{4}$ ist monoton wachsend.\n\n**Schritt 4 – Monotonie.** $a_{n+1} - a_n = \\frac{1}{4} - \\frac{1}{2}\\,a_n = \\frac{1}{2}\\left(\\frac{1}{2} - a_n\\right) \\le 0$ Wegen $a_n \\ge \\frac{1}{2}$ ist die Klammer $\\le 0$.\n\n**Schritt 5 – Schluss.** Monoton fallend und nach unten beschränkt ⇒ konvergent (Monotoniekriterium); der Grenzwert erfüllt die Fixpunktgleichung, also $\\lim a_n = \\frac{1}{2}$ Die Fixpunktgleichung liefert nur den **Kandidaten** – die Konvergenz muss vorher gezeigt sein.",
+   "tipps": [
+    "Erst Kandidat (Fixpunkt), dann Schranke per Induktion, dann Monotonie, dann Monotoniekriterium."
+   ]
+  },
+  {
+   "id": "ana-k25a-3",
+   "titel": "Aufgabe 3: Vier Reihen (4 P.)",
+   "thema": "Reihen",
+   "frage": "Untersuchen Sie die folgenden Reihen auf Konvergenz. Geben Sie jeweils an, welches Konvergenzkriterium Sie verwendet haben.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{2n^2 + 4n}{8n^3 - n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – Majoranten- bzw. Grenzwertkriterium mit $\\sum \\frac{1}{n^2}$",
+       "konvergent – die Glieder bilden eine Nullfolge",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – Quotientenkriterium, weil $\\left|\\frac{a_{n+1}}{a_n}\\right| < 1$ für alle $n$"
+      ]
+     },
+     "erklaerung": "$n a_n \\to \\frac14 > 0$ – Grenzwertkriterium mit $\\sum\\frac1n$.",
+     "loesung": "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$"
+    },
+    {
+     "frage": "**b)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{2^n + 3^n}{4^n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$",
+       "divergent – Quotientenkriterium, Grenzwert $> 1$",
+       "divergent – die Glieder bilden keine Nullfolge"
+      ]
+     },
+     "erklaerung": "$\\left(\\frac12\\right)^n + \\left(\\frac34\\right)^n$ – zwei konvergente geometrische Reihen.",
+     "loesung": "konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$"
+    },
+    {
+     "frage": "**c)** $\\displaystyle\\sum_{n=1}^{\\infty} (-1)^n \\frac{n}{2n^2 + 2}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "absolut konvergent – $|a_n| \\le \\frac{C}{n^2}$, Majorantenkriterium",
+       "konvergent, aber nicht absolut – Leibnizkriterium",
+       "divergent – die Glieder bilden keine Nullfolge"
+      ]
+     },
+     "erklaerung": "Monoton fallende Nullfolge ⇒ Leibniz; Betragsreihe $\\approx \\frac{1}{2n}$ divergiert.",
+     "loesung": "konvergent, aber nicht absolut – Leibnizkriterium"
+    },
+    {
+     "frage": "**d)** $\\displaystyle\\sum_{n=1}^{\\infty} \\frac{n!}{n^n}$",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "konvergent – Quotientenkriterium, Grenzwert $< 1$",
+       "divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$",
+       "divergent – Quotientenkriterium, Grenzwert $> 1$",
+       "konvergent – die Glieder bilden eine Nullfolge"
+      ]
+     },
+     "erklaerung": "Quotient $\\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$.",
+     "loesung": "konvergent – Quotientenkriterium, Grenzwert $< 1$"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       1
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** divergent – Minoranten- bzw. Grenzwertkriterium mit $\\sum \\frac1n$ $n a_n \\to \\frac14 > 0$ – Grenzwertkriterium mit $\\sum\\frac1n$.\n\n**b)** konvergent – Vergleich mit / Summe von geometrischen Reihen, $|q|<1$ $\\left(\\frac12\\right)^n + \\left(\\frac34\\right)^n$ – zwei konvergente geometrische Reihen.\n\n**c)** konvergent, aber nicht absolut – Leibnizkriterium Monoton fallende Nullfolge ⇒ Leibniz; Betragsreihe $\\approx \\frac{1}{2n}$ divergiert.\n\n**d)** konvergent – Quotientenkriterium, Grenzwert $< 1$ Quotient $\\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$.",
+   "tipps": [
+    "Zuerst immer: Ist $(a_n)$ überhaupt eine Nullfolge?",
+    "Rational in $n$ → Gradunterschied; Fakultät/Potenz → Quotient; $(-1)^n$ → Leibniz und Betragsreihe getrennt.",
+    "Quotientenkriterium mit Grenzwert $1$ heißt **keine Aussage**."
+   ]
+  },
+  {
+   "id": "ana-k25a-4",
+   "titel": "Aufgabe 4: Vollständige Induktion (4 P.)",
+   "thema": "Vollständige Induktion",
+   "frage": "Zeigen Sie mit vollständiger Induktion: $\\sum_{k=1}^{n} (3k - 4) = \\frac{n(3n - 5)}{2}$ für alle $n \\ge 1$. **Ein Baustein gehört nicht dazu.**",
+   "eingabe": {
+    "typ": "bloecke",
+    "bloecke": [
+     {
+      "id": "b0",
+      "text": "**IS:** $\\sum_{k=1}^{n+1} (3k - 4) = \\sum_{k=1}^{n} (3k - 4) + (3(n+1) - 4)$"
+     },
+     {
+      "id": "b1",
+      "text": "**IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} (3k - 4) = \\frac{n(3n - 5)}{2}$."
+     },
+     {
+      "id": "b2",
+      "text": "$= \\frac{n(3n - 5)}{2} + 3n - 4$ (nach IV)"
+     },
+     {
+      "id": "b3",
+      "text": "$= \\frac{(n+1)(3(n+1) - 5)}{2}$ (ausmultiplizieren und vergleichen) $\\blacksquare$"
+     },
+     {
+      "id": "b4",
+      "text": "$= \\frac{n(3n - 5)}{2} + 3n - 1$ (nach IV)"
+     },
+     {
+      "id": "b5",
+      "text": "**IA** $n = 1$: links $(3 - 4) = -1$, rechts ebenfalls $-1$ (einsetzen) ✓"
+     }
+    ]
+   },
+   "check": {
+    "typ": "bloecke",
+    "richtig": [
+     "b5",
+     "b1",
+     "b0",
+     "b4",
+     "b3"
+    ],
+    "beispiel": [
+     "b5",
+     "b1",
+     "b0",
+     "b4",
+     "b3"
+    ]
+   },
+   "loesung": "1. **IA** $n = 1$: links $(3 - 4) = -1$, rechts ebenfalls $-1$ (einsetzen) ✓\n\n2. **IV:** Für ein $n \\ge 1$ gelte $\\sum_{k=1}^{n} (3k - 4) = \\frac{n(3n - 5)}{2}$.\n\n3. **IS:** $\\sum_{k=1}^{n+1} (3k - 4) = \\sum_{k=1}^{n} (3k - 4) + (3(n+1) - 4)$\n\n4. $= \\frac{n(3n - 5)}{2} + 3n - 1$ (nach IV)\n\n5. $= \\frac{(n+1)(3(n+1) - 5)}{2}$ (ausmultiplizieren und vergleichen) $\\blacksquare$",
+   "tipps": [
+    "Abgespalten wird der Summand mit $k = n+1$: $3(n+1) - 4 = 3n - 1$."
+   ]
+  },
+  {
+   "id": "ana-k25a-5",
+   "titel": "Aufgabe 5: Richtig oder falsch? (4 P.)",
+   "thema": "Folgen und Grenzwerte",
+   "frage": "Richtig oder falsch? Geben Sie eine Begründung oder ein Gegenbeispiel.",
+   "eingabe": {
+    "typ": "schritte"
+   },
+   "teile": [
+    {
+     "frage": "**a)** Jede konvergente Folge ist monoton.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n} \\to 0$",
+       "Falsch – Gegenbeispiel $a_n = n$",
+       "Richtig – konvergente Folgen sind beschränkt und damit monoton",
+       "Falsch – Gegenbeispiel $a_n = (-1)^n$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n} \\to 0$"
+    },
+    {
+     "frage": "**b)** Jede monotone Folge ist konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = n$",
+       "Richtig – Monotoniekriterium",
+       "Falsch – Gegenbeispiel $a_n = (-1)^n$",
+       "Falsch – Gegenbeispiel $a_n = \\frac1n$"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = n$"
+    },
+    {
+     "frage": "**c)** Sind $\\sum a_n$ und $\\sum b_n$ konvergent, so ist $\\sum (a_n + b_n)$ konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Falsch – Gegenbeispiel $a_n = \\frac1n,\\ b_n = -\\frac1n$",
+       "Falsch – nur bei absoluter Konvergenz",
+       "Richtig – weil $a_n + b_n \\to 0$",
+       "Richtig – die Partialsummen sind $s_n + t_n$, Grenzwertsatz für Summen"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Richtig – die Partialsummen sind $s_n + t_n$, Grenzwertsatz für Summen"
+    },
+    {
+     "frage": "**d)** Ist $\\sum a_n$ konvergent, so ist $\\sum |a_n|$ konvergent.",
+     "eingabe": {
+      "typ": "auswahl",
+      "optionen": [
+       "Richtig – Majorantenkriterium",
+       "Falsch – Gegenbeispiel $a_n = \\frac{1}{n^2}$",
+       "Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n}$ (Leibniz), $\\sum \\frac1n$ divergiert",
+       "Richtig – Dreiecksungleichung"
+      ]
+     },
+     "erklaerung": "",
+     "loesung": "Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n}$ (Leibniz), $\\sum \\frac1n$ divergiert"
+    }
+   ],
+   "check": {
+    "typ": "schritte",
+    "teile": [
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       0
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       3
+      ]
+     },
+     {
+      "typ": "auswahl",
+      "richtig": [
+       2
+      ]
+     }
+    ]
+   },
+   "loesung": "**a)** Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n} \\to 0$ \n\n**b)** Falsch – Gegenbeispiel $a_n = n$ \n\n**c)** Richtig – die Partialsummen sind $s_n + t_n$, Grenzwertsatz für Summen \n\n**d)** Falsch – Gegenbeispiel $a_n = \\frac{(-1)^n}{n}$ (Leibniz), $\\sum \\frac1n$ divergiert ",
+   "tipps": [
+    "Standard-Gegenbeispiele: $(-1)^n$, $\\frac1n$, $n$, $\\frac{(-1)^n}{n}$.",
+    "„Richtig“ braucht einen Satz aus dem Skript oder eine kurze Rechnung."
+   ]
+  }
+ ]
+}
