@@ -76,7 +76,7 @@ window.addEventListener("hashchange", router);
 
 async function dashboard() {
     const r = await navLaden();
-    document.documentElement.style.setProperty("--fach", "#6366f1");
+    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     const g = r.gesamt;
     const quote = g.versuche ? Math.round((100 * g.richtig) / g.versuche) : 0;
     const begruessung = ["Schön, dass du da bist!", "Heute ein paar Aufgaben?", "Üben schlägt Lesen.", "Kleine Schritte, jeden Tag."][new Date().getDay() % 4];
@@ -110,7 +110,7 @@ async function dashboard() {
 // Fach-Seite
 // ---------------------------------------------------------------------------
 
-const TABS = [["klausur", "🎓 Klausur"], ["ueben", "🎯 Üben"], ["sheets", "📝 Sheets"], ["karten", "🃏 Karten"], ["quiz", "❓ Quiz"], ["werkzeuge", "🛠 Werkzeuge"], ["material", "📄 Material"], ["tutor", "🤖 KI-Tutor"]];
+const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], ["karten", "Karteikarten"], ["quiz", "Quiz"], ["werkzeuge", "Werkzeuge"], ["material", "Material"], ["tutor", "KI-Tutor"]];
 
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
@@ -141,7 +141,7 @@ function uebenTab(box, d, rest) {
     const modus = speicher.get("ueben.modus", "alle");
     const G = d.generatoren.filter((g) => modus === "alle" || g.modus === modus);
     const zahl = (m) => d.generatoren.filter((g) => g.modus === m).length;
-    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `🖱 Am PC (${zahl("pc")})`], ["blatt", `📝 Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
+    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `Am PC (${zahl("pc")})`], ["blatt", `Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
         el("button", { class: "btn sm" + (m === modus ? " primary" : ""), onclick: () => { speicher.set("ueben.modus", m); box.replaceChildren(); uebenTab(box, d, rest); } }, text)));
     const themen = {};
     G.forEach((g) => (themen[g.thema] ||= []).push(g));
@@ -156,7 +156,7 @@ function uebenTab(box, d, rest) {
             el("h3", {}, thema, klThemen.includes(thema) ? el("span", { class: "pill klausur-pill" }, "📌 Klausur") : "",
                 t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
             el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
-                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "🖱 PC" : "📝 Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "PC" : "Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
     };
     const klausurGens = G.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
     box.append(
@@ -235,7 +235,7 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
 }
 
 async function mixSeite() {
-    document.documentElement.style.setProperty("--fach", "#6366f1");
+    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     aktiv("dashboard");
     main.replaceChildren(el("div", { class: "page-head" }, el("h1", {}, "⚡ Gemischt üben"), el("div", { class: "sub" }, "Aus allen Fächern – deine schwachen Themen kommen öfter dran.")));
     const box = el("div");

@@ -529,6 +529,39 @@ export function baueFeld(box, eingabe, check, ctx = {}) {
         fokus(inp);
         return () => inp.value;
     }
+    if (typ === "bloecke") {
+        const pool = el("div", { class: "bloecke pool" });
+        const ziel = el("div", { class: "bloecke ziel" });
+        let zieh = null;
+        const leer = () => ziel.classList.toggle("leer", !ziel.querySelector(".block"));
+        (eingabe.bloecke || []).forEach((b) => {
+            const k = el("div", { class: "block", draggable: "true", tabindex: "0", title: "Klicken zum Verschieben, ziehen zum Sortieren, ↑/↓ zum Umsortieren" });
+            k.dataset.id = b.id;
+            k.append(el("span", { class: "griff" }, "⠿"), md(b.text, "span"));
+            const wechsel = () => { (k.parentElement === pool ? ziel : pool).append(k); leer(); k.focus(); };
+            k.addEventListener("click", wechsel);
+            k.addEventListener("dragstart", (e) => { zieh = k; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", b.id); setTimeout(() => k.classList.add("zieht")); });
+            k.addEventListener("dragend", () => { k.classList.remove("zieht"); zieh = null; leer(); });
+            k.addEventListener("keydown", (e) => {
+                if (e.key === " ") { e.preventDefault(); return wechsel(); }
+                if (k.parentElement !== ziel) return;
+                if (e.key === "ArrowUp" && k.previousElementSibling) { e.preventDefault(); k.previousElementSibling.before(k); k.focus(); }
+                if (e.key === "ArrowDown" && k.nextElementSibling) { e.preventDefault(); k.nextElementSibling.after(k); k.focus(); }
+            });
+            pool.append(k);
+        });
+        [pool, ziel].forEach((z) => z.addEventListener("dragover", (e) => {
+            if (!zieh) return;
+            e.preventDefault();
+            const nach = [...z.querySelectorAll(".block:not(.zieht)")].find((x) => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+            nach ? nach.before(zieh) : z.append(zieh);
+            leer();
+        }));
+        leer();
+        box.append(el("div", { class: "muted", style: { marginBottom: "8px" } }, "Baustein anklicken (oder ziehen), um ihn in den Beweis zu legen. Im Beweis: ziehen oder ↑/↓ zum Umsortieren, Klick legt ihn zurück."),
+            el("div", { class: "bloecke-wrap" }, el("div", {}, el("div", { class: "bloecke-titel" }, "Bausteine"), pool), el("div", {}, el("div", { class: "bloecke-titel" }, "Dein Beweis"), ziel)));
+        return () => [...ziel.querySelectorAll(".block")].map((x) => x.dataset.id);
+    }
     if (typ === "auswahl") {
         const mehrfach = !!eingabe.mehrfach || (check.richtig || []).length > 1;
         const gewaehlt = new Set();

@@ -55,7 +55,8 @@ def modus(id: str) -> str:
             typ = (a.get("eingabe") or {}).get("typ") or (a.get("check") or {}).get("typ")
         except Exception:
             typ = None
-        _MODUS[id] = "pc" if typ in ("auswahl", "konvergenz") or id in PC_IDS else "blatt"
+        klick = typ == "schritte" and all((t.get("eingabe") or {}).get("typ") == "auswahl" for t in a.get("teile", []))
+        _MODUS[id] = "pc" if typ in ("auswahl", "konvergenz", "bloecke") or klick or id in PC_IDS else "blatt"
     return _MODUS[id]
 
 
@@ -1736,3 +1737,4 @@ def _konvergenz(rng):
 from . import aufgaben_ana2  # noqa: E402,F401  (weitere Analysis-Übungsmethoden)
 from . import aufgaben_ana3  # noqa: E402,F401  (PC-Übungen Analysis)
 from . import aufgaben_ana4  # noqa: E402,F401  (Blatt-Aufgaben als Klick-Variante)
+from . import aufgaben_ana5  # noqa: E402,F401  (ε-N von Null, Beweise aus Bausteinen)

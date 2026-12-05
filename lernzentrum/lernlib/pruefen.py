@@ -62,6 +62,19 @@ def _ergebnis(richtig: bool, meldung: str = "", **extra) -> dict:
 def pruefen(check: dict, antwort) -> dict:
     typ = check.get("typ")
     try:
+        if typ == "bloecke":
+            soll = [str(x) for x in check["richtig"]]
+            got = [str(x) for x in antwort] if isinstance(antwort, list) else []
+            if not got:
+                return _ergebnis(False, "Klicke oder ziehe die Bausteine in „Dein Beweis“.")
+            fremd = [g for g in got if g not in soll]
+            if fremd:
+                return _ergebnis(False, f"{len(fremd)} Baustein(e) in deinem Beweis gehören nicht hinein – prüfe, wer hier wen wählt.")
+            if len(got) < len(soll):
+                return _ergebnis(False, f"Es fehlen noch {len(soll) - len(got)} Baustein(e).")
+            n = sum(1 for g, s in zip(got, soll) if g == s)
+            return _ergebnis(n == len(soll), "" if n == len(soll) else f"{n} von {len(soll)} Bausteinen stehen an der richtigen Stelle.")
+
         if typ == "zahl":
             v = zahl(antwort)
             ok = _gleich_zahl(v, check["wert"], check.get("toleranz"))

@@ -457,3 +457,115 @@ a.card:hover { transform: none; border-color: var(--fach); box-shadow: 0 2px 0 v
 .ampel { background: #cfc7b4; }
 .toast { background: #22262b; color: #fff; }
 * { scrollbar-color: #c9bfa9 transparent; }
+
+/* Beweis-Bausteine */
+.bloecke-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.bloecke-titel { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.bloecke { display: flex; flex-direction: column; gap: 8px; min-height: 120px; padding: 10px; border: 1px dashed #c9bfa9; border-radius: 8px; background: var(--panel-2); }
+.bloecke.ziel { border-style: solid; border-color: var(--fach); background: #fff; counter-reset: bl; }
+.bloecke.ziel.leer::after { content: "Hierhin kommt dein Beweis"; color: var(--muted); margin: auto; font-size: 14px; }
+.block { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; background: #fff; border: 1px solid #c9bfa9; border-radius: 6px; cursor: grab; user-select: none; line-height: 1.5; }
+.block:hover, .block:focus-visible { border-color: var(--fach); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fach) 25%, transparent); }
+.block.zieht { opacity: .35; }
+.block .griff { color: #b3a98f; flex: none; }
+.bloecke.ziel .block { counter-increment: bl; background: var(--panel); }
+.bloecke.ziel .block .griff::before { content: counter(bl) ". "; color: var(--fach); font-weight: 700; }
+.bloecke.ziel .block .griff { font-size: 0; }
+.bloecke.ziel .block .griff::before { font-size: 14px; }
+@media (max-width: 900px) { .bloecke-wrap { grid-template-columns: 1fr; } }
+
+/* ---------- Überarbeitung: neutrales, sachliches Produkt-Design (dunkle Seitenleiste, weiße Flächen) ---------- */
+:root {
+    --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f3f4f7; --panel-3: #e8eaef; --border: #e1e4ea;
+    --text: #17202c; --muted: #657084; --accent: #2f5bd3; --accent-2: #2f5bd3;
+    --ok: #17803d; --bad: #c2302a; --warn: #b45f06;
+    --sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+}
+body { font: 15px/1.6 var(--sans); }
+h1, h2, h3, h4, .brand b, .countdown b { font-family: var(--sans); color: #101824; letter-spacing: -.015em; }
+h1 { font-size: 26px; font-weight: 700; }
+h2 { font-size: 19px; font-weight: 650; }
+h3 { font-size: 15.5px; font-weight: 650; }
+#main { padding: 36px 44px 72px; max-width: 1180px; }
+.page-head .sub { color: var(--muted); font-size: 14px; }
+blockquote { font-family: var(--sans); font-size: 15.5px; background: var(--panel-2); border-left: 3px solid var(--fach); }
+code { background: var(--panel-3); }
+
+/* Seitenleiste */
+.nav { background: #131a26; border-right: 0; padding: 20px 12px; gap: 2px; }
+.brand, .brand b { color: #fff; }
+.brand small { color: #8a94a8; }
+.brand-logo { background: #2f5bd3; border-radius: 8px; font-family: var(--sans); }
+.nav-title { color: #6f7a90; font-size: 11px; letter-spacing: .08em; margin-top: 18px; }
+.nav-link { color: #c3cad8; font-size: 14px; border-radius: 7px; padding: 8px 10px; }
+.nav-link:hover { background: #1c2535; color: #fff; }
+.nav-link.active { background: #232e42; color: #fff; box-shadow: inset 3px 0 0 var(--fach); }
+.nav-link .badge { background: #2a3548; color: #aab3c5; }
+.nav select, .nav .feld { background: #1c2535; border-color: #2a3548; color: #c3cad8; }
+.nav .muted, .nav small { color: #8a94a8; }
+
+/* Flächen */
+.card { background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); padding: 22px 24px; }
+a.card:hover { border-color: #c5cad4; box-shadow: 0 4px 14px rgba(16, 24, 40, .08); transform: none; }
+.fach-card { border-top: 3px solid var(--fach); }
+.fach-icon { border-radius: 9px; }
+.hero.card .stat b, .zaehler { font-weight: 700; color: #101824; }
+.stat { color: var(--muted); font-size: 13.5px; }
+.streak { background: #fff4e5; color: #9a5200; border-radius: 99px; }
+
+/* Bedienelemente */
+.btn { border-radius: 7px; background: #fff; border: 1px solid #d3d7df; color: var(--text); font-weight: 550; box-shadow: 0 1px 1px rgba(16, 24, 40, .04); }
+.btn:hover { background: var(--panel-2); border-color: #c0c5d0; }
+.btn.ghost { box-shadow: none; background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--panel-3); color: var(--text); }
+.btn.primary { background: var(--fach); border-color: var(--fach); color: #fff; }
+.btn.warn { background: #fff8ee; border-color: #e9c48f; color: #8a4b00; }
+.tabs { gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+.tab { font-size: 14px; font-weight: 550; color: var(--muted); padding: 10px 14px; margin-bottom: -1px; }
+.tab.active { color: #101824; font-weight: 650; border-bottom: 2px solid var(--fach); }
+.pill { background: var(--panel-3); color: #4b5565; border-radius: 99px; font-size: 12px; padding: 2px 9px; font-weight: 500; }
+.pill.fach, .klausur-pill { background: color-mix(in srgb, var(--fach) 12%, #fff); color: color-mix(in srgb, var(--fach) 80%, #000); }
+.pill.gruen { background: #e6f4ea; color: var(--ok); }
+.pill.gelb { background: #fff4e0; color: var(--warn); }
+.pill.rot { background: #fde9e7; color: var(--bad); }
+.progress { background: var(--panel-3); height: 6px; border-radius: 99px; }
+.progress > i { border-radius: 99px; }
+.feld, input[type="text"], input[type="number"], textarea, select { border: 1px solid #d3d7df; border-radius: 7px; background: #fff; }
+.segment { background: var(--panel-3); border: 0; border-radius: 9px; padding: 3px; }
+.segment .btn { box-shadow: none; background: transparent; border: 0; color: var(--muted); }
+.segment .btn.primary { background: #fff; color: #101824; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+
+/* Themen und Aufgabentypen */
+.topic h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; display: flex; gap: 10px; align-items: center; }
+.topic h3 .pill { text-transform: none; letter-spacing: 0; }
+.gen { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px; text-align: left; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); line-height: 1.45; }
+.gen:hover { border-color: var(--fach); background: #fff; box-shadow: 0 4px 12px rgba(16, 24, 40, .08); }
+.gen b { display: block; font-size: 14.5px; font-weight: 650; color: #101824; margin-bottom: 4px; }
+.gen br { display: none; }
+.gen small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+.gen .stufe { font-size: 11px; color: #c08a2b; letter-spacing: 1px; }
+.modus { float: none; display: inline-block; margin: 0 8px 0 0; border-radius: 99px; font-size: 11px; font-weight: 600; padding: 1px 8px; background: var(--panel-3); color: #4b5565; }
+.modus.pc { background: #e4edff; color: #2449ad; }
+
+/* Aufgaben */
+.option { background: #fff; border: 1px solid #d3d7df; border-radius: 8px; }
+.option:hover { background: var(--panel-2); border-color: var(--fach); }
+.option.gewaehlt { background: color-mix(in srgb, var(--fach) 8%, #fff); border-color: var(--fach); box-shadow: 0 0 0 1px var(--fach); }
+.option.richtig { background: #e9f6ed; border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+.option.falsch { background: #fdecea; border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.datei { background: var(--panel-2); border-radius: 8px; }
+.tipp { background: #fff8ea; border-left: 3px solid #e0a23a; border-radius: 0 8px 8px 0; }
+.loesung { background: #f2f8f3; border: 1px solid #cfe3d3; border-radius: 8px; }
+.rueckmeldung { border-radius: 8px; padding: 12px 16px; }
+.rueckmeldung.ok { background: #e9f6ed; color: #115c2b; border-color: #b7dcc1; }
+.rueckmeldung.bad { background: #fdecea; color: #8c1d18; border-color: #f0bcb7; }
+.rueckmeldung.info { background: #eaf0fd; color: #1f3f8f; border-color: #c2d1f5; }
+.bloecke { border-color: #cfd4dd; background: var(--panel-2); border-radius: 9px; }
+.bloecke.ziel { background: #fff; }
+.block { border-color: #d3d7df; border-radius: 7px; box-shadow: 0 1px 1px rgba(16, 24, 40, .05); }
+.block p { margin: 0; }
+.block .griff { color: #a6adba; }
+.bloecke.ziel .block { background: #fff; }
+.ampel { background: #cdd2db; }
+.teil { border-radius: 9px; }
+* { scrollbar-color: #c9ced8 transparent; }
