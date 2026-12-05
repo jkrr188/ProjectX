@@ -4,29 +4,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lernzentrum</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232440b3'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>L</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' fill='white' stroke='black' stroke-width='2'/><path d='M8 17l6 6 11-14' fill='none' stroke='%232438b0' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/codemirror.min.css">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<aside class="nav" id="nav">
-    <a class="brand" href="#/">
-        <span class="brand-logo">L</span>
-        <span><b>Lernzentrum</b><small>Üben statt lesen</small></span>
-    </a>
-    <a class="nav-link" href="#/" data-route="dashboard">Übersicht</a>
-    <div class="nav-title">Fächer</div>
-    <div id="nav-faecher"></div>
-    <div class="nav-spacer"></div>
-    <div class="ki-slot" title="Lokales KI-Modell (Ollama) für Tutor und Feedback">
+<header class="nav" id="nav">
+    <a class="brand" href="#/">Lernzentrum</a>
+    <nav id="nav-faecher" aria-label="Fächer"></nav>
+    <label class="ki-slot" title="Lokales KI-Modell (Ollama) für Tutor und Feedback">
         <span class="ki-dot" id="ki-dot"></span>
         <select id="ki-modell" aria-label="KI-Modell"><option value="">KI-Modell …</option></select>
-    </div>
-</aside>
+    </label>
+</header>
 
 <main class="main" id="main" tabindex="-1"></main>
 
