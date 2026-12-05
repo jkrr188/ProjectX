@@ -21,6 +21,9 @@
     "Beweistechniken"
   ],
   "werkzeuge": [
+    "epsband",
+    "spinnweb",
+    "reihen",
     "plotter"
   ],
   "klausur": {
@@ -99,6 +102,11 @@
         "titel": "⚖️ Richtig/Falsch wie in der Klausur",
         "text": "Aufgabe 5: vier Aussagen mit Begründung oder Gegenbeispiel – alle Aussagen der Altklausuren und schwerere dazu.",
         "link": "#/fach/analysis/ueben/ana.kl_rf"
+      },
+      {
+        "titel": "🔭 Visualisierer",
+        "text": "ε-Band mit Schieberegler (siehst N(ε) live und prüft deine Abschätzung C/n), Spinnweb für rekursive Folgen, Reihen-Labor mit Quotient, Wurzel und Partialsummen – alle mit den Folgen der Altklausuren.",
+        "link": "#/fach/analysis/werkzeuge/epsband"
       },
       {
         "titel": "🖱 PC-Runde (ohne Blatt)",

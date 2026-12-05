@@ -2,6 +2,7 @@
 // Sonderformen: geführte Aufgaben in Teilschritten (Beweis-Trainer), Konvergenz-Trainer, Klausur-Modus.
 import { anzeige as automatAnzeige, editor as automatEditor } from "./automat.js";
 import { api, ausdruckVorschau, el, md, tex, toast } from "./lib.js";
+import { VISUAL } from "./visual.js";
 
 /**
  * @param {object} a  Aufgabe (vom Generator, aus einem Sheet oder eine Quizfrage)
@@ -45,8 +46,22 @@ function rahmen(karte, a, o, cfg) {
     const r = { geloest: false, loesungGezeigt: false, versucht: !!o.schonVersucht };
     const sperre = !!o.sperre && !o.klausur && !["schritte", "konvergenz"].includes(a.check?.typ);
     const altesErgebnis = o.onErgebnis;
+    const marke = el("div", { class: "rand-marke", "aria-hidden": "true" });
+    if (!o.klausur) karte.prepend(marke);
     o.onErgebnis = (...x) => {
         r.versucht = true;
+        const [ok, aufgegeben] = x;
+        // Korrektur am Rand: grüner Haken, rotes Kreuz – oder grauer Strich, wenn nur die Lösung angesehen wurde
+        marke.className = "rand-marke " + (ok ? "ok" : aufgegeben ? "gesehen" : "bad");
+        marke.innerHTML = ok ? '<svg viewBox="0 0 36 36"><path d="M7 19 L15 27 L30 8"/></svg>'
+            : aufgegeben ? '<svg viewBox="0 0 36 36"><path d="M8 18 L28 18"/></svg>'
+                : '<svg viewBox="0 0 36 36"><path d="M9 9 L27 27"/><path d="M27 9 L9 27"/></svg>';
+        if (!ok && !aufgegeben) {
+            const ziel = karte.querySelector(".antwort") || karte;
+            ziel.classList.remove("wackeln");
+            void ziel.offsetWidth;
+            ziel.classList.add("wackeln");
+        }
         altesErgebnis && altesErgebnis(...x);
     };
     const darfLoesung = () => {
@@ -65,11 +80,18 @@ function rahmen(karte, a, o, cfg) {
     const tippBtn = el("button", { class: "btn", type: "button", onclick: tipp, hidden: !(a.tipps || []).length }, `💡 Tipp (${(a.tipps || []).length})`);
     const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, sperre && !r.versucht ? "🔒 Lösung" : "Lösung anzeigen");
     const kiBtn = el("button", { class: "btn ghost", type: "button", onclick: kiFeedback, title: "Die lokale KI schaut sich deinen Ansatz an" }, "🤖 Feedback");
-    const weiterBtn = el("button", { class: "btn", type: "button", onclick: () => o.onNaechste && o.onNaechste(), hidden: !o.onNaechste }, "Nächste →");
+    const weiterBtn = el("button", { class: "btn", type: "button", onclick: () => o.onNaechste && o.onNaechste(), hidden: !o.onNaechste }, "Nächste Aufgabe");
+    const vis = a.visual && VISUAL[a.visual.werkzeug];
+    const visBox = el("div", { class: "vis-inline", hidden: true });
+    const visBtn = vis && !o.klausur ? el("button", { class: "btn ghost", type: "button", title: "Die Folge interaktiv ansehen", onclick: () => {
+        if (!visBox.firstChild) visBox.append(vis.baue(a.visual));
+        visBox.hidden = !visBox.hidden;
+        visBtn.classList.toggle("aktiv", !visBox.hidden);
+    } }, "🔭 " + vis.titel) : null;
     if (!o.klausur) {
-        karte.append(el("div", { class: "row", style: { marginTop: "14px" } }, pruefenBtn, tippBtn, loesungBtn, kiBtn, el("span", { style: { flex: 1 } }), weiterBtn));
+        karte.append(el("div", { class: "row", style: { marginTop: "14px" } }, pruefenBtn, tippBtn, loesungBtn, kiBtn, visBtn, el("span", { style: { flex: 1 } }), weiterBtn));
     }
-    karte.append(rueck, ausgabeBox, tippBox, loesungBox);
+    karte.append(rueck, ausgabeBox, tippBox, visBox, loesungBox);
 
     function tipp() {
         const tipps = a.tipps || [];
@@ -568,7 +590,9 @@ export function baueFeld(box, eingabe, check, ctx = {}) {
         const auswahl = el("div", { class: "auswahl" });
         (eingabe.optionen || []).forEach((opt, i) => {
             const b = el("button", { class: "option", type: "button" });
-            b.append(md(opt, "span"));
+            const kreuz = el("span", { class: "kreuzerl", "aria-hidden": "true" });
+            kreuz.innerHTML = `<b>${i < 9 ? i + 1 : ""}</b><svg viewBox="0 0 20 20"><path d="M4 4 L16 16"/><path d="M16 4 L4 16"/></svg>`;
+            b.append(kreuz, md(opt, "span"));
             b.addEventListener("click", () => {
                 if (!mehrfach) { gewaehlt.clear(); auswahl.querySelectorAll(".option").forEach((x) => x.classList.remove("gewaehlt")); }
                 gewaehlt.has(i) ? gewaehlt.delete(i) : gewaehlt.add(i);

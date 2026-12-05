@@ -98,6 +98,12 @@
     ]
    },
    "loesung": "**Schritt 1 – Abstand.** $\\dfrac{2n + 8}{n^2 + n}$ $3(n^2 + n) = 3n^2 + 3n$ abziehen: übrig bleibt $2n + 8$ im Zähler (positiv, Betrag fällt weg).\n\n**Schritt 2 – Abschätzen.** $\\dfrac{2n + 8}{n^2 + n} \\le \\dfrac{2n + 8n}{n^2} = \\dfrac{10}{n}$ Zähler vergrößern ($8 \\le 8n$), Nenner verkleinern ($n^2 + n \\ge n^2$). Die Konstante $8$ einfach wegzulassen wäre falsch!\n\n**Schritt 3 – $N(\\varepsilon)$ wählen.** $N(\\varepsilon) = \\dfrac{10}{\\varepsilon}$, denn $\\dfrac{10}{n} < \\varepsilon \\iff n > \\dfrac{10}{\\varepsilon}$ Kleines $\\varepsilon$ ⇒ großes $N$.\n\n**Schritt 4 – Aufschreiben.** Sei $\\varepsilon > 0$. Für alle $n > N(\\varepsilon) = \\frac{10}{\\varepsilon}$ gilt $|a_n - 3| \\le \\frac{10}{n} < \\varepsilon$. Also $\\lim a_n = 3$. Die Angabe verbietet die Rechenregeln – der Beweis muss mit „Sei $\\varepsilon>0$ … für alle $n > N(\\varepsilon)$“ geführt werden.",
+   "visual": {
+    "werkzeug": "epsband",
+    "f": "(3n^2+5n+8)/(n^2+1n)",
+    "a": "3",
+    "C": "10"
+   },
    "tipps": [
     "Abstand ausrechnen, dann nach oben durch $\\frac{C}{n}$ abschätzen, dann $N(\\varepsilon)$."
    ]
@@ -220,7 +226,12 @@
    "loesung": "**Schritt 1 – Kandidat.** $a = 1$ $a = \\frac{a}{2} + \\frac{1}{2} \\iff a\\left(1 - \\frac{1}{2}\\right) = \\frac{1}{2} \\iff a = 1$.\n\n**Schritt 2 – Vermutung.** $(a_n)$ ist monoton fallend und $a_n \\ge 1$ für alle $n$ Der Startwert liegt über dem Fixpunkt $1$ – die Folge läuft von dort auf ihn zu.\n\n**Schritt 3 – Schranke per Induktion.** $a_{n+1} = \\frac{a_n}{2} + \\frac{1}{2} \\ge \\frac{1}{2} + \\frac{1}{2} = 1$ Die IV $a_n \\ge 1$ wird eingesetzt; die Abbildung $x \\mapsto \\frac{x}{2} + \\frac{1}{2}$ ist monoton wachsend.\n\n**Schritt 4 – Monotonie.** $a_{n+1} - a_n = \\frac{1}{2} - \\frac{1}{2}\\,a_n = \\frac{1}{2}\\left(1 - a_n\\right) \\le 0$ Wegen $a_n \\ge 1$ ist die Klammer $\\le 0$.\n\n**Schritt 5 – Schluss.** Monoton fallend und nach unten beschränkt ⇒ konvergent (Monotoniekriterium); der Grenzwert erfüllt die Fixpunktgleichung, also $\\lim a_n = 1$ Die Fixpunktgleichung liefert nur den **Kandidaten** – die Konvergenz muss vorher gezeigt sein.",
    "tipps": [
     "Erst Kandidat (Fixpunkt), dann Schranke per Induktion, dann Monotonie, dann Monotoniekriterium."
-   ]
+   ],
+   "visual": {
+    "werkzeug": "spinnweb",
+    "f": "x/2 + 1/2",
+    "a1": "4"
+   }
   },
   {
    "id": "ana-k25b-3",

@@ -98,6 +98,12 @@
     ]
    },
    "loesung": "**Schritt 1 – Abstand.** $\\dfrac{2n + 6}{n^2 + n}$ $2(n^2 + n) = 2n^2 + 2n$ abziehen: übrig bleibt $2n + 6$ im Zähler (positiv, Betrag fällt weg).\n\n**Schritt 2 – Abschätzen.** $\\dfrac{2n + 6}{n^2 + n} \\le \\dfrac{2n + 6n}{n^2} = \\dfrac{8}{n}$ Zähler vergrößern ($6 \\le 6n$), Nenner verkleinern ($n^2 + n \\ge n^2$). Die Konstante $6$ einfach wegzulassen wäre falsch!\n\n**Schritt 3 – $N(\\varepsilon)$ wählen.** $N(\\varepsilon) = \\dfrac{8}{\\varepsilon}$, denn $\\dfrac{8}{n} < \\varepsilon \\iff n > \\dfrac{8}{\\varepsilon}$ Kleines $\\varepsilon$ ⇒ großes $N$.\n\n**Schritt 4 – Aufschreiben.** Sei $\\varepsilon > 0$. Für alle $n > N(\\varepsilon) = \\frac{8}{\\varepsilon}$ gilt $|a_n - 2| \\le \\frac{8}{n} < \\varepsilon$. Also $\\lim a_n = 2$. Die Angabe verbietet die Rechenregeln – der Beweis muss mit „Sei $\\varepsilon>0$ … für alle $n > N(\\varepsilon)$“ geführt werden.",
+   "visual": {
+    "werkzeug": "epsband",
+    "f": "(2n^2+4n+6)/(n^2+1n)",
+    "a": "2",
+    "C": "8"
+   },
    "tipps": [
     "Abstand ausrechnen, dann nach oben durch $\\frac{C}{n}$ abschätzen, dann $N(\\varepsilon)$."
    ]
@@ -220,7 +226,12 @@
    "loesung": "**Schritt 1 – Kandidat.** $a = \\frac{1}{2}$ $a = \\frac{a}{2} + \\frac{1}{4} \\iff a\\left(1 - \\frac{1}{2}\\right) = \\frac{1}{4} \\iff a = \\frac{1}{2}$.\n\n**Schritt 2 – Vermutung.** $(a_n)$ ist monoton fallend und $a_n \\ge \\frac{1}{2}$ für alle $n$ Der Startwert liegt über dem Fixpunkt $\\frac{1}{2}$ – die Folge läuft von dort auf ihn zu.\n\n**Schritt 3 – Schranke per Induktion.** $a_{n+1} = \\frac{a_n}{2} + \\frac{1}{4} \\ge \\frac{\\frac{1}{2}}{2} + \\frac{1}{4} = \\frac{1}{2}$ Die IV $a_n \\ge \\frac{1}{2}$ wird eingesetzt; die Abbildung $x \\mapsto \\frac{x}{2} + \\frac{1}{4}$ ist monoton wachsend.\n\n**Schritt 4 – Monotonie.** $a_{n+1} - a_n = \\frac{1}{4} - \\frac{1}{2}\\,a_n = \\frac{1}{2}\\left(\\frac{1}{2} - a_n\\right) \\le 0$ Wegen $a_n \\ge \\frac{1}{2}$ ist die Klammer $\\le 0$.\n\n**Schritt 5 – Schluss.** Monoton fallend und nach unten beschränkt ⇒ konvergent (Monotoniekriterium); der Grenzwert erfüllt die Fixpunktgleichung, also $\\lim a_n = \\frac{1}{2}$ Die Fixpunktgleichung liefert nur den **Kandidaten** – die Konvergenz muss vorher gezeigt sein.",
    "tipps": [
     "Erst Kandidat (Fixpunkt), dann Schranke per Induktion, dann Monotonie, dann Monotoniekriterium."
-   ]
+   ],
+   "visual": {
+    "werkzeug": "spinnweb",
+    "f": "x/2 + 1/4",
+    "a1": "2"
+   }
   },
   {
    "id": "ana-k25a-3",

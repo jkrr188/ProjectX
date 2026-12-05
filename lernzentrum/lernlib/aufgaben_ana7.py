@@ -346,7 +346,8 @@ def rekursiv_aufgabe(rng, a1, p, q):
            "Die Fixpunktgleichung liefert nur den **Kandidaten** – die Konvergenz muss vorher gezeigt sein."),
     ]
     return _gefuehrt(f"Zeigen Sie, dass die rekursiv definierte Folge $a_1 = {_b(a1)}$, ${rek}$ für $n \\ge 1$ konvergent ist, und berechnen Sie den Grenzwert.",
-                     teile, loesung=_teile_loesung(teile), tipps=["Erst Kandidat (Fixpunkt), dann Schranke per Induktion, dann Monotonie, dann Monotoniekriterium."])
+                     teile, loesung=_teile_loesung(teile), tipps=["Erst Kandidat (Fixpunkt), dann Schranke per Induktion, dann Monotonie, dann Monotoniekriterium."],
+                     visual={"werkzeug": "spinnweb", "f": f"x/{p} + {q}", "a1": str(a1)})
 
 
 @generator("ana.kl_rekursiv", "analysis", F, "Klausur-Stil: rekursive Folge (geführt, Klick)", stufe=2)
@@ -387,7 +388,7 @@ def eps_quad_aufgabe(rng, a, b, c, d):
            "Die Angabe verbietet die Rechenregeln – der Beweis muss mit „Sei $\\varepsilon>0$ … für alle $n > N(\\varepsilon)$“ geführt werden."),
     ]
     return _gefuehrt(f"Beweisen Sie unmittelbar anhand der Definition des Grenzwertes (ohne Rechenregeln), dass $\\displaystyle\\lim_{{n\\to\\infty}} {an} = {a}$.",
-                     teile, loesung=_teile_loesung(teile), tipps=["Abstand ausrechnen, dann nach oben durch $\\frac{C}{n}$ abschätzen, dann $N(\\varepsilon)$."])
+                     teile, loesung=_teile_loesung(teile), visual={"werkzeug": "epsband", "f": f"({a}n^2+{b}n+{c})/(n^2+{d}n)", "a": str(a), "C": str(C)}, tipps=["Abstand ausrechnen, dann nach oben durch $\\frac{C}{n}$ abschätzen, dann $N(\\varepsilon)$."])
 
 
 @generator("ana.kl_eps", "analysis", F, "Klausur-Stil: Grenzwert per Definition (geführt, Klick)", stufe=3)

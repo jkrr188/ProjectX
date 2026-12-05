@@ -38,6 +38,10 @@ rekursive Folge/Grenzwerte/Abbildungen, vier Reihen mit Kriterium, Induktion, vi
 Skript-Seite = PDF-Seite − 5.
 Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 
+Design „Rechenheft“ (`static/style.css`, Tokens oben): Aufgaben auf Karopapier mit Heftrand, Korrektur am Rand,
+Überschriften/Zahlen in KaTeX_Main. Königsblau (`--tinte`) = Aktionen, Fachfarbe = Orientierung, Rot/Grün nur für Korrektur.
+Keine Emojis in Werkzeug-Titeln, keine Großbuchstaben-Labels, keine „→“ an Knöpfen. Neue Komponenten mit den vorhandenen Tokens bauen.
+
 Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.
 
 ## Playground (`playground/`)
