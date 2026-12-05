@@ -82,9 +82,36 @@ def faellige(fach: str, karten_ids: list[str], neu_pro_tag: int = 15) -> dict:
     return {"faellig": faellig, "neu": neu[: max(0, neu_pro_tag - neu_heute)], "neu_gesamt": len(neu)}
 
 
-def versuch(fach: str, aufgabe: str, thema: str, richtig: bool) -> None:
+def _fehler_merken(data: dict, fach: str, aufgabe: str, seed, richtig: bool) -> None:
+    """Fehler-Wiederholung: Falsches kommt nach 10 Minuten wieder, dann am nächsten Tag; zweimal richtig = erledigt."""
+    fehler = data.setdefault("fehler", {})
+    key = f"{fach}|{aufgabe}|{seed if seed is not None else ''}"
+    jetzt = dt.datetime.now()
+    if not richtig:
+        fehler[key] = {"fach": fach, "aufgabe": aufgabe, "seed": seed, "stufe": 0,
+                       "faellig": (jetzt + dt.timedelta(minutes=10)).isoformat(timespec="seconds")}
+    elif key in fehler and fehler[key]["faellig"] <= jetzt.isoformat(timespec="seconds"):
+        fehler[key]["stufe"] += 1
+        if fehler[key]["stufe"] >= 2:
+            del fehler[key]
+        else:
+            fehler[key]["faellig"] = (jetzt.date() + dt.timedelta(days=1)).isoformat() + "T00:00:00"
+    if len(fehler) > 400:
+        for k in sorted(fehler, key=lambda k: fehler[k]["faellig"])[:len(fehler) - 400]:
+            del fehler[k]
+
+
+def fehler_liste(fach: str | None = None, nur_faellige: bool = True) -> list[dict]:
+    jetzt = dt.datetime.now().isoformat(timespec="seconds")
+    alle = [f for f in _laden().get("fehler", {}).values() if fach is None or f["fach"] == fach]
+    return sorted((f for f in alle if not nur_faellige or f["faellig"] <= jetzt), key=lambda f: f["faellig"])
+
+
+def versuch(fach: str, aufgabe: str, thema: str, richtig: bool, seed=None, wieder: bool = False) -> None:
     with _lock:
         data = _laden()
+        if wieder and aufgabe:
+            _fehler_merken(data, fach, aufgabe, seed, bool(richtig))
         data["versuche"].append({"zeit": dt.datetime.now().isoformat(timespec="seconds"), "fach": fach, "aufgabe": aufgabe,
                                  "thema": thema, "richtig": bool(richtig)})
         data["versuche"] = data["versuche"][-8000:]
@@ -158,6 +185,7 @@ def statistik(fach: str | None = None) -> dict:
         "karten_gelernt": len(karten), "karten_faellig": sum(1 for k in karten.values() if k.get("faellig", heute_) <= heute_),
         "serie": serie(data),
         "aufgaben": pro_aufgabe,
+        "fehler": {"faellig": len(fehler_liste(fach)), "gesamt": len(fehler_liste(fach, False))},
         "blatt": {k.split(":", 1)[1]: v for k, v in data.get("blatt", {}).items() if fach is None or k.startswith(fach + ":")},
         "klausuren": [k for k in data.get("klausuren", []) if fach is None or k["fach"] == fach][-10:],
     }

@@ -1,6 +1,6 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
-import { ampelPunkte, blattTab, fortschrittKarte } from "./blatt.js";
+import { ampelPunkte, blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
 import { klausurTab } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
@@ -100,6 +100,7 @@ async function dashboard() {
                     el("span", { class: "pill" }, `${f.generatoren} Aufgabentypen`), el("span", { class: "pill" }, `${f.sheets} Sheet-Aufgaben`),
                     el("span", { class: "pill" }, `${f.karten_heute} Karten fällig`), f.material ? el("span", { class: "pill" }, `📄 ${f.material}`) : ""),
                 ampelPunkte(st.themen),
+                st.fehler && st.fehler.faellig ? el("div", { style: { marginTop: "8px", fontSize: "13px" } }, `🔁 ${st.fehler.faellig} Fehler zum Wiederholen fällig`) : "",
                 st.schwach.length ? el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : "");
         })),
     );
@@ -134,6 +135,7 @@ async function fachSeite(id, tab, rest) {
 
 function uebenTab(box, d, rest) {
     const id = d.fach.id;
+    if (rest[0] === "fehler") return fehlerRunde(box, d);
     if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
     if (!(d.fach.klausur && d.fach.klausur.datum >= new Date().toISOString().slice(0, 10)) && d.statistik.versuche) box.append(fortschrittKarte(d));
     const modus = speicher.get("ueben.modus", "alle");
@@ -161,6 +163,7 @@ function uebenTab(box, d, rest) {
         el("div", { class: "row", style: { marginBottom: "14px" } }, wahl,
             el("span", { class: "muted" }, modus === "pc" ? "Nur Aufgaben zum Anklicken – Tasten 1–9 wählen, Enter prüft und geht weiter." : modus === "blatt" ? "Rechenaufgaben: erst auf Papier lösen, dann das Ergebnis eintippen." : "")),
         el("div", { class: "row", style: { marginBottom: "18px" } },
+            fehlerKnopf(d),
             klausurGens.length ? el("button", { class: "btn primary", onclick: () => trainieren(box, id, klausurGens, true) }, "🎓 Klausurstoff gemischt") : "",
             el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, G.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
             el("span", { class: "muted" }, "Unendlich viele Aufgaben mit Lösungsweg – schwache Themen kommen öfter dran.")),
@@ -168,6 +171,40 @@ function uebenTab(box, d, rest) {
         klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen (nicht in der Klausur)"),
             el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.includes(t)).map(themaBox))) : "",
     );
+}
+
+async function fehlerRunde(box, d) {
+    const id = d.fach.id;
+    const r = await api(`/api/fehler?fach=${id}`);
+    const liste = r.aufgaben;
+    const kopf = el("span", { class: "pill zaehler" });
+    const bereich = el("div");
+    box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } }, el("a", { class: "btn ghost sm", href: `#/fach/${id}/ueben` }, "← Themen"), el("b", {}, "🔁 Fehler wiederholen"), kopf,
+        el("span", { class: "muted", style: { fontSize: "13px" } }, "Falsches kommt nach 10 Minuten wieder, dann am nächsten Tag. Zweimal richtig = erledigt.")), bereich);
+    let i = 0, ok = 0;
+    const zeige = async () => {
+        if (i >= liste.length) {
+            const spaeter = r.gesamt - ok;
+            bereich.replaceChildren(el("div", { class: "card leer" }, el("h3", {}, liste.length ? `Runde fertig: ${ok} von ${liste.length} richtig` : "Gerade ist nichts fällig 🎉"),
+                el("div", { class: "muted" }, spaeter > 0 ? `${spaeter} Aufgabe(n) warten noch auf ihre nächste Wiederholung (später heute oder morgen).` : "Dein Fehler-Stapel ist leer."),
+                el("a", { class: "btn primary", style: { marginTop: "12px" }, href: `#/fach/${id}/ueben` }, "Weiter üben")));
+            kopf.textContent = "";
+            return;
+        }
+        const f = liste[i];
+        kopf.textContent = `${i + 1} / ${liste.length}`;
+        let a, quelle = "generator";
+        if (f.seed == null) {
+            a = d.sheets.flatMap((s) => s.aufgaben).find((x) => x.id === f.aufgabe);
+            quelle = "sheet";
+        } else a = await api(`/api/aufgabe/${f.aufgabe}?seed=${f.seed}`).catch(() => null);
+        i++;
+        if (!a) return zeige();
+        let gezaehlt = false;
+        bereich.replaceChildren(aufgabeKarte(a, { fach: id, quelle, modell, onNaechste: zeige, onErgebnis: (richtig) => { if (!gezaehlt && richtig) ok++; gezaehlt = true; } }));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    await zeige();
 }
 
 async function trainieren(box, fachId, gens, gewichtet = false) {

@@ -108,7 +108,7 @@
       {
         "titel": "🖱 PC-Runde (ohne Blatt)",
         "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
-        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch"
+        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert"
       },
       {
         "titel": "🧩 Beweis-Trainer",

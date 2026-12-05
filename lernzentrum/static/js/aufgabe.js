@@ -108,7 +108,7 @@ function rahmen(karte, a, o, cfg) {
     }
 
     async function selbst(ok) {
-        await api("/api/selbst", { fach: o.fach, aufgabe: a.id, thema: a.thema, richtig: ok }).catch(() => {});
+        await api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok }).catch(() => {});
         toast(ok ? "Stark – weiter so!" : "Gut, dass du es merkst – die Aufgabe kommt wieder dran.");
         if (o.onNaechste) o.onNaechste();
     }
@@ -288,7 +288,7 @@ function schritteKarte(karte, a, o) {
         const ok = fehler === 0;
         fertigBox.replaceChildren(el("div", { class: `rueckmeldung ${ok ? "ok" : "info"}`, style: { marginTop: "14px" } },
             ok ? "🎉 Alle Schritte auf Anhieb richtig – der Beweis steht!" : `✓ Geschafft (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} bzw. gezeigte Schritte). Unten der komplette Beweis zum Vergleich.`));
-        api("/api/selbst", { fach: o.fach, aufgabe: a.id, thema: a.thema, richtig: ok }).catch(() => {});
+        api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok }).catch(() => {});
         o.onErgebnis && o.onErgebnis(ok);
         ui.geloestMarkieren(true);
     }
@@ -381,7 +381,7 @@ function konvergenzKarte(karte, a, o) {
                     b.classList.add("richtig");
                     box.querySelectorAll(".option").forEach((x) => (x.disabled = true));
                     r3.replaceChildren(el("div", { class: "rueckmeldung ok", style: { marginTop: "12px" } }, fehler ? `✓ Richtig! (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} unterwegs)` : "🎉 Komplett richtig!"));
-                    api("/api/selbst", { fach: o.fach, aufgabe: a.id, thema: a.thema, richtig: fehler === 0 }).catch(() => {});
+                    api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: fehler === 0 }).catch(() => {});
                     o.onErgebnis && o.onErgebnis(fehler === 0);
                     ui.geloestMarkieren(true);
                 } else {
