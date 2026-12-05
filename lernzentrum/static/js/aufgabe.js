@@ -14,9 +14,9 @@ export function aufgabeKarte(a, o) {
     const typ = (a.eingabe && a.eingabe.typ) || (a.check && a.check.typ) || "selbst";
     const karte = el("div", { class: "aufgabe card" + (o.klausur ? " klausur-modus" : "") });
     karte.append(el("div", { class: "kopf" },
-        el("h2", { style: { margin: 0, fontSize: "20px" } }, a.titel || "Aufgabe"),
+        el("h2", {}, a.titel || "Aufgabe"),
         a.thema && el("span", { class: "pill" }, a.thema),
-        a.quelle === "ki" && el("span", { class: "pill" }, "🤖 von der lokalen KI")),
+        a.quelle === "ki" && el("span", { class: "pill" }, "von der lokalen KI")),
         md(a.frage || "", "div", "frage"));
     if (a.tabelle_frage) karte.append(tabelle(a.tabelle_frage));
     if (a.automat) karte.append(automatAnzeige(a.automat));
@@ -33,8 +33,8 @@ function pruefBody(a, o, antwort) {
 
 const meldungBox = (r, extra = "") => {
     const klasse = r.eingabefehler ? "info" : r.richtig ? "ok" : "bad";
-    const titel = r.eingabefehler ? "⚠ " : r.richtig ? "✓ Richtig! " : "✗ ";
-    return el("div", { class: `rueckmeldung ${klasse}`, style: { marginTop: "12px" } }, md(titel + (r.meldung || (r.richtig ? "Super." : "Leider nicht.")) + extra, "span"));
+    const titel = r.eingabefehler ? "" : r.richtig ? "Richtig. " : "";
+    return el("div", { class: `rueckmeldung ${klasse}`, style: { marginTop: "12px" } }, md(titel + (r.meldung || (r.richtig ? "" : "Leider nicht.")) + extra, "span"));
 };
 
 // ---------------------------------------------------------------------------
@@ -77,9 +77,9 @@ function rahmen(karte, a, o, cfg) {
     const tippBox = el("div", { class: "werkzeug" });
     const loesungBox = el("div");
     const pruefenBtn = cfg.pruefenText ? el("button", { class: "btn primary", type: "button", onclick: cfg.onPruefen }, cfg.pruefenText) : null;
-    const tippBtn = el("button", { class: "btn", type: "button", onclick: tipp, hidden: !(a.tipps || []).length }, `💡 Tipp (${(a.tipps || []).length})`);
-    const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, sperre && !r.versucht ? "🔒 Lösung" : "Lösung anzeigen");
-    const kiBtn = el("button", { class: "btn ghost", type: "button", onclick: kiFeedback, title: "Die lokale KI schaut sich deinen Ansatz an" }, "🤖 Feedback");
+    const tippBtn = el("button", { class: "btn", type: "button", onclick: tipp, hidden: !(a.tipps || []).length }, `Tipp (${(a.tipps || []).length})`);
+    const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, sperre && !r.versucht ? "Lösung (erst versuchen)" : "Lösung anzeigen");
+    const kiBtn = el("button", { class: "btn ghost", type: "button", onclick: kiFeedback, title: "Die lokale KI schaut sich deinen Ansatz an" }, "KI-Feedback");
     const weiterBtn = el("button", { class: "btn", type: "button", onclick: () => o.onNaechste && o.onNaechste(), hidden: !o.onNaechste }, "Nächste Aufgabe");
     const vis = a.visual && VISUAL[a.visual.werkzeug];
     const visBox = el("div", { class: "vis-inline", hidden: true });
@@ -87,7 +87,7 @@ function rahmen(karte, a, o, cfg) {
         if (!visBox.firstChild) visBox.append(vis.baue(a.visual));
         visBox.hidden = !visBox.hidden;
         visBtn.classList.toggle("aktiv", !visBox.hidden);
-    } }, "🔭 " + vis.titel) : null;
+    } }, vis.titel + " ansehen") : null;
     if (!o.klausur) {
         karte.append(el("div", { class: "row", style: { marginTop: "14px" } }, pruefenBtn, tippBtn, loesungBtn, kiBtn, visBtn, el("span", { style: { flex: 1 } }), weiterBtn));
     }
@@ -98,7 +98,7 @@ function rahmen(karte, a, o, cfg) {
         if (tippNr >= tipps.length) return toast("Keine weiteren Tipps – schau dir den Lösungsweg an.");
         tippBox.append(el("div", { class: "tipp", style: { marginTop: "10px" } }, md(`**Tipp ${tippNr + 1}:** ${tipps[tippNr]}`, "span")));
         tippNr++;
-        tippBtn.textContent = tippNr < tipps.length ? `💡 Noch ein Tipp (${tipps.length - tippNr})` : "💡 Keine Tipps mehr";
+        tippBtn.textContent = tippNr < tipps.length ? `Noch ein Tipp (${tipps.length - tippNr})` : "Keine Tipps mehr";
     }
 
     function zeigeLoesung(still = false) {
@@ -119,8 +119,8 @@ function rahmen(karte, a, o, cfg) {
         if (cfg.selbst && !o.klausur) {
             box.append(el("div", { class: "row", style: { marginTop: "12px" } },
                 el("span", { class: "muted" }, "Wie lief's?"),
-                el("button", { class: "btn ok sm", onclick: () => selbst(true) }, "✓ Konnte ich"),
-                el("button", { class: "btn bad sm", onclick: () => selbst(false) }, "✗ Noch nicht")));
+                el("button", { class: "btn ok sm", onclick: () => selbst(true) }, "Konnte ich"),
+                el("button", { class: "btn bad sm", onclick: () => selbst(false) }, "Noch nicht")));
         }
         loesungBox.replaceChildren(box);
         if (!r.geloest && !cfg.selbst && !still) {
@@ -141,12 +141,12 @@ function rahmen(karte, a, o, cfg) {
         const roh = cfg.hole();
         const versuch = typeof roh === "string" ? roh : JSON.stringify(roh);
         if (!versuch.trim() || versuch === "[]") return toast("Schreib zuerst deinen Ansatz bzw. deine Antwort hin.");
-        const box = el("div", { class: "rueckmeldung info", style: { marginTop: "14px" } }, "🤖 Die KI schaut sich deinen Ansatz an …");
+        const box = el("div", { class: "rueckmeldung info", style: { marginTop: "14px" } }, "Die KI schaut sich deinen Ansatz an …");
         rueck.replaceChildren(box);
         try {
             const body = { fach: o.fach, versuch, modell, ...(o.quelle === "generator" ? { generator: a.id, seed: a.seed } : { aufgabe: a.id }) };
             const res = await api("/api/ki/feedback", body);
-            box.replaceChildren(md("**🤖 Feedback:** " + res.feedback, "div"));
+            box.replaceChildren(md("**KI-Feedback:** " + res.feedback, "div"));
         } catch (e) {
             box.className = "rueckmeldung bad";
             box.textContent = e.message;
@@ -309,7 +309,7 @@ function schritteKarte(karte, a, o) {
     function fertig() {
         const ok = fehler === 0;
         fertigBox.replaceChildren(el("div", { class: `rueckmeldung ${ok ? "ok" : "info"}`, style: { marginTop: "14px" } },
-            ok ? "🎉 Alle Schritte auf Anhieb richtig – der Beweis steht!" : `✓ Geschafft (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} bzw. gezeigte Schritte). Unten der komplette Beweis zum Vergleich.`));
+            ok ? "Alle Schritte auf Anhieb richtig – der Beweis steht." : `Geschafft (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} bzw. gezeigte Schritte). Unten der komplette Beweis zum Vergleich.`));
         api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok }).catch(() => {});
         o.onErgebnis && o.onErgebnis(ok);
         ui.geloestMarkieren(true);
@@ -361,7 +361,7 @@ function konvergenzKarte(karte, a, o) {
                 fehler++;
                 b.classList.add("falsch");
                 b.disabled = true;
-                r1.replaceChildren(el("div", { class: "rueckmeldung bad", style: { marginTop: "12px" } }, md("✗ " + (r.meldung || "Passt hier nicht."), "span"),
+                r1.replaceChildren(el("div", { class: "rueckmeldung bad", style: { marginTop: "12px" } }, md(r.meldung || "Passt hier nicht.", "span"),
                     el("div", { class: "muted", style: { fontSize: "13px", marginTop: "4px" } }, "Wähle ein anderes Kriterium.")));
             }
         });
@@ -402,7 +402,7 @@ function konvergenzKarte(karte, a, o) {
                 if (r.richtig) {
                     b.classList.add("richtig");
                     box.querySelectorAll(".option").forEach((x) => (x.disabled = true));
-                    r3.replaceChildren(el("div", { class: "rueckmeldung ok", style: { marginTop: "12px" } }, fehler ? `✓ Richtig! (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} unterwegs)` : "🎉 Komplett richtig!"));
+                    r3.replaceChildren(el("div", { class: "rueckmeldung ok", style: { marginTop: "12px" } }, fehler ? `Richtig. (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} unterwegs)` : "Komplett richtig!"));
                     api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: fehler === 0 }).catch(() => {});
                     o.onErgebnis && o.onErgebnis(fehler === 0);
                     ui.geloestMarkieren(true);
@@ -659,12 +659,12 @@ export function cAusgabe(r) {
     for (const zeile of (r.ausgabe || "").split("\n")) {
         box.append(el("span", { class: zeile.startsWith("[OK]") ? "ok" : zeile.startsWith("[FEHLER]") ? "err" : "" }, zeile + "\n"));
     }
-    if (r.erklaerungen?.length) box.append(el("div", { class: "err", style: { marginTop: "8px", fontFamily: "system-ui" } }, "🧠 " + r.erklaerungen.join("\n🧠 ")));
+    if (r.erklaerungen?.length) box.append(el("div", { class: "err", style: { marginTop: "8px", fontFamily: "system-ui" } }, r.erklaerungen.join("\n")));
     if (r.fehler && (r.erklaerungen?.length || r.exit_code)) {
         box.append(el("details", {}, el("summary", { class: "muted" }, "Vollständige Fehlermeldung"), el("span", { class: "err" }, r.fehler)));
     }
     if (r.warnungen) box.append(el("details", {}, el("summary", { class: "muted" }, "Compiler-Warnungen"), el("span", {}, r.warnungen)));
-    if (r.timeout) box.append(el("span", { class: "err" }, "⏱ Zeitlimit überschritten"));
+    if (r.timeout) box.append(el("span", { class: "err" }, "Zeitlimit überschritten"));
     return box;
 }
 

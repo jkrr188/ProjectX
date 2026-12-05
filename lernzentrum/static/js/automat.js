@@ -169,10 +169,10 @@ export function editor({ alphabet = ["a", "b"], automat = null, onChange = () =>
     const aktion = (label, titel, fn) => el("button", { class: "btn sm ghost", type: "button", title: titel, onclick: fn }, label);
 
     leiste.append(
-        knopf("✋ Bewegen", "bewegen", "Zustände verschieben, anklicken zum Auswählen"),
+        knopf("Bewegen", "bewegen", "Zustände verschieben, anklicken zum Auswählen"),
         knopf("＋ Zustand", "zustand", "Klick auf freie Fläche legt einen Zustand an"),
-        knopf("→ Übergang", "kante", "Erst Start-, dann Zielzustand anklicken"),
-        knopf("🗑 Löschen", "loeschen", "Zustand oder Übergang anklicken"),
+        knopf("Übergang", "kante", "Erst Start-, dann Zielzustand anklicken"),
+        knopf("Löschen", "loeschen", "Zustand oder Übergang anklicken"),
         aktion("▶ Start", "Ausgewählten Zustand zum Startzustand machen", () => { if (gewaehlt) { a.start = gewaehlt; aenderung(); } else toast("Erst einen Zustand anklicken"); }),
         aktion("◎ Akzeptierend", "Ausgewählten Zustand (nicht) akzeptierend machen", () => toggleAkz(gewaehlt)),
         aktion("⌨ Text", "Als Text bearbeiten", () => {

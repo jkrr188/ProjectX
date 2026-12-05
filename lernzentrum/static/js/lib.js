@@ -25,9 +25,12 @@ export function el(tag, attrs = {}, ...kinder) {
         }
         else e.setAttribute(k, v === true ? "" : v);
     }
-    for (const k of kinder.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    for (const k of kinder.flat(Infinity)) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
     return e;
 }
+
+/** Führende Emojis aus Titeln in den Fach-Daten entfernen (die Oberfläche kommt ohne aus). */
+export const ohneEmoji = (text) => String(text ?? "").replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/u, "");
 
 let toastTimer;
 export function toast(text) {

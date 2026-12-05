@@ -2,8 +2,8 @@
 import { aufgabeKarte } from "./aufgabe.js";
 import { api, el, toast } from "./lib.js";
 
-const STATUS = [["", "○ offen"], ["geloest", "✓ gelöst"], ["unsicher", "? unsicher"], ["vorrechnen", "✋ kann ich vorrechnen"]];
-const TYP = { c: "⚙️ Code", selbst: "✍️ Beweis", automat: "🔁 Automat", regex: "🔤 Regex", schritte: "🧩 geführt", konvergenz: "📊 Konvergenz" };
+const STATUS = [["", "offen"], ["geloest", "gelöst"], ["unsicher", "unsicher"], ["vorrechnen", "kann ich vorrechnen"]];
+const TYP = { c: "Code", selbst: "Beweis", automat: "Automat", regex: "Regex", schritte: "geführt", konvergenz: "Konvergenz" };
 const offeneBlaetter = new Set();
 const heuteISO = () => {
     const d = new Date();
@@ -21,7 +21,7 @@ export function status(d, a) {
 function statusWahl(d, a, nachher) {
     const st = status(d, a);
     const sel = el("select", { class: "feld status-wahl " + (st || "offen"), title: "Status dieser Aufgabe" },
-        [...STATUS, ...(st === "versucht" ? [["versucht", "… versucht"]] : [])].map(([v, t]) => el("option", { value: v }, t)));
+        [...STATUS, ...(st === "versucht" ? [["versucht", "versucht"]] : [])].map(([v, t]) => el("option", { value: v }, t)));
     sel.value = st;
     sel.addEventListener("click", (e) => e.stopPropagation());
     sel.addEventListener("change", async () => {
@@ -47,7 +47,7 @@ function terminText(iso) {
     if (!iso) return "";
     const tage = Math.round((new Date(iso + "T00:00") - new Date(heuteISO() + "T00:00")) / 864e5);
     const wann = tage > 1 ? `in ${tage} Tagen` : tage === 1 ? "morgen" : tage === 0 ? "heute" : "vorbei";
-    return `📅 ${iso.slice(8, 10)}.${iso.slice(5, 7)}. (${wann})`;
+    return `Abgabe ${+iso.slice(8, 10)}.${+iso.slice(5, 7)}. (${wann})`;
 }
 
 function blattKarte(d, s, aktuell, neu) {
@@ -61,19 +61,19 @@ function blattKarte(d, s, aktuell, neu) {
         el("summary", {},
             el("div", { class: "row" }, el("h3", { style: { margin: 0 } }, s.titel), aktuell ? el("span", { class: "pill fach" }, "aktuelles Blatt") : "",
                 s.abgabe ? el("span", { class: "pill" }, terminText(s.abgabe)) : "",
-                el("span", { style: { marginLeft: "auto" }, class: "muted" }, `${z.fertig}/${z.n} gelöst · ✋ ${z.kreuz}${z.unsicher ? ` · ? ${z.unsicher}` : ""}`)),
+                el("span", { style: { marginLeft: "auto" }, class: "muted" }, `${z.fertig} von ${z.n} gelöst${z.kreuz ? `, ${z.kreuz} zum Vorrechnen` : ""}${z.unsicher ? `, ${z.unsicher} unsicher` : ""}`)),
             el("div", { class: "progress", style: { marginTop: "10px" } }, el("i", { style: { width: `${(100 * z.fertig) / z.n}%` } }))),
-        el("div", { class: "werkzeug", style: { marginTop: "12px", gap: "6px" } }, s.aufgaben.map((a, i) =>
+        el("div", { class: "werkzeug", style: { gap: "2px" } }, s.aufgaben.map((a, i) =>
             el("div", { class: "datei blatt-zeile " + (z.st[i] || "offen") },
                 el("a", { href: `#/fach/${id}/sheets/${a.id}` }, el("b", {}, `${i + 1}. `), a.titel),
-                el("span", { class: "pill" }, TYP[a.check?.typ] || "✓ Check"),
+                el("span", { class: "pill" }, TYP[a.check?.typ] || "mit Check"),
                 el("span", { style: { flex: 1 } }), statusWahl(d, a, neu)))),
         el("div", { class: "row", style: { marginTop: "12px" } },
-            naechste ? el("a", { class: "btn primary", href: `#/fach/${id}/sheets/${naechste.id}` }, z.fertig ? "Weiter mit der nächsten offenen" : "Blatt starten") : el("b", {}, "🎉 Blatt fertig!"),
-            el("span", { class: "muted" }, kreuze.length ? `Kreuzerl-Liste: Aufgabe ${kreuze.join(", ")}` : "Noch nichts zum Ankreuzen – stell Aufgaben auf „✋ kann ich vorrechnen“."),
-            s.quelle ? el("a", { class: "btn ghost sm", style: { marginLeft: "auto" }, href: `/api/material/${id}/datei/${s.quelle.replace(/^material\//, "")}`, target: "_blank" }, "📄 Angabe") : ""),
+            naechste ? el("a", { class: "btn primary", href: `#/fach/${id}/sheets/${naechste.id}` }, z.fertig ? "Weiter mit der nächsten offenen" : "Blatt starten") : el("b", { class: "gruen-text" }, "Blatt fertig"),
+            el("span", { class: "muted" }, kreuze.length ? `Kreuzerl-Liste: Aufgabe ${kreuze.join(", ")}` : "Noch nichts zum Ankreuzen – stell Aufgaben auf „kann ich vorrechnen“."),
+            s.quelle ? el("a", { class: "btn ghost sm", style: { marginLeft: "auto" }, href: `/api/material/${id}/datei/${s.quelle.replace(/^material\//, "")}`, target: "_blank" }, "Angabe als PDF") : ""),
         extra.length ? el("div", { class: "row", style: { marginTop: "10px" } }, el("span", { class: "muted" }, "Passend dazu üben:"),
-            extra.map(([t, g]) => el("a", { class: "btn sm", href: `#/fach/${id}/ueben/${g.join(",")}` }, `🎯 ${t}`))) : "");
+            extra.map(([t, g]) => el("a", { class: "btn sm", href: `#/fach/${id}/ueben/${g.join(",")}` }, t))) : "");
     det.open = offeneBlaetter.has(s.datei) || (aktuell && !offeneBlaetter.has("-" + s.datei));
     det.addEventListener("toggle", () => {
         offeneBlaetter[det.open ? "add" : "delete"](s.datei);
@@ -112,7 +112,7 @@ export function blattTab(box, d, rest, ctx) {
         return;
     }
     const neu = () => { box.replaceChildren(); blattTab(box, d, rest, ctx); };
-    if (!d.sheets.length) box.append(el("div", { class: "leer" }, "Noch keine Sheet-Aufgaben. Lade Übungsblätter unter „Material“ hoch – Claude oder die lokale KI machen daraus Aufgaben."));
+    if (!d.sheets.length) box.append(el("div", { class: "leer" }, "Noch keine Aufgaben aus Übungsblättern. Lade Blätter unter „Unterlagen“ hoch – Claude oder die lokale KI machen daraus Aufgaben."));
     // Neueste Blätter oben; „aktuell“ ist das Blatt mit dem nächsten Termin, sonst das neueste nicht fertige.
     const liste = [...d.sheets].reverse();
     const heute = heuteISO();
@@ -130,20 +130,14 @@ export function blattTab(box, d, rest, ctx) {
 /** Ampel für ein Thema: [klasse, text, rang] – rang klein = dringend. */
 export function ampel(t) {
     if (!t || t.versuche < 3) return ["grau", "kaum geübt", 1];
-    return t.quote >= 80 ? ["gruen", "sitzt", 3] : t.quote >= 50 ? ["gelb", "wackelt", 2] : ["rot", "üben!", 0];
-}
-
-export function ampelPunkte(themen) {
-    const e = Object.entries(themen || {});
-    if (!e.length) return "";
-    return el("div", { class: "row", style: { gap: "5px", marginTop: "10px" } }, e.map(([n, t]) => el("i", { class: "ampel " + ampel(t)[0], title: `${n}: ${t.quote} % (${ampel(t)[1]})` })));
+    return t.quote >= 80 ? ["gruen", "sitzt", 3] : t.quote >= 50 ? ["gelb", "wackelt", 2] : ["rot", "üben", 0];
 }
 
 export function fehlerKnopf(d) {
     const f = d.statistik.fehler || { faellig: 0, gesamt: 0 };
     if (!f.gesamt) return "";
     return el("a", { class: "btn" + (f.faellig ? " warn" : ""), href: `#/fach/${d.fach.id}/ueben/fehler`, title: "Falsch gelöste Aufgaben kommen wieder, bis sie zweimal sitzen" },
-        f.faellig ? `🔁 Fehler wiederholen (${f.faellig})` : `🔁 Fehler-Stapel (${f.gesamt}, später fällig)`);
+        f.faellig ? `Fehler wiederholen (${f.faellig})` : `Fehler-Stapel (${f.gesamt}, später fällig)`);
 }
 
 export function fortschrittKarte(d) {
@@ -156,16 +150,14 @@ export function fortschrittKarte(d) {
     const zeilen = namen.map((n) => ({ n, t: st[n], a: ampel(st[n]) }));
     const reife = Math.round(zeilen.reduce((s, z) => s + (z.t && z.t.versuche >= 3 ? z.t.quote : 0), 0) / (zeilen.length || 1));
     const dran = [...zeilen].sort((x, y) => x.a[2] - y.a[2] || (x.t?.quote || 0) - (y.t?.quote || 0)).filter((z) => z.a[2] < 3).slice(0, 3);
-    const karte = el("div", { class: "card", style: { marginTop: "16px", marginBottom: "16px" } },
-        el("div", { class: "row" }, el("h3", { style: { margin: 0 } }, kl ? "🚦 Was kann ich schon für die Klausur?" : "🚦 Fortschritt nach Thema"),
-            el("span", { style: { marginLeft: "auto" } }, el("b", {}, `${reife} %`), el("span", { class: "muted" }, kl ? " klausurreif" : " sicher"))),
-        el("div", { class: "progress", style: { margin: "10px 0 12px" } }, el("i", { style: { width: `${reife}%` } })),
-        dran.length ? el("div", { class: "row", style: { marginBottom: "10px" } }, el("b", {}, "Als Nächstes:"), fehlerKnopf(d),
-            dran.map((z) => el("a", { class: "btn sm primary", href: link(z.n) }, `🎯 ${z.n}`))) : el("div", { style: { marginBottom: "10px" } }, "💪 Alle Themen sitzen – schreib eine Probeklausur."),
-        el("div", { class: "werkzeug", style: { gap: "4px" } }, zeilen.map((z) => el("a", { class: "datei ampel-zeile", href: link(z.n) },
-            el("i", { class: "ampel " + z.a[0] }), el("span", { style: { minWidth: "200px" } }, z.n),
-            el("span", { class: "muted", style: { fontSize: "13px" } }, z.t ? `${z.t.quote} % der letzten ${z.t.letzte.length} · ${z.t.versuche} Aufgaben` : "noch nicht geübt"),
-            el("span", { style: { marginLeft: "auto" }, class: "pill " + z.a[0] }, z.a[1])))));
+    const karte = el("div", {},
+        el("p", { class: "spalte" }, el("b", {}, `${reife} % ${kl ? "klausurreif" : "sicher"}. `),
+            dran.length ? "Am meisten bringt jetzt:" : "Alle Themen sitzen – Zeit für eine Probeklausur."),
+        dran.length ? el("div", { class: "row", style: { marginBottom: "18px" } }, dran.map((z) => el("a", { class: "btn sm", href: link(z.n) }, z.n)), fehlerKnopf(d)) : "",
+        el("div", { class: "liste" }, zeilen.map((z) => el("a", { class: "zeile stand-zeile", href: link(z.n) },
+            el("span", { class: "zeile-titel" }, z.n),
+            el("span", { class: "zeile-text" }, z.t ? `${z.t.quote} % der letzten ${z.t.letzte.length}, insgesamt ${z.t.versuche} Aufgaben` : "noch nicht geübt"),
+            el("span", { class: "zeile-meta " + z.a[0] + "-text" }, z.a[1])))));
 
     // Auswertung über alle Probeklausuren, je Block
     const ks = d.statistik.klausuren || [];
@@ -181,11 +173,11 @@ export function fortschrittKarte(d) {
             const b = (kl.bloecke || []).find((x) => x.titel === t);
             return b && b.generatoren ? `#/fach/${id}/ueben/${b.generatoren.join(",")}` : `#/fach/${id}/quiz`;
         };
-        karte.append(el("h4", { style: { margin: "16px 0 4px" } }, `Probeklausuren (${ks.length}) – Punkte je Block`),
-            el("div", { class: "muted", style: { fontSize: "13px", marginBottom: "8px" } }, "Verlauf: " + ks.map((k) => `${k.punkte}/${k.max}`).join(" → ") + " · schwächste Blöcke zuerst, Klick = gezielt üben"),
-            el("div", { class: "werkzeug", style: { gap: "4px" } }, reihe.map(([t, q]) => el("a", { class: "datei ampel-zeile", href: blockLink(t) },
-                el("i", { class: "ampel " + (q >= 80 ? "gruen" : q >= 50 ? "gelb" : "rot") }), el("span", { style: { minWidth: "200px" } }, t),
-                el("div", { class: "progress", style: { flex: 1 } }, el("i", { style: { width: `${q}%` } })), el("b", { style: { minWidth: "48px", textAlign: "right" } }, `${q} %`)))));
+        karte.append(el("h2", { class: "gruppen-titel" }, `Probeklausuren (${ks.length}): Punkte je Aufgabe, schwächste zuerst`),
+            el("div", { class: "liste" }, reihe.map(([t, q]) => el("a", { class: "zeile stand-zeile", href: blockLink(t) },
+                el("span", { class: "zeile-titel" }, t.replace(/^\d+\.\s*/, "")),
+                el("span", { class: "zeile-text" }, el("span", { class: "progress", style: { display: "block", marginTop: "10px" } }, el("i", { style: { width: `${q}%` } }))),
+                el("span", { class: "zeile-meta " + (q >= 80 ? "gruen" : q >= 50 ? "gelb" : "rot") + "-text" }, `${q} %`)))));
     }
     return karte;
 }

@@ -1,7 +1,7 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
-import { ampelPunkte, blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
-import { klausurTab } from "./klausur.js";
+import { blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
+import { countdownText, klausurSteht, klausurTab, punktetabelle } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
 
@@ -41,8 +41,8 @@ async function navLaden() {
     const r = await api("/api/faecher");
     FAECHER = r.faecher;
     const box = document.getElementById("nav-faecher");
-    box.replaceChildren(...FAECHER.map((f) => el("a", { class: "nav-link", href: `#/fach/${f.id}`, "data-route": f.id, style: { "--reg": f.farbe } },
-        el("span", {}, f.icon), f.name, f.karten_heute ? el("span", { class: "badge", title: "Karteikarten heute" }, f.karten_heute) : el("span", { class: "dot", style: { background: f.farbe } }))));
+    box.replaceChildren(...FAECHER.map((f) => el("a", { class: "nav-link", href: `#/fach/${f.id}`, "data-route": f.id, title: f.langname },
+        f.name, f.karten_heute ? el("span", { class: "faellig", title: `${f.karten_heute} Karteikarten heute fällig` }, f.karten_heute) : "")));
     return r;
 }
 
@@ -54,7 +54,7 @@ const fachInfo = (id) => FAECHER.find((f) => f.id === id);
 
 async function router() {
     const teile = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-    main.replaceChildren(el("div", { class: "muted" }, "Lade …"));
+    main.replaceChildren(el("div", { class: "muted", style: { paddingTop: "40px" } }, "Lade …"));
     try {
         if (teile[0] === "fach" && teile[1]) {
             aktiv(teile[1]);
@@ -64,45 +64,52 @@ async function router() {
             await dashboard();
         }
     } catch (e) {
-        main.replaceChildren(el("div", { class: "rueckmeldung bad" }, "Fehler: " + e.message));
+        main.replaceChildren(el("div", { class: "rueckmeldung bad", style: { marginTop: "40px" } }, "Fehler: " + e.message));
     }
     main.focus({ preventScroll: true });
 }
 window.addEventListener("hashchange", router);
 
 // ---------------------------------------------------------------------------
-// Übersicht
+// Übersicht: zuerst die nächste Klausur, dann alle Fächer
 // ---------------------------------------------------------------------------
 
 async function dashboard() {
     const r = await navLaden();
-    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     const g = r.gesamt;
     const quote = g.versuche ? Math.round((100 * g.richtig) / g.versuche) : 0;
-    const begruessung = ["Schön, dass du da bist!", "Heute ein paar Aufgaben?", "Üben schlägt Lesen.", "Kleine Schritte, jeden Tag."][new Date().getDay() % 4];
+    const klausuren = FAECHER.filter((f) => klausurSteht(f.klausur)).sort((a, b) => a.klausur.datum.localeCompare(b.klausur.datum));
+    const kartenHeute = FAECHER.reduce((s, f) => s + f.karten_heute, 0);
     main.replaceChildren(
-        el("div", { class: "page-head" }, el("div", {}, el("h1", {}, "Übersicht"), el("div", { class: "sub" }, begruessung)),
-            el("span", { style: { flex: 1 } }), el("span", { class: "streak", title: "Tage in Folge gelernt" }, `🔥 ${r.serie} ${r.serie === 1 ? "Tag" : "Tage"}`)),
-        el("div", { class: "hero card" },
-            el("div", { class: "stat" }, el("b", { class: "zaehler" }, g.heute), "Aufgaben heute"),
-            el("div", { class: "stat" }, el("b", { class: "zaehler" }, g.versuche), "Aufgaben insgesamt"),
-            el("div", { class: "stat" }, el("b", { class: "zaehler" }, `${quote} %`), "richtig"),
-            el("div", { class: "stat" }, el("b", { class: "zaehler" }, FAECHER.reduce((s, f) => s + f.karten_heute, 0)), "Karten heute fällig"),
-            el("a", { class: "btn primary", href: "#/fach/mix/ueben" }, "⚡ Gemischt üben")),
-        el("div", { class: "grid" }, FAECHER.map((f) => {
-            const st = f.statistik;
-            const q = st.versuche ? Math.round((100 * st.richtig) / st.versuche) : 0;
-            return el("a", { class: "card fach-card", href: `#/fach/${f.id}`, style: { "--fach": f.farbe } },
-                el("div", { class: "row" }, el("span", { class: "fach-icon" }, f.icon), el("div", {}, el("h3", {}, f.name), el("div", { class: "muted", style: { fontSize: "13px" } }, f.langname))),
-                el("div", { class: "muted", style: { margin: "10px 0 6px", fontSize: "13px" } }, `${st.versuche} Aufgaben · ${q} % richtig`),
-                el("div", { class: "progress" }, el("i", { style: { width: `${q}%` } })),
-                el("div", { class: "row", style: { marginTop: "12px", fontSize: "13px" } },
-                    el("span", { class: "pill" }, `${f.generatoren} Aufgabentypen`), el("span", { class: "pill" }, `${f.sheets} Sheet-Aufgaben`),
-                    el("span", { class: "pill" }, `${f.karten_heute} Karten fällig`), f.material ? el("span", { class: "pill" }, `📄 ${f.material}`) : ""),
-                ampelPunkte(st.themen),
-                st.fehler && st.fehler.faellig ? el("div", { style: { marginTop: "8px", fontSize: "13px" } }, `🔁 ${st.fehler.faellig} Fehler zum Wiederholen fällig`) : "",
-                st.schwach.length ? el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : "");
-        })),
+        el("div", { style: { height: "56px" } }),
+        ...(klausuren.length ? klausuren.map((f) => el("section", { class: "abschnitt" },
+            el("h1", {}, el("a", { href: `#/fach/${f.id}/klausur`, style: { color: "inherit", textDecoration: "none" } }, f.klausur.titel)),
+            el("div", { class: "rand" }, "Nächste Klausur", el("small", {}, el("span", { class: "markiert" }, countdownText(f.klausur.datum)))),
+            punktetabelle(f, f.statistik),
+            el("div", { class: "row pt-fuss" },
+                el("a", { class: "btn primary", href: `#/fach/${f.id}/klausur` }, "Zur Klausurvorbereitung"),
+                el("a", { class: "btn", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
+                (f.statistik.fehler || {}).faellig ? el("a", { class: "btn", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "")))
+            : [el("h1", { class: "abschnitt eng" }, "Übersicht")]),
+        el("section", { class: "abschnitt" },
+            el("div", { class: "rand" }, "Fächer"),
+            el("div", { class: "liste" }, FAECHER.map((f) => {
+                const st = f.statistik;
+                const q = st.versuche ? Math.round((100 * st.richtig) / st.versuche) : 0;
+                const stand = [st.versuche ? `${st.versuche} Aufgaben geübt, ${q} % richtig` : "noch nichts geübt",
+                    f.karten_heute ? `${f.karten_heute} Karten fällig` : "", (st.fehler || {}).faellig ? `${st.fehler.faellig} Fehler zum Wiederholen` : ""].filter(Boolean).join(", ");
+                return el("a", { class: "zeile", href: `#/fach/${f.id}` },
+                    el("span", { class: "zeile-titel" }, f.name),
+                    el("span", { class: "zeile-text" }, f.langname !== f.name ? f.langname : f.beschreibung || "",
+                        st.schwach.length ? el("span", { style: { display: "block" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : ""),
+                    el("span", { class: "zeile-meta" }, stand));
+            }))),
+        el("section", { class: "abschnitt" },
+            el("div", { class: "rand" }, "Heute"),
+            el("p", { class: "vorspann" }, `${g.heute} ${g.heute === 1 ? "Aufgabe" : "Aufgaben"} gerechnet, ${kartenHeute} Karteikarten fällig. `,
+                g.versuche ? `Insgesamt ${g.versuche} Aufgaben, ${quote} % davon richtig` : "Noch keine Aufgabe gerechnet",
+                r.serie > 1 ? ` – ${r.serie} Tage in Folge gelernt.` : "."),
+            el("div", { class: "row" }, el("a", { class: "btn", href: "#/fach/mix/ueben" }, "Aus allen Fächern gemischt üben"))),
     );
 }
 
@@ -110,24 +117,26 @@ async function dashboard() {
 // Fach-Seite
 // ---------------------------------------------------------------------------
 
-const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], ["pdf", "Angaben"], ["karten", "Karteikarten"], ["quiz", "Quiz"], ["werkzeuge", "Werkzeuge"], ["material", "Material"], ["tutor", "KI-Tutor"]];
+// Drei Gruppen: arbeiten – wiederholen – nachschlagen
+const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], null,
+    ["karten", "Karteikarten"], ["quiz", "Quiz"], null,
+    ["werkzeuge", "Werkzeuge"], ["material", "Unterlagen"], ["tutor", "KI-Tutor"]];
 
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
     if (id === "mix") return mixSeite();
     const d = await api(`/api/fach/${id}`);
     const f = d.fach;
-    document.documentElement.style.setProperty("--fach", f.farbe);
-    const klausurAktiv = f.klausur && f.klausur.datum >= new Date().toISOString().slice(0, 10);
-    tab ||= klausurAktiv ? "klausur" : "ueben";
-    const tabs = TABS.filter(([t]) => (t !== "werkzeuge" || (f.werkzeuge || []).length) && (t !== "klausur" || f.klausur));
+    tab ||= klausurSteht(f.klausur) ? "klausur" : "ueben";
+    if (tab === "pdf") tab = "material"; // alter Link: „Angaben“ gehört jetzt zu den Unterlagen
+    const tabs = TABS.filter((t) => !t || ((t[0] !== "werkzeuge" || (f.werkzeuge || []).length) && (t[0] !== "klausur" || f.klausur)));
     main.replaceChildren(
-        el("div", { class: "page-head" }, el("span", { class: "fach-icon" }, f.icon), el("div", {}, el("h1", {}, f.name), el("div", { class: "sub" }, f.langname))),
-        el("nav", { class: "tabs" }, tabs.map(([t, label]) => el("a", { class: "tab" + (t === tab ? " active" : ""), href: `#/fach/${id}/${t}` }, label))),
+        el("h1", { class: "nur-vorlesen" }, f.name),
+        el("nav", { class: "tabs", "aria-label": f.name }, tabs.map((t) => (t ? el("a", { class: "tab" + (t[0] === tab ? " active" : ""), href: `#/fach/${id}/${t[0]}` }, t[1]) : el("span", { class: "tab-luecke" })))),
     );
     const inhalt = el("div");
     main.append(inhalt);
-    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, pdf: pdfTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
+    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: unterlagenTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
 }
 
@@ -137,39 +146,43 @@ function uebenTab(box, d, rest) {
     const id = d.fach.id;
     if (rest[0] === "fehler") return fehlerRunde(box, d);
     if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
-    if (!(d.fach.klausur && d.fach.klausur.datum >= new Date().toISOString().slice(0, 10)) && d.statistik.versuche) box.append(fortschrittKarte(d));
+    const klausurAktiv = klausurSteht(d.fach.klausur);
     const modus = speicher.get("ueben.modus", "alle");
     const G = d.generatoren.filter((g) => modus === "alle" || g.modus === modus);
     const zahl = (m) => d.generatoren.filter((g) => g.modus === m).length;
-    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `Am PC (${zahl("pc")})`], ["blatt", `Mit Blatt (${zahl("blatt")})`]].map(([m, text]) =>
-        el("button", { class: "btn sm" + (m === modus ? " primary" : ""), onclick: () => { speicher.set("ueben.modus", m); box.replaceChildren(); uebenTab(box, d, rest); } }, text)));
+    const wahl = el("div", { class: "segment" }, [["alle", `Alle (${d.generatoren.length})`], ["pc", `Am Bildschirm (${zahl("pc")})`], ["blatt", `Mit Stift und Blatt (${zahl("blatt")})`]].map(([m, text]) =>
+        el("button", { class: "btn" + (m === modus ? " primary" : ""), onclick: () => { speicher.set("ueben.modus", m); box.replaceChildren(); uebenTab(box, d, rest); } }, text)));
     const themen = {};
     G.forEach((g) => (themen[g.thema] ||= []).push(g));
     const st = d.statistik.themen;
-    const kl = d.fach.klausur;
-    const klThemen = kl && kl.datum >= new Date().toISOString().slice(0, 10) ? kl.themen || [] : [];
+    const klThemen = klausurAktiv ? d.fach.klausur.themen || [] : [];
     const reihenfolge = (t) => (klThemen.includes(t) ? klThemen.indexOf(t) : 100 + (d.fach.themen || []).indexOf(t));
     const sortiert = Object.entries(themen).sort(([a], [b]) => reihenfolge(a) - reihenfolge(b));
+    const STUFE = ["", "leicht", "mittel", "schwer"];
     const themaBox = ([thema, gens]) => {
         const t = st[thema];
-        return el("div", { class: "topic" },
-            el("h3", {}, thema, klThemen.includes(thema) ? el("span", { class: "pill klausur-pill" }, "📌 Klausur") : "",
-                t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
-            el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
-                el("b", {}, g.titel), el("span", { class: "modus " + g.modus, title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" }, g.modus === "pc" ? "PC" : "Blatt"), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+        return el("section", { class: "abschnitt" },
+            el("div", { class: "rand" }, thema, el("small", {}, t ? `${t.quote} % der letzten ${t.letzte.length}` : "noch nicht geübt"),
+                gens.length > 1 ? el("small", {}, el("a", { href: `#/fach/${id}/ueben/${gens.map((g) => g.id).join(",")}` }, "alle gemischt")) : ""),
+            el("div", { class: "liste" }, gens.map((g) => el("a", { class: "zeile", href: `#/fach/${id}/ueben/${g.id}` },
+                el("span", { class: "zeile-titel" }, g.titel), el("span", { class: "zeile-text" }, g.beschreibung),
+                el("span", { class: "zeile-meta", title: g.modus === "pc" ? "Per Klick oder Zifferntaste lösbar – kein Blatt nötig" : "Am besten mit Stift und Blatt rechnen" },
+                    `${STUFE[g.stufe] || ""}, ${g.modus === "pc" ? "Bildschirm" : "Blatt"}`)))));
     };
     const klausurGens = G.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
     box.append(
-        el("div", { class: "row", style: { marginBottom: "14px" } }, wahl,
-            el("span", { class: "muted" }, modus === "pc" ? "Nur Aufgaben zum Anklicken – Tasten 1–9 wählen, Enter prüft und geht weiter." : modus === "blatt" ? "Rechenaufgaben: erst auf Papier lösen, dann das Ergebnis eintippen." : "")),
-        el("div", { class: "row", style: { marginBottom: "18px" } },
-            fehlerKnopf(d),
-            klausurGens.length ? el("button", { class: "btn primary", onclick: () => trainieren(box, id, klausurGens, true) }, "🎓 Klausurstoff gemischt") : "",
-            el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, G.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
-            el("span", { class: "muted" }, "Unendlich viele Aufgaben mit Lösungsweg – schwache Themen kommen öfter dran.")),
-        el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.length || klThemen.includes(t)).map(themaBox)),
-        klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen (nicht in der Klausur)"),
-            el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.includes(t)).map(themaBox))) : "",
+        el("section", { class: "abschnitt" },
+            el("div", { class: "rand" }, "Gemischt"),
+            el("div", { class: "row" },
+                klausurGens.length ? el("button", { class: "btn primary", onclick: () => trainieren(box, id, klausurGens, true) }, "Klausurstoff gemischt") : "",
+                el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, G.map((g) => g.id), true) }, "Alle Themen gemischt"),
+                fehlerKnopf(d)),
+            el("p", { class: "muted klein spalte", style: { marginTop: "10px" } }, "Immer neue Aufgaben mit Lösungsweg. Was noch wackelt, kommt öfter dran."),
+            el("div", { class: "row", style: { marginTop: "22px" } }, wahl)),
+        !klausurAktiv && d.statistik.versuche ? el("section", { class: "abschnitt" }, el("div", { class: "rand" }, "Stand je Thema"), fortschrittKarte(d)) : "",
+        ...sortiert.filter(([t]) => !klThemen.length || klThemen.includes(t)).map(themaBox),
+        klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen, die nicht in der Klausur vorkommen"),
+            sortiert.filter(([t]) => !klThemen.includes(t)).map(themaBox)) : "",
     );
 }
 
@@ -179,20 +192,20 @@ async function fehlerRunde(box, d) {
     const liste = r.aufgaben;
     const kopf = el("span", { class: "pill zaehler" });
     const bereich = el("div");
-    box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } }, el("a", { class: "btn ghost sm", href: `#/fach/${id}/ueben` }, "← Themen"), el("b", {}, "🔁 Fehler wiederholen"), kopf,
-        el("span", { class: "muted", style: { fontSize: "13px" } }, "Falsches kommt nach 10 Minuten wieder, dann am nächsten Tag. Zweimal richtig = erledigt.")), bereich);
+    box.replaceChildren(el("div", { class: "row runden-leiste" }, el("a", { href: `#/fach/${id}/ueben` }, "← Themen"), el("b", {}, "Fehler wiederholen"), kopf,
+        el("span", {}, "Falsches kommt nach 10 Minuten wieder, dann am nächsten Tag. Zweimal richtig, dann ist es erledigt.")), bereich);
     let i = 0, ok = 0;
     const zeige = async () => {
         if (i >= liste.length) {
             const spaeter = r.gesamt - ok;
-            bereich.replaceChildren(el("div", { class: "card leer" }, el("h3", {}, liste.length ? `Runde fertig: ${ok} von ${liste.length} richtig` : "Gerade ist nichts fällig 🎉"),
+            bereich.replaceChildren(el("div", { class: "leer" }, el("h3", {}, liste.length ? `Runde fertig: ${ok} von ${liste.length} richtig` : "Gerade ist nichts fällig"),
                 el("div", { class: "muted" }, spaeter > 0 ? `${spaeter} Aufgabe(n) warten noch auf ihre nächste Wiederholung (später heute oder morgen).` : "Dein Fehler-Stapel ist leer."),
                 el("a", { class: "btn primary", style: { marginTop: "12px" }, href: `#/fach/${id}/ueben` }, "Weiter üben")));
             kopf.textContent = "";
             return;
         }
         const f = liste[i];
-        kopf.textContent = `${i + 1} / ${liste.length}`;
+        kopf.textContent = `${i + 1} von ${liste.length}`;
         let a, quelle = "generator";
         if (f.seed == null) {
             a = d.sheets.flatMap((s) => s.aufgaben).find((x) => x.id === f.aufgabe);
@@ -211,18 +224,18 @@ const RUNDE = 10;
 
 async function trainieren(box, fachId, gens, gewichtet = false) {
     let richtig = 0, gesamt = 0, rundeRichtig = 0, rundeFalsch = 0;
-    const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
+    const zaehler = el("span", { class: "zaehler" }, "");
     const spur = el("span", { class: "spur", title: "Strichliste dieser Runde (10 Aufgaben)" });
     const bereich = el("div");
-    box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } },
-        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler, spur,
-        gens.length > 1 ? el("span", { class: "muted", style: { fontSize: "13px" } }, `${gens.length} Aufgabentypen gemischt`) : "",
-        el("span", { style: { flex: 1 } }), el("button", { class: "btn ghost sm", type: "button", onclick: tastenHilfe, title: "Tastenkürzel" }, "Tasten ?")), bereich);
+    box.replaceChildren(el("div", { class: "row runden-leiste" },
+        el("a", { href: `#/fach/${fachId}/ueben` }, "← Themen"), spur, zaehler,
+        gens.length > 1 ? el("span", {}, `${gens.length} Aufgabentypen gemischt`) : "",
+        el("span", { style: { flex: 1 } }), el("button", { class: "btn ghost sm", type: "button", onclick: tastenHilfe }, "Tastenkürzel")), bereich);
     const rundenEnde = () => {
         const n = spur.children.length;
         const gut = rundeRichtig >= Math.ceil(n * 0.7);
         const kopie = spur.cloneNode(true);
-        bereich.replaceChildren(el("div", { class: "card runde-ende" },
+        bereich.replaceChildren(el("div", { class: "runde-ende" },
             el("h2", { style: { margin: 0 } }, gut ? "Runde geschafft" : "Runde vorbei – dranbleiben"),
             el("div", { class: "note" + (gut ? " gut" : "") }, `${rundeRichtig}/${n}`), kopie,
             el("p", { style: { margin: 0 } }, rundeFalsch ? `${rundeFalsch} ${rundeFalsch === 1 ? "Aufgabe kommt" : "Aufgaben kommen"} in 10 Minuten zur Wiederholung – und morgen noch einmal.`
@@ -255,7 +268,7 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
                     void zaehler.offsetWidth;
                     zaehler.classList.add("puls");
                 }
-                zaehler.textContent = `${richtig} / ${gesamt} richtig`;
+                zaehler.textContent = `${richtig} von ${gesamt} richtig`;
             },
         }));
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -264,23 +277,19 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
 }
 
 async function mixSeite() {
-    document.documentElement.style.setProperty("--fach", "#2f5bd3");
     aktiv("dashboard");
-    main.replaceChildren(el("div", { class: "page-head" }, el("h1", {}, "⚡ Gemischt üben"), el("div", { class: "sub" }, "Aus allen Fächern – deine schwachen Themen kommen öfter dran.")));
-    const box = el("div");
-    main.append(box);
-    let richtig = 0, gesamt = 0;
-    const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
+    const zaehler = el("span", { class: "zaehler" }, "");
+    const fachName = el("b");
     const bereich = el("div");
-    box.append(el("div", { class: "row", style: { marginBottom: "14px" } }, zaehler), bereich);
+    main.replaceChildren(el("div", { style: { height: "56px" } }),
+        el("div", { class: "row runden-leiste" }, el("a", { href: "#/" }, "← Übersicht"), fachName, zaehler, el("span", {}, "Aus allen Fächern – was noch wackelt, kommt öfter dran.")), bereich);
+    let richtig = 0, gesamt = 0;
     const naechste = async () => {
         const r = await api("/api/mix?anzahl=1");
         const a = await api(`/api/aufgabe/${r.aufgaben[0].generator}`);
-        const f = fachInfo(a.fach);
-        document.documentElement.style.setProperty("--fach", f?.farbe || "#6366f1");
-        bereich.replaceChildren(el("div", { class: "muted", style: { marginBottom: "8px" } }, `${f?.icon || ""} ${f?.name || a.fach}`),
-            aufgabeKarte(a, { fach: a.fach, quelle: "generator", modell, onNaechste: naechste,
-                onErgebnis: (ok) => { if (!a._gezaehlt) { gesamt++; if (ok) richtig++; a._gezaehlt = true; } zaehler.textContent = `${richtig} / ${gesamt} richtig`; } }));
+        fachName.textContent = fachInfo(a.fach)?.name || a.fach;
+        bereich.replaceChildren(aufgabeKarte(a, { fach: a.fach, quelle: "generator", modell, onNaechste: naechste,
+            onErgebnis: (ok) => { if (!a._gezaehlt) { gesamt++; if (ok) richtig++; a._gezaehlt = true; } zaehler.textContent = `${richtig} von ${gesamt} richtig`; } }));
     };
     await naechste();
 }
@@ -291,11 +300,19 @@ function sheetsTab(box, d, rest) {
     return blattTab(box, d, rest, { modell, extra: () => kiAufgabeKarte(d.fach.id) });
 }
 
-// ---------- Angaben: Übungsblätter und Skript als PDF neben den Aufgaben ----------
-function pdfTab(box, d, rest) {
+// ---------- Unterlagen: PDFs ansehen (Angaben, Lösungen, Skript), darunter hochladen und durchsuchen ----------
+function unterlagenTab(box, d, rest) {
+    const ablage = el("div");
+    materialTab(ablage, d);
+    const pdfs0 = d.material.filter((m) => m.typ === "pdf");
+    if (!pdfs0.length) return box.append(el("div", { class: "leer", style: { marginBottom: "30px" } }, "Noch keine PDFs. Lade Übungsblätter und Skript hier hoch."), ablage);
+    pdfAnsicht(box, d, rest);
+    box.append(el("details", { class: "ablage" }, el("summary", {}, "Dateien hochladen und im Text suchen"), ablage));
+}
+
+function pdfAnsicht(box, d, rest) {
     const id = d.fach.id;
     const pdfs = d.material.filter((m) => m.typ === "pdf");
-    if (!pdfs.length) return box.append(el("div", { class: "leer" }, "Noch keine PDFs. Lade Übungsblätter und Skript unter „Material“ hoch."));
     const istLsg = (m) => /l(ö|oe|o)sung/i.test(m.name);
     const num = (m) => +(m.name.match(/(\d+)/g) || [0]).find((x) => x.length < 3) || 0;
     const gruppen = [["Übungsblätter", pdfs.filter((m) => m.kategorie === "sheets" && !istLsg(m)).sort((a, b) => num(a) - num(b))],
@@ -311,10 +328,10 @@ function pdfTab(box, d, rest) {
     notiz.value = speicher.get(`pdf.notiz.${id}.${aktuell.pfad}`, "");
     notiz.addEventListener("input", () => speicher.set(`pdf.notiz.${id}.${aktuell.pfad}`, notiz.value));
     box.append(el("div", { class: "pdf-ansicht" },
-        el("div", { class: "pdf-liste" }, gruppen.filter(([, l]) => l.length).map(([titel, l]) => el("div", {}, el("div", { class: "bloecke-titel", style: { marginTop: "10px" } }, titel),
-            l.map((m) => el("a", { class: "nav-pdf" + (m === aktuell ? " active" : ""), href: `#/fach/${id}/pdf/${m.pfad.split("/").map(encodeURIComponent).join("/")}` }, schoen(m)))))),
+        el("div", { class: "pdf-liste" }, gruppen.filter(([, l]) => l.length).map(([titel, l]) => el("div", {}, el("div", { class: "bloecke-titel" }, titel),
+            l.map((m) => el("a", { class: "nav-pdf" + (m === aktuell ? " active" : ""), href: `#/fach/${id}/material/${m.pfad.split("/").map(encodeURIComponent).join("/")}` }, schoen(m)))))),
         el("div", {},
-            el("div", { class: "row", style: { marginBottom: "10px" } }, el("h3", { style: { margin: 0 } }, schoen(aktuell)), el("span", { style: { flex: 1 } }),
+            el("div", { class: "row", style: { marginBottom: "12px" } }, el("h2", { style: { margin: 0 } }, schoen(aktuell)), el("span", { style: { flex: 1 } }),
                 blatt ? el("a", { class: "btn primary sm", href: `#/fach/${id}/sheets/${blatt.aufgaben[0].id}` }, "Aufgaben mit Tipps und Check") : "",
                 el("a", { class: "btn sm", href: url, target: "_blank" }, "In neuem Fenster")),
             el("iframe", { class: "pdf-rahmen", src: url + "#view=FitH", title: aktuell.name }), notiz)));
@@ -324,8 +341,8 @@ function kiAufgabeKarte(id) {
     const wunsch = el("input", { class: "feld", placeholder: "z. B. „Aufgabe zur LU-Zerlegung wie auf Blatt 3“", style: { flex: 1 } });
     const ausgabe = el("div");
     async function entwerfen() {
-        if (!modell()) return toast("Wähle unten links ein KI-Modell.");
-        ausgabe.replaceChildren(el("div", { class: "rueckmeldung info" }, "🤖 Die KI sucht im Material, rechnet nach und entwirft eine Aufgabe … (kann dauern)"));
+        if (!modell()) return toast("Wähle oben rechts ein KI-Modell.");
+        ausgabe.replaceChildren(el("div", { class: "rueckmeldung info" }, "Die KI sucht im Material, rechnet nach und entwirft eine Aufgabe. Das kann dauern."));
         try {
             const r = await api("/api/ki/aufgabe", { fach: id, wunsch: wunsch.value, modell: modell() });
             const vorschau = aufgabeKarte({ ...r.aufgabe, id: "vorschau" }, { fach: id, quelle: "vorschau", modell });
@@ -334,12 +351,12 @@ function kiAufgabeKarte(id) {
                     await api("/api/ki/aufgabe", { fach: id, speichern: true, aufgabe: r.aufgabe });
                     toast("Gespeichert unter „Von der lokalen KI erstellt“");
                     router();
-                } }, "💾 Als Aufgabe speichern"), el("button", { class: "btn", onclick: entwerfen }, "Neu versuchen")));
+                } }, "Als Aufgabe speichern"), el("button", { class: "btn", onclick: entwerfen }, "Neu versuchen")));
         } catch (e) {
             ausgabe.replaceChildren(el("div", { class: "rueckmeldung bad" }, e.message));
         }
     }
-    return el("div", { class: "card" }, el("h3", {}, "🤖 Neue Aufgabe von der lokalen KI"),
+    return el("div", { class: "card" }, el("h3", {}, "Neue Aufgabe von der lokalen KI"),
         el("div", { class: "muted", style: { marginBottom: "10px" } }, "Die KI durchsucht dein hochgeladenes Material und rechnet mit exakten Werkzeugen nach."),
         el("div", { class: "row" }, wunsch, el("button", { class: "btn", onclick: entwerfen }, "Entwerfen")), ausgabe);
 }
@@ -353,20 +370,20 @@ async function kartenTab(box, d) {
     let i = 0;
     const zaehler = el("span", { class: "pill" });
     const buehne = el("div");
-    box.append(el("div", { class: "row", style: { marginBottom: "16px" } }, zaehler,
-        el("span", { class: "muted" }, "Leertaste = umdrehen · 1–4 = bewerten"), el("span", { style: { flex: 1 } }),
+    box.append(el("div", { class: "row runden-leiste" }, zaehler,
+        el("span", {}, "Leertaste dreht um, 1 bis 4 bewertet"), el("span", { style: { flex: 1 } }),
         el("button", { class: "btn sm", onclick: () => { stapel = [...r.alle].sort(() => Math.random() - 0.5); i = 0; zeige(); } }, "Alle Karten durchgehen")), buehne);
 
     function zeige() {
-        zaehler.textContent = `${Math.min(i + 1, stapel.length)} / ${stapel.length}`;
+        zaehler.textContent = `Karte ${Math.min(i + 1, stapel.length)} von ${stapel.length}`;
         if (i >= stapel.length) {
-            buehne.replaceChildren(el("div", { class: "leer" }, stapel.length ? "🎉 Für heute geschafft! Morgen kommen die nächsten Karten." : "Heute ist keine Karte fällig. 🎉",
+            buehne.replaceChildren(el("div", { class: "leer" }, stapel.length ? "Für heute geschafft. Morgen kommen die nächsten Karten." : "Heute ist keine Karte fällig.",
                 r.neu_gesamt ? el("div", { class: "muted" }, `${r.neu_gesamt} neue Karten warten noch – pro Tag kommen einige dazu.`) : ""));
             return;
         }
         const k = stapel[i];
         const karte = el("div", { class: "karte" },
-            el("div", { class: "seite" }, el("div", { class: "thema" }, (k.neu ? "NEU · " : "") + k.thema), md(k.vorne), el("div", { class: "muted", style: { fontSize: "13px" } }, "Klicken oder Leertaste zum Umdrehen")),
+            el("div", { class: "seite" }, el("div", { class: "thema" }, (k.neu ? "Neu: " : "") + k.thema), md(k.vorne), el("div", { class: "muted", style: { fontSize: "13px" } }, "Klicken oder Leertaste zum Umdrehen")),
             el("div", { class: "seite hinten" }, el("div", { class: "thema" }, k.thema), md(k.hinten)));
         karte.addEventListener("click", () => karte.classList.toggle("umgedreht"));
         const bewerte = async (note) => {
@@ -377,7 +394,7 @@ async function kartenTab(box, d) {
         };
         const knopf = (note, label, sub, cls) => el("button", { class: `btn ${cls}`, onclick: () => bewerte(note) }, label, el("small", {}, sub));
         buehne.replaceChildren(el("div", { class: "karte-wrap" }, karte),
-            el("div", { class: "bewerten" }, knopf(0, "1 · Nochmal", "gleich wieder", "bad"), knopf(1, "2 · Schwer", "bald wieder", ""), knopf(2, "3 · Gut", "in ein paar Tagen", ""), knopf(3, "4 · Leicht", "viel später", "ok")));
+            el("div", { class: "bewerten" }, knopf(0, "1 Nochmal", "gleich wieder", "bad"), knopf(1, "2 Schwer", "bald wieder", ""), knopf(2, "3 Gut", "in ein paar Tagen", ""), knopf(3, "4 Leicht", "viel später", "ok")));
         buehne._bewerte = bewerte;
         buehne._karte = karte;
     }
@@ -400,9 +417,9 @@ async function quizTab(box, d) {
     box.append(buehne);
     function zeige() {
         if (i >= r.fragen.length) {
-            buehne.replaceChildren(el("div", { class: "card", style: { textAlign: "center" } }, el("h2", {}, `${punkte} von ${r.fragen.length} richtig`),
-                el("div", { class: "progress", style: { margin: "12px auto", maxWidth: "400px" } }, el("i", { style: { width: `${(100 * punkte) / (r.fragen.length || 1)}%` } })),
-                el("button", { class: "btn primary", onclick: () => quizTab(box.replaceChildren() || box, d) }, "Neues Quiz")));
+            buehne.replaceChildren(el("div", { class: "runde-ende" }, el("h2", { style: { margin: 0 } }, `${punkte} von ${r.fragen.length} richtig`),
+                el("div", { class: "progress", style: { maxWidth: "400px" } }, el("i", { style: { width: `${(100 * punkte) / (r.fragen.length || 1)}%` } })),
+                el("div", {}, el("button", { class: "btn primary", onclick: () => quizTab(box.replaceChildren() || box, d) }, "Neues Quiz"))));
             return;
         }
         const q = r.fragen[i];
@@ -418,12 +435,12 @@ async function quizTab(box, d) {
                 if (ok) punkte++;
                 optionen.querySelectorAll(".option").forEach((x, k) => x.classList.add(q.richtig.includes(k) ? "richtig" : k === j ? "falsch" : "x"));
                 api("/api/selbst", { fach: d.fach.id, aufgabe: q.id, thema: q.thema, richtig: ok }).catch(() => {});
-                buehne.append(el("div", { class: `rueckmeldung ${ok ? "ok" : "bad"}`, style: { marginTop: "12px" } }, md((ok ? "✓ Richtig. " : "✗ Leider nicht. ") + (q.erklaerung || ""), "span")),
+                buehne.append(el("div", { class: `rueckmeldung ${ok ? "ok" : "bad"}`, style: { marginTop: "12px" } }, md((ok ? "Richtig. " : "Leider nicht. ") + (q.erklaerung || ""), "span")),
                     el("button", { class: "btn primary", style: { marginTop: "12px" }, onclick: () => { i++; zeige(); } }, "Weiter"));
             });
             optionen.append(b);
         });
-        buehne.replaceChildren(el("div", { class: "card aufgabe" }, el("div", { class: "kopf" }, el("span", { class: "pill" }, `Frage ${i + 1} / ${r.fragen.length}`), el("span", { class: "pill" }, q.thema)),
+        buehne.replaceChildren(el("div", { class: "card aufgabe" }, el("div", { class: "kopf" }, el("span", { class: "pill" }, `Frage ${i + 1} von ${r.fragen.length}`), el("span", { class: "pill" }, q.thema)),
             md(q.frage, "div", "frage"), el("div", { style: { marginTop: "14px" } }, optionen)));
     }
     zeige();
@@ -434,7 +451,7 @@ async function quizTab(box, d) {
 function werkzeugeTab(box, d, rest) {
     const liste = d.fach.werkzeuge || [];
     const aktuell = rest[0] && liste.includes(rest[0]) ? rest[0] : liste[0];
-    box.append(el("div", { class: "row", style: { marginBottom: "16px" } }, liste.map((w) =>
+    box.append(el("div", { class: "segment", style: { marginBottom: "34px" } }, liste.map((w) =>
         el("a", { class: "btn" + (w === aktuell ? " primary" : ""), href: `#/fach/${d.fach.id}/werkzeuge/${w}` }, WERKZEUGE[w]?.titel || w))));
     const param = rest[0] === aktuell && rest[1] ? decodeURIComponent(rest.slice(1).join("/")) : "";
     if (aktuell && WERKZEUGE[aktuell]) box.append(WERKZEUGE[aktuell].baue(param));
@@ -446,7 +463,7 @@ async function materialTab(box, d) {
     const id = d.fach.id;
     const kategorie = el("select", { class: "feld", style: { width: "auto" } }, el("option", { value: "skript" }, "Skript"), el("option", { value: "sheets" }, "Übungsblatt"), el("option", { value: "notizen" }, "Notizen"));
     const datei = el("input", { type: "file", multiple: true, hidden: true, accept: ".pdf,.txt,.md,.tex,.c,.h,.py,.png,.jpg,.jpeg" });
-    const drop = el("div", { class: "drop" }, "📄 PDFs hierher ziehen oder ", el("button", { class: "btn sm", onclick: () => datei.click() }, "Dateien wählen"));
+    const drop = el("div", { class: "drop" }, "PDFs hierher ziehen oder ", el("button", { class: "btn sm", onclick: () => datei.click() }, "Dateien wählen"));
     const liste = el("div", { class: "werkzeug" });
     const suche = el("input", { class: "feld", placeholder: "Im Material suchen, z. B. „Pivotsuche“ oder „Pumping“", style: { flex: 1 } });
     const treffer = el("div", { class: "werkzeug" });
@@ -473,7 +490,7 @@ async function materialTab(box, d) {
     async function laden() {
         const r = await api(`/api/material/${id}`);
         liste.replaceChildren(...(r.dateien.length ? r.dateien.map((f) => el("div", { class: "datei" },
-            el("span", {}, f.typ === "pdf" ? "📕" : "📄"), el("a", { href: `/api/material/${id}/datei/${encodeURIComponent(f.kategorie)}/${encodeURIComponent(f.name)}`, target: "_blank" }, f.name),
+            el("a", { href: `/api/material/${id}/datei/${encodeURIComponent(f.kategorie)}/${encodeURIComponent(f.name)}`, target: "_blank" }, f.name),
             el("span", { class: "pill" }, f.kategorie), el("span", { class: "muted", style: { marginLeft: "auto", fontSize: "13px" } }, `${Math.round(f.groesse / 1024)} KB`)))
             : [el("div", { class: "leer" }, "Noch kein Material. Tipp: Lade Skripte am besten über GitHub in ", el("code", {}, `lernzentrum/faecher/${id}/material/`), " hoch – dann haben Claude und die App sie in jeder Session.")]));
     }
@@ -488,7 +505,7 @@ async function materialTab(box, d) {
                 let html = t.text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
                 for (const w of woerter) html = html.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<mark>$1</mark>");
                 return el("div", { class: "treffer" }, el("div", { class: "muted", style: { fontSize: "12px", marginBottom: "4px" } },
-                    el("a", { href: `/api/material/${id}/datei/${t.datei}#page=${t.seite}`, target: "_blank" }, `${t.datei} · Seite ${t.seite}`)), el("div", { html }));
+                    el("a", { href: `/api/material/${id}/datei/${t.datei}#page=${t.seite}`, target: "_blank" }, `${t.datei}, Seite ${t.seite}`)), el("div", { html }));
             }) : [el("div", { class: "muted" }, "Keine Treffer.")]));
         }, 300);
     });
@@ -510,7 +527,7 @@ function tutorTab(box, d) {
     function zeigeNachricht(m) {
         const box2 = el("div", { class: `msg ${m.role === "user" ? "user" : "bot"}${m.fehler ? " fehler" : ""}` });
         if (m.werkzeuge?.length) {
-            box2.append(el("div", { class: "werkzeug-spur" }, m.werkzeuge.map((w) => el("details", {}, el("summary", {}, `🔧 ${w.name}(${Object.values(w.argumente || {}).join(", ").slice(0, 60)})`),
+            box2.append(el("div", { class: "werkzeug-spur" }, m.werkzeuge.map((w) => el("details", {}, el("summary", {}, `${w.name}(${Object.values(w.argumente || {}).join(", ").slice(0, 60)})`),
                 el("pre", {}, JSON.stringify(w.ergebnis, null, 2).slice(0, 2500))))));
         }
         box2.append(m.role === "user" ? el("div", {}, m.content) : md(m.content));
@@ -518,18 +535,18 @@ function tutorTab(box, d) {
     }
     verlauf.forEach(zeigeNachricht);
     if (!verlauf.length) {
-        chat.append(el("div", { class: "msg bot" }, md(`Hi! Ich bin dein Tutor für **${d.fach.name}**. Ich kann im Skript suchen, exakt rechnen, C ausführen und dir passende Übungsaufgaben geben. Womit willst du anfangen?`)));
+        chat.append(el("div", { class: "msg bot" }, md(`Tutor für **${d.fach.name}**: sucht im Skript, rechnet exakt, führt C aus und gibt dir passende Übungsaufgaben. Womit willst du anfangen?`)));
     }
 
     async function schicken() {
         const text = eingabe.value.trim();
         if (!text) return;
-        if (!modell()) return toast("Wähle unten links ein KI-Modell (Ollama).");
+        if (!modell()) return toast("Wähle oben rechts ein KI-Modell (Ollama).");
         const msg = { role: "user", content: text };
         verlauf.push(msg);
         zeigeNachricht(msg);
         eingabe.value = "";
-        const warte = el("div", { class: "msg bot muted" }, "🤖 denkt nach (und benutzt evtl. Werkzeuge) …");
+        const warte = el("div", { class: "msg bot muted" }, "Denkt nach und benutzt vielleicht Werkzeuge …");
         chat.append(warte);
         senden.disabled = true;
         try {
@@ -576,7 +593,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "?" && !document.querySelector("dialog.tasten")) { e.preventDefault(); return tastenHilfe(); }
     if (!/\/(ueben|sheets)\//.test(location.hash) && !location.hash.includes("/mix")) return;
     const knopf = (test) => [...main.querySelectorAll("button.btn")].find((b) => !b.hidden && !b.disabled && test(b.textContent.trim()));
-    if (e.key === "t" || e.key === "T") { const b = knopf((x) => x.startsWith("💡")); if (b) { e.preventDefault(); b.click(); } return; }
+    if (e.key === "t" || e.key === "T") { const b = knopf((x) => /^(Tipp|Noch ein Tipp)/.test(x)); if (b) { e.preventDefault(); b.click(); } return; }
     if (e.key === "l" || e.key === "L") { const b = knopf((x) => /Lösung/.test(x) && !/zeigen$/.test(x.split(" ")[0])); if (b) { e.preventDefault(); b.click(); } return; }
     const opts = [...main.querySelectorAll(".option")].filter((o) => !o.disabled);
     if (/^[1-9]$/.test(e.key) && opts[+e.key - 1]) {

@@ -6,7 +6,7 @@ Quiz, interaktive Werkzeuge und einen KI-Tutor, der dein Skript kennt.
 
 Aktuelle Fächer: **NRLA** · **Analysis** · **ISP (C)** · **Automata Theory**
 
-Aussehen: ein Rechenheft – Aufgaben auf Karopapier, Korrektur wie vom Lehrer am Rand, Antworten zum Ankreuzen
+Aussehen: ein Klausurbogen – links der Korrekturrand mit Haken und Kreuz, oben die Punktetabelle der nächsten Klausur, Antworten zum Ankreuzen
 (Tasten 1–9, Enter, T für Tipp, L für Lösung, ? für alle Kürzel), Strichliste und Rundenende nach 10 Aufgaben.
 
 ## Starten
@@ -37,7 +37,7 @@ Dann <http://127.0.0.1:5100> öffnen. Für die C-Aufgaben braucht es `gcc`
 | 🃏 **Karten** | Definitionen und Sätze mit Wiederholung im Abstand (Leertaste umdrehen, 1–4 bewerten). |
 | ❓ **Quiz** | Multiple Choice mit Erklärung. |
 | 🛠 **Werkzeuge** | Matrix-Werkstatt (Gauß, det, Inverse, LU mit Rechenweg, eigene Zeilenumformungen), Automaten-Werkstatt (Editor, Wort simulieren, NFA→DFA, Minimieren, Regex→Automat), C-Werkstatt mit AddressSanitizer, Funktionsplotter mit Tangente und Newton-Schritten. Analysis-Visualisierer: ε-Band (N(ε) live, prüft deine Abschätzung C/n), Spinnweb für rekursive Folgen, Reihen-Labor (Partialsummen, Quotient, Wurzel) – auch direkt unter passenden Aufgaben. |
-| 📄 **Material** | Skripte und Sheets hochladen, durchsuchen (mit Seitenzahl). |
+| 📄 **Unterlagen** | Angaben, Lösungen und Skript als PDF ansehen; Skripte und Sheets hochladen, durchsuchen (mit Seitenzahl). |
 | 🤖 **KI-Tutor** | Chat mit deinem lokalen Modell. Es sucht im Skript, rechnet exakt (sympy), führt C aus und holt garantiert richtige Übungsaufgaben. |
 
 Beweise übst du im **Beweis-Trainer** Schritt für Schritt (Induktionsanfang, -behauptung, -schritt mit IV;
@@ -57,7 +57,7 @@ AddressSanitizer: Überläufe, Use-after-free und Speicherlecks werden erkannt u
 2. „Add file“ → „Upload files“, PDFs reinziehen, committen.
 3. Claude bitten: *„Ich habe Blatt 4 in NRLA hochgeladen, mach daraus Übungen.“*
 
-Alternativ im Lernzentrum unter **📄 Material** hochladen – die Dateien landen im selben
+Alternativ im Lernzentrum unter **📄 Unterlagen** hochladen – die Dateien landen im selben
 Ordner auf deinem Rechner (zum Teilen mit Claude dann committen und pushen).
 
 Ordner der Fächer: `nrla`, `analysis`, `isp`, `automaten`.

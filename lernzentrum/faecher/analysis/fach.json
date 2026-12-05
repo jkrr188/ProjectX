@@ -84,99 +84,118 @@
     ],
     "trainer": [
       {
-        "titel": "📜 Altklausuren durcharbeiten",
+        "titel": "Altklausuren durcharbeiten",
         "text": "Alle vier Altklausuren (2025 A, B, Ersatztermin und deine vom 28.11.2026) als Aufgaben mit Tipps und Check – plus die Angaben als PDF.",
-        "link": "#/fach/analysis/sheets"
+        "link": "#/fach/analysis/sheets",
+        "gruppe": "Wie in der Klausur"
       },
       {
-        "titel": "🎯 Klausur-Stil gemischt",
+        "titel": "Klausur-Stil gemischt",
         "text": "Neue Aufgaben genau nach dem Muster der Altklausuren, eine Stufe schwerer: ε-N mit quadratischem Bruch, rekursive Folgen, vier Reihen, Induktion, Abbildungen, Richtig/Falsch.",
-        "link": "#/fach/analysis/ueben/ana.kl_eps,ana.kl_rekursiv,ana.kl_grenzwerte,ana.kl_reihen,ana.kl_induktion,ana.kl_abbildungen,ana.kl_mengen,ana.kl_rf"
+        "link": "#/fach/analysis/ueben/ana.kl_eps,ana.kl_rekursiv,ana.kl_grenzwerte,ana.kl_reihen,ana.kl_induktion,ana.kl_abbildungen,ana.kl_mengen,ana.kl_rf",
+        "gruppe": "Wie in der Klausur"
       },
       {
-        "titel": "📊 Vier Reihen wie in der Klausur",
+        "titel": "Vier Reihen wie in der Klausur",
         "text": "Aufgabe 3 jeder Altklausur: Ergebnis und Kriterium – inklusive Fallen wie Teleskop-Attrappen und (−1)ⁿ ohne Nullfolge.",
-        "link": "#/fach/analysis/ueben/ana.kl_reihen"
+        "link": "#/fach/analysis/ueben/ana.kl_reihen",
+        "gruppe": "Wie in der Klausur"
       },
       {
-        "titel": "⚖️ Richtig/Falsch wie in der Klausur",
+        "titel": "Richtig/Falsch wie in der Klausur",
         "text": "Aufgabe 5: vier Aussagen mit Begründung oder Gegenbeispiel – alle Aussagen der Altklausuren und schwerere dazu.",
-        "link": "#/fach/analysis/ueben/ana.kl_rf"
+        "link": "#/fach/analysis/ueben/ana.kl_rf",
+        "gruppe": "Wie in der Klausur"
       },
       {
-        "titel": "🔭 Visualisierer",
-        "text": "ε-Band mit Schieberegler (siehst N(ε) live und prüft deine Abschätzung C/n), Spinnweb für rekursive Folgen, Reihen-Labor mit Quotient, Wurzel und Partialsummen – alle mit den Folgen der Altklausuren.",
-        "link": "#/fach/analysis/werkzeuge/epsband"
-      },
-      {
-        "titel": "🖱 PC-Runde (ohne Blatt)",
-        "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
-        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert,ana.eps_zahlen,ana.eps_kurs,ana.eps_bloecke,ana.beweis_bloecke,ana.induktion_bloecke,ana.klick_mengen,ana.klick_verneinung,ana.klick_binomial,ana.klick_summe,ana.klick_supinf,ana.klick_quotient,ana.klick_rekursiv,ana.klick_efolge,ana.klick_wurzel,ana.klick_bild,ana.klick_aequivalent,ana.sortier_wachstum,ana.sortier_zahlen"
-      },
-      {
-        "titel": "🎯 ε-N von Null · Stufe 1",
+        "titel": "Stufe 1: ε-N mit Zahlen",
         "text": "Erst mit Zahlen: Zu einer konkreten Toleranz ε das passende N finden. Hier anfangen, wenn ε-N noch gar nicht sitzt.",
-        "link": "#/fach/analysis/ueben/ana.eps_zahlen"
+        "link": "#/fach/analysis/ueben/ana.eps_zahlen",
+        "gruppe": "Grenzwert per Definition, in drei Stufen"
       },
       {
-        "titel": "🎯 ε-N · Stufe 2",
+        "titel": "Stufe 2: ε-N-Beweis in fünf Schritten",
         "text": "Ein kompletter Beweis in fünf Klick-Schritten: Kandidat, Abstand, Abschätzen, nach n auflösen, aufschreiben – jeder Schritt erklärt.",
-        "link": "#/fach/analysis/ueben/ana.eps_kurs"
+        "link": "#/fach/analysis/ueben/ana.eps_kurs",
+        "gruppe": "Grenzwert per Definition, in drei Stufen"
       },
       {
-        "titel": "🎯 ε-N · Stufe 3",
+        "titel": "Stufe 3: ε-N-Beweis aus Bausteinen",
         "text": "Den Beweis selbst aus Bausteinen zusammensetzen – zwei falsche Bausteine sind dabei.",
-        "link": "#/fach/analysis/ueben/ana.eps_bloecke"
+        "link": "#/fach/analysis/ueben/ana.eps_bloecke",
+        "gruppe": "Grenzwert per Definition, in drei Stufen"
       },
       {
-        "titel": "🧱 Beweise aus Bausteinen",
+        "titel": "Beweise aus Bausteinen",
         "text": "Standardbeweise und Induktion per Klick oder Drag & Drop zusammensetzen.",
-        "link": "#/fach/analysis/ueben/ana.beweis_bloecke,ana.induktion_bloecke"
+        "link": "#/fach/analysis/ueben/ana.beweis_bloecke,ana.induktion_bloecke",
+        "gruppe": "Beweise"
       },
       {
-        "titel": "🧩 Beweis-Trainer",
+        "titel": "Beweis-Trainer",
         "text": "Induktion, Teilbarkeit, Ungleichungen und ε-N-Beweise Schritt für Schritt – jeder Schritt wird sofort geprüft.",
-        "link": "#/fach/analysis/ueben/ana.induktion,ana.teilbarkeit,ana.induktion_ungl,ana.eps_n"
+        "link": "#/fach/analysis/ueben/ana.induktion,ana.teilbarkeit,ana.induktion_ungl,ana.eps_n",
+        "gruppe": "Beweise"
       },
       {
-        "titel": "📊 Konvergenz-Trainer",
-        "text": "Reihe sehen → Kriterium wählen → Kenngröße ausrechnen → Ergebnis. Auch „q = 1, keine Aussage“-Fallen.",
-        "link": "#/fach/analysis/ueben/ana.konvergenz"
-      },
-      {
-        "titel": "🔣 Logik-Trainer",
-        "text": "Wahrheitstafeln, Normalformen, Verneinen mit Quantoren, Mengengleichungen.",
-        "link": "#/fach/analysis/ueben/ana.aequivalenz,ana.normalform,ana.verneinung,ana.mengen"
-      },
-      {
-        "titel": "🔍 Fehler finden",
+        "titel": "Fehler finden",
         "text": "Scheinbeweise mit genau einem falschen Schritt – finde ihn. Schärft den Blick für Voraussetzungen.",
-        "link": "#/fach/analysis/ueben/ana.fehler_finden"
+        "link": "#/fach/analysis/ueben/ana.fehler_finden",
+        "gruppe": "Beweise"
       },
       {
-        "titel": "💥 Gegenbeispiele",
-        "text": "Falsche Aussagen über Folgen, Reihen und Abbildungen – welches Beispiel widerlegt sie?",
-        "link": "#/fach/analysis/ueben/ana.gegenbeispiel"
-      },
-      {
-        "titel": "🧱 Beweis-Puzzle",
+        "titel": "Beweis-Puzzle",
         "text": "Die Schritte der Standardbeweise sind durcheinander – bring sie in die richtige Reihenfolge.",
-        "link": "#/fach/analysis/ueben/ana.beweis_puzzle"
+        "link": "#/fach/analysis/ueben/ana.beweis_puzzle",
+        "gruppe": "Beweise"
       },
       {
-        "titel": "⚖️ Wahr oder falsch",
-        "text": "Aussage beurteilen und die richtige Begründung wählen – wie der Richtig/Falsch-Teil der Klausur.",
-        "link": "#/fach/analysis/ueben/ana.wahr_falsch"
+        "titel": "Visualisierer",
+        "text": "ε-Band mit Schieberegler (siehst N(ε) live und prüft deine Abschätzung C/n), Spinnweb für rekursive Folgen, Reihen-Labor mit Quotient, Wurzel und Partialsummen – alle mit den Folgen der Altklausuren.",
+        "link": "#/fach/analysis/werkzeuge/epsband",
+        "gruppe": "Folgen und Reihen"
       },
       {
-        "titel": "⚡ Verständnis-Mix",
-        "text": "Alle vier Methoden gemischt – ideal für 10 Minuten zwischendurch.",
-        "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch"
+        "titel": "Konvergenz-Trainer",
+        "text": "Reihe sehen → Kriterium wählen → Kenngröße ausrechnen → Ergebnis. Auch „q = 1, keine Aussage“-Fallen.",
+        "link": "#/fach/analysis/ueben/ana.konvergenz",
+        "gruppe": "Folgen und Reihen"
       },
       {
-        "titel": "🔢 Sortieren",
+        "titel": "Sortieren",
         "text": "Folgen nach Wachstum oder Grenzwert ordnen – per Klick oder Drag & Drop.",
-        "link": "#/fach/analysis/ueben/ana.sortier_wachstum,ana.sortier_zahlen"
+        "link": "#/fach/analysis/ueben/ana.sortier_wachstum,ana.sortier_zahlen",
+        "gruppe": "Folgen und Reihen"
+      },
+      {
+        "titel": "PC-Runde (ohne Blatt)",
+        "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
+        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert,ana.eps_zahlen,ana.eps_kurs,ana.eps_bloecke,ana.beweis_bloecke,ana.induktion_bloecke,ana.klick_mengen,ana.klick_verneinung,ana.klick_binomial,ana.klick_summe,ana.klick_supinf,ana.klick_quotient,ana.klick_rekursiv,ana.klick_efolge,ana.klick_wurzel,ana.klick_bild,ana.klick_aequivalent,ana.sortier_wachstum,ana.sortier_zahlen",
+        "gruppe": "Logik und Verständnis"
+      },
+      {
+        "titel": "Logik-Trainer",
+        "text": "Wahrheitstafeln, Normalformen, Verneinen mit Quantoren, Mengengleichungen.",
+        "link": "#/fach/analysis/ueben/ana.aequivalenz,ana.normalform,ana.verneinung,ana.mengen",
+        "gruppe": "Logik und Verständnis"
+      },
+      {
+        "titel": "Gegenbeispiele",
+        "text": "Falsche Aussagen über Folgen, Reihen und Abbildungen – welches Beispiel widerlegt sie?",
+        "link": "#/fach/analysis/ueben/ana.gegenbeispiel",
+        "gruppe": "Logik und Verständnis"
+      },
+      {
+        "titel": "Wahr oder falsch",
+        "text": "Aussage beurteilen und die richtige Begründung wählen – wie der Richtig/Falsch-Teil der Klausur.",
+        "link": "#/fach/analysis/ueben/ana.wahr_falsch",
+        "gruppe": "Logik und Verständnis"
+      },
+      {
+        "titel": "Verständnis-Mix",
+        "text": "Alle vier Methoden gemischt – ideal für 10 Minuten zwischendurch.",
+        "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch",
+        "gruppe": "Logik und Verständnis"
       }
     ]
   },
