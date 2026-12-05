@@ -119,6 +119,31 @@
         "titel": "🔣 Logik-Trainer",
         "text": "Wahrheitstafeln, Normalformen, Verneinen mit Quantoren, Mengengleichungen.",
         "link": "#/fach/analysis/ueben/ana.aequivalenz,ana.normalform,ana.verneinung,ana.mengen"
+      },
+      {
+        "titel": "🔍 Fehler finden",
+        "text": "Scheinbeweise mit genau einem falschen Schritt – finde ihn. Schärft den Blick für Voraussetzungen.",
+        "link": "#/fach/analysis/ueben/ana.fehler_finden"
+      },
+      {
+        "titel": "💥 Gegenbeispiele",
+        "text": "Falsche Aussagen über Folgen, Reihen und Abbildungen – welches Beispiel widerlegt sie?",
+        "link": "#/fach/analysis/ueben/ana.gegenbeispiel"
+      },
+      {
+        "titel": "🧱 Beweis-Puzzle",
+        "text": "Die Schritte der Standardbeweise sind durcheinander – bring sie in die richtige Reihenfolge.",
+        "link": "#/fach/analysis/ueben/ana.beweis_puzzle"
+      },
+      {
+        "titel": "⚖️ Wahr oder falsch",
+        "text": "Aussage beurteilen und die richtige Begründung wählen – wie der Richtig/Falsch-Teil der Klausur.",
+        "link": "#/fach/analysis/ueben/ana.wahr_falsch"
+      },
+      {
+        "titel": "⚡ Verständnis-Mix",
+        "text": "Alle vier Methoden gemischt – ideal für 10 Minuten zwischendurch.",
+        "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch"
       }
     ]
   },
