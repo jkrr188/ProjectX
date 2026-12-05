@@ -108,7 +108,27 @@
       {
         "titel": "🖱 PC-Runde (ohne Blatt)",
         "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
-        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert"
+        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert,ana.eps_zahlen,ana.eps_kurs,ana.eps_bloecke,ana.beweis_bloecke,ana.induktion_bloecke,ana.klick_mengen,ana.klick_verneinung,ana.klick_binomial,ana.klick_summe,ana.klick_supinf,ana.klick_quotient,ana.klick_rekursiv,ana.klick_efolge,ana.klick_wurzel,ana.klick_bild,ana.klick_aequivalent,ana.sortier_wachstum,ana.sortier_zahlen"
+      },
+      {
+        "titel": "🎯 ε-N von Null · Stufe 1",
+        "text": "Erst mit Zahlen: Zu einer konkreten Toleranz ε das passende N finden. Hier anfangen, wenn ε-N noch gar nicht sitzt.",
+        "link": "#/fach/analysis/ueben/ana.eps_zahlen"
+      },
+      {
+        "titel": "🎯 ε-N · Stufe 2",
+        "text": "Ein kompletter Beweis in fünf Klick-Schritten: Kandidat, Abstand, Abschätzen, nach n auflösen, aufschreiben – jeder Schritt erklärt.",
+        "link": "#/fach/analysis/ueben/ana.eps_kurs"
+      },
+      {
+        "titel": "🎯 ε-N · Stufe 3",
+        "text": "Den Beweis selbst aus Bausteinen zusammensetzen – zwei falsche Bausteine sind dabei.",
+        "link": "#/fach/analysis/ueben/ana.eps_bloecke"
+      },
+      {
+        "titel": "🧱 Beweise aus Bausteinen",
+        "text": "Standardbeweise und Induktion per Klick oder Drag & Drop zusammensetzen.",
+        "link": "#/fach/analysis/ueben/ana.beweis_bloecke,ana.induktion_bloecke"
       },
       {
         "titel": "🧩 Beweis-Trainer",
@@ -149,6 +169,11 @@
         "titel": "⚡ Verständnis-Mix",
         "text": "Alle vier Methoden gemischt – ideal für 10 Minuten zwischendurch.",
         "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch"
+      },
+      {
+        "titel": "🔢 Sortieren",
+        "text": "Folgen nach Wachstum oder Grenzwert ordnen – per Klick oder Drag & Drop.",
+        "link": "#/fach/analysis/ueben/ana.sortier_wachstum,ana.sortier_zahlen"
       }
     ]
   },
