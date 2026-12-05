@@ -169,6 +169,7 @@ def api_pruefen():
         except KeyError:
             abort(404, description="Unbekannter Generator")
         fach_id, thema, aufgabe_id = a["fach"], a["thema"], a["id"]
+        wieder, seed = True, int(d.get("seed", 0))
     elif d.get("quiz"):
         fach_id = d.get("fach", "")
         fach(fach_id)
@@ -182,13 +183,15 @@ def api_pruefen():
         fach(fach_id)
         a = sheet_aufgabe(fach_id, d.get("aufgabe", ""))
         thema, aufgabe_id = a.get("thema", ""), a["id"]
+    if not d.get("generator"):
+        wieder, seed = not d.get("quiz"), None
     antwort = d.get("antwort")
     ergebnis = pruefen.pruefen(a["check"], antwort)
     # Geführte Aufgaben: einzelne Schritte zählen nicht – das Gesamtergebnis meldet die App über /api/selbst
     einzelschritt = isinstance(antwort, dict) and (("teil" in antwort and a["check"]["typ"] == "schritte")
                                                     or ("schritt" in antwort and a["check"]["typ"] == "konvergenz"))
     if not ergebnis.get("eingabefehler") and not ergebnis.get("selbst") and not einzelschritt:
-        srs.versuch(fach_id, aufgabe_id, thema, ergebnis["richtig"])
+        srs.versuch(fach_id, aufgabe_id, thema, ergebnis["richtig"], seed=seed, wieder=wieder)
     return jsonify(ergebnis)
 
 
@@ -197,8 +200,18 @@ def api_selbst():
     """Selbstkontrolle bei Aufgaben ohne Auto-Check (Beweise): 'konnte ich' / 'konnte ich nicht'."""
     d = request.get_json(silent=True) or {}
     fach(d.get("fach", ""))
-    srs.versuch(d["fach"], d.get("aufgabe", ""), d.get("thema", ""), bool(d.get("richtig")))
+    seed = d.get("seed") if isinstance(d.get("seed"), int) else None
+    srs.versuch(d["fach"], d.get("aufgabe", ""), d.get("thema", ""), bool(d.get("richtig")), seed=seed, wieder=True)
     return jsonify(ok=True)
+
+
+@app.get("/api/fehler")
+def api_fehler():
+    """Fehler-Wiederholung: fällige, zuletzt falsch gelöste Aufgaben (Generator mit Seed oder Sheet-Aufgabe)."""
+    fach_id = request.args.get("fach")
+    out = [{"aufgabe": f["aufgabe"], "seed": f["seed"], "stufe": f["stufe"]} for f in srs.fehler_liste(fach_id)
+           if f["seed"] is None or f["aufgabe"] in aufgaben.GENERATOREN]
+    return jsonify(aufgaben=out[:30], gesamt=len(srs.fehler_liste(fach_id, False)))
 
 
 @app.post("/api/blatt-status")

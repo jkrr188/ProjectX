@@ -389,3 +389,5 @@ a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var
 .modus.pc { color: #7dd3fc; background: rgba(56, 189, 248, .12); }
 .aufgabe .option, .option { counter-increment: opt; }
 .antwort, .optionen { counter-reset: opt; }
+
+.btn.warn { border-color: var(--warn); color: var(--warn); }

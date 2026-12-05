@@ -139,6 +139,13 @@ export function ampelPunkte(themen) {
     return el("div", { class: "row", style: { gap: "5px", marginTop: "10px" } }, e.map(([n, t]) => el("i", { class: "ampel " + ampel(t)[0], title: `${n}: ${t.quote} % (${ampel(t)[1]})` })));
 }
 
+export function fehlerKnopf(d) {
+    const f = d.statistik.fehler || { faellig: 0, gesamt: 0 };
+    if (!f.gesamt) return "";
+    return el("a", { class: "btn" + (f.faellig ? " warn" : ""), href: `#/fach/${d.fach.id}/ueben/fehler`, title: "Falsch gelöste Aufgaben kommen wieder, bis sie zweimal sitzen" },
+        f.faellig ? `🔁 Fehler wiederholen (${f.faellig})` : `🔁 Fehler-Stapel (${f.gesamt}, später fällig)`);
+}
+
 export function fortschrittKarte(d) {
     const id = d.fach.id;
     const kl = d.fach.klausur;
@@ -153,7 +160,7 @@ export function fortschrittKarte(d) {
         el("div", { class: "row" }, el("h3", { style: { margin: 0 } }, kl ? "🚦 Was kann ich schon für die Klausur?" : "🚦 Fortschritt nach Thema"),
             el("span", { style: { marginLeft: "auto" } }, el("b", {}, `${reife} %`), el("span", { class: "muted" }, kl ? " klausurreif" : " sicher"))),
         el("div", { class: "progress", style: { margin: "10px 0 12px" } }, el("i", { style: { width: `${reife}%` } })),
-        dran.length ? el("div", { class: "row", style: { marginBottom: "10px" } }, el("b", {}, "Als Nächstes:"),
+        dran.length ? el("div", { class: "row", style: { marginBottom: "10px" } }, el("b", {}, "Als Nächstes:"), fehlerKnopf(d),
             dran.map((z) => el("a", { class: "btn sm primary", href: link(z.n) }, `🎯 ${z.n}`))) : el("div", { style: { marginBottom: "10px" } }, "💪 Alle Themen sitzen – schreib eine Probeklausur."),
         el("div", { class: "werkzeug", style: { gap: "4px" } }, zeilen.map((z) => el("a", { class: "datei ampel-zeile", href: link(z.n) },
             el("i", { class: "ampel " + z.a[0] }), el("span", { style: { minWidth: "200px" } }, z.n),
