@@ -2,6 +2,7 @@
 // Sonderformen: geführte Aufgaben in Teilschritten (Beweis-Trainer), Konvergenz-Trainer, Klausur-Modus.
 import { anzeige as automatAnzeige, editor as automatEditor } from "./automat.js";
 import { api, ausdruckVorschau, el, md, tex, toast } from "./lib.js";
+import { VISUAL } from "./visual.js";
 
 /**
  * @param {object} a  Aufgabe (vom Generator, aus einem Sheet oder eine Quizfrage)
@@ -66,10 +67,17 @@ function rahmen(karte, a, o, cfg) {
     const loesungBtn = el("button", { class: "btn ghost", type: "button", onclick: () => zeigeLoesung(), hidden: cfg.ohneLoesungBtn }, sperre && !r.versucht ? "🔒 Lösung" : "Lösung anzeigen");
     const kiBtn = el("button", { class: "btn ghost", type: "button", onclick: kiFeedback, title: "Die lokale KI schaut sich deinen Ansatz an" }, "🤖 Feedback");
     const weiterBtn = el("button", { class: "btn", type: "button", onclick: () => o.onNaechste && o.onNaechste(), hidden: !o.onNaechste }, "Nächste →");
+    const vis = a.visual && VISUAL[a.visual.werkzeug];
+    const visBox = el("div", { class: "vis-inline", hidden: true });
+    const visBtn = vis && !o.klausur ? el("button", { class: "btn ghost", type: "button", title: "Die Folge interaktiv ansehen", onclick: () => {
+        if (!visBox.firstChild) visBox.append(vis.baue(a.visual));
+        visBox.hidden = !visBox.hidden;
+        visBtn.classList.toggle("aktiv", !visBox.hidden);
+    } }, "🔭 " + vis.titel) : null;
     if (!o.klausur) {
-        karte.append(el("div", { class: "row", style: { marginTop: "14px" } }, pruefenBtn, tippBtn, loesungBtn, kiBtn, el("span", { style: { flex: 1 } }), weiterBtn));
+        karte.append(el("div", { class: "row", style: { marginTop: "14px" } }, pruefenBtn, tippBtn, loesungBtn, kiBtn, visBtn, el("span", { style: { flex: 1 } }), weiterBtn));
     }
-    karte.append(rueck, ausgabeBox, tippBox, loesungBox);
+    karte.append(rueck, ausgabeBox, tippBox, visBox, loesungBox);
 
     function tipp() {
         const tipps = a.tipps || [];

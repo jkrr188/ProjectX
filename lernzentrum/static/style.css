@@ -578,3 +578,31 @@ a.card:hover { border-color: #c5cad4; box-shadow: 0 4px 14px rgba(16, 24, 40, .0
 .nav-pdf.active { background: #fff; box-shadow: inset 3px 0 0 var(--fach), 0 1px 2px rgba(16, 24, 40, .08); font-weight: 600; }
 .pdf-rahmen { width: 100%; height: calc(100vh - 150px); min-height: 520px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
 @media (max-width: 900px) { .pdf-ansicht { grid-template-columns: 1fr; } .pdf-liste { position: static; max-height: none; } }
+
+/* Visualisierer (ε-Band, Spinnweb, Reihen-Labor) */
+.vis { display: grid; gap: 14px; }
+.vis-kopf { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.vis-kopf h3 { margin: 0; }
+.vis-vorlagen { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vis-steuer { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; align-items: end; }
+.vis-steuer label { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.vis-steuer label b { color: var(--text); font-variant-numeric: tabular-nums; }
+.vis-steuer .breit { grid-column: span 2; }
+.vis-steuer input[type="range"] { width: 100%; accent-color: var(--fach); }
+.feld.mono { font-family: var(--mono); font-size: 14px; }
+.vis canvas { width: 100%; height: 360px; display: block; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.vis-ausgabe { position: relative; padding: 14px 16px; padding-right: 96px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; }
+.vis-ausgabe p { margin: 6px 0; }
+.vis-ausgabe .kopieren { position: absolute; top: 10px; right: 10px; }
+.vis-kennzahlen { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; margin-bottom: 8px; }
+.vis-kennzahlen td, .vis-kennzahlen th { padding: 4px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+.vis-kennzahlen td:first-child, .vis-kennzahlen th:first-child { text-align: left; color: var(--muted); }
+.vis-deutung { margin: 6px 0 0; padding-left: 18px; }
+.vis-deutung li { margin: 4px 0; }
+.vis-deutung li.ok::marker { color: var(--ok); }
+.vis-deutung li.bad::marker { color: var(--bad); }
+.vis-deutung li.warn::marker { color: var(--warn); }
+.vis-hinweis { color: var(--muted); font-size: 12.5px; }
+.vis-inline { margin-top: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.btn.aktiv { background: var(--panel-3); color: var(--text); }
+@media (max-width: 700px) { .vis-steuer .breit { grid-column: auto; } .vis canvas { height: 280px; } .vis-ausgabe { padding-right: 16px; padding-top: 48px; } }

@@ -407,7 +407,8 @@ function werkzeugeTab(box, d, rest) {
     const aktuell = rest[0] && liste.includes(rest[0]) ? rest[0] : liste[0];
     box.append(el("div", { class: "row", style: { marginBottom: "16px" } }, liste.map((w) =>
         el("a", { class: "btn" + (w === aktuell ? " primary" : ""), href: `#/fach/${d.fach.id}/werkzeuge/${w}` }, WERKZEUGE[w]?.titel || w))));
-    if (aktuell && WERKZEUGE[aktuell]) box.append(WERKZEUGE[aktuell].baue());
+    const param = rest[0] === aktuell && rest[1] ? decodeURIComponent(rest.slice(1).join("/")) : "";
+    if (aktuell && WERKZEUGE[aktuell]) box.append(WERKZEUGE[aktuell].baue(param));
 }
 
 // ---------- Material ----------

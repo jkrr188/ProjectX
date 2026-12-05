@@ -45,7 +45,8 @@ def _eps_zahlen(rng):
         w = rng.choice([3, 5, 10])
         k, tex, N, rechnung = w, "\\frac{1}{\\sqrt{n}}", w * w, f"\\frac{{1}}{{\\sqrt n}} < \\frac{{1}}{{{w}}} \\iff \\sqrt n > {w} \\iff n > {w * w}"
     falsch = [str(x) for x in {max(1, N // 2), N * 2 if N * 2 != k else N * 3, k if k != N else N + 5, max(1, N // 10)} if x != N][:3]
-    return _wahl(rng, f"{IDEE}\n\nKonkret: $a_n = {tex}$ hat den Grenzwert $0$. Die Toleranz sei $\\varepsilon = \\frac{{1}}{{{k}}}$.\n\n"
+    vis_f = {"c/n": lambda: f"{c}/n", "1/n2": lambda: "1/n^2", "1/wurzel": lambda: "1/sqrt(n)"}[art]()
+    return {"visual": {"werkzeug": "epsband", "f": vis_f, "a": "0", "C": "" if art == "1/wurzel" else (str(c) if art == "c/n" else "1"), "eps": f"1/{k}"}} | _wahl(rng, f"{IDEE}\n\nKonkret: $a_n = {tex}$ hat den Grenzwert $0$. Die Toleranz sei $\\varepsilon = \\frac{{1}}{{{k}}}$.\n\n"
                  f"Welches ist das **kleinste** $N$, sodass $|a_n - 0| < \\varepsilon$ für **alle** $n > N$ gilt?", str(N), falsch,
                  f"Ungleichung nach $n$ auflösen: ${rechnung}$. Also $N = {N}$.\n\nGenauso geht der allgemeine Beweis – nur mit dem Buchstaben $\\varepsilon$ statt der Zahl.",
                  ["Schreibe $|a_n - 0| < \\varepsilon$ hin und löse nach $n$ auf.", "Kehrwert bilden dreht das Ungleichheitszeichen um."])
@@ -84,6 +85,7 @@ def _eps_kurs(rng):
              "Reihenfolge der Quantoren: **erst** beliebiges $\\varepsilon$, **dann** $N$ (darf von $\\varepsilon$ abhängen), **dann** alle $n > N$."),
     ]
     return _gefuehrt(f"{IDEE}\n\nZeige mit der Definition: $a_n = {an}$ konvergiert.", teile,
+                     visual={"werkzeug": "epsband", "f": f"({a}n+{b})/({c}n+{d})", "a": f"{a}/{c}", "C": f"{D}/{cc}"},
                      loesung=f"Sei $\\varepsilon>0$. Für $n > N(\\varepsilon) = {N}$ gilt $|a_n - {L}| = \\dfrac{{{D}}}{{{nen}}} < \\dfrac{{{D}}}{{{cc}\\,n}} < \\varepsilon$.")
 
 
@@ -102,6 +104,7 @@ def _eps_bloecke(rng):
     ]
     falsche = [f"Sei $N \\in \\mathbb{{N}}$ beliebig. Gesucht ist ein passendes $\\varepsilon$.", f"Also wählen wir $\\varepsilon = \\dfrac{{{D}}}{{{cc}\\,N}}$."]
     return _bloecke(rng, f"Setze den Beweis zusammen, dass $a_n = {an}$ gegen ${L}$ konvergiert. **Zwei Bausteine gehören nicht dazu.**", schritte, falsche,
+                    visual={"werkzeug": "epsband", "f": f"({a}n+{b})/({c}n+{d})", "a": f"{a}/{c}", "C": f"{D}/{cc}"},
                     tipps=["Jeder ε-N-Beweis beginnt mit „Sei $\\varepsilon > 0$ beliebig“.", "$\\varepsilon$ wird vorgegeben, $N$ wird gewählt – nie umgekehrt.", "Reihenfolge: Abstand ausrechnen → abschätzen → $N$ wählen → Schlusssatz."])
 
 

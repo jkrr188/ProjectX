@@ -1512,6 +1512,7 @@ def eps_n_aufgabe(a_n) -> dict:
          "erklaerung": f"Für $n > N$ gilt $|a_n - a| \\le \\frac{{{_lt(C)}}}{{n}} < \\frac{{{_lt(C)}}}{{N}} = \\varepsilon$ ∎"},
     ]
     return _gefuehrt(f"Beweise **direkt mit der Definition** des Grenzwerts, dass\n\n$$ a_n = {_lt(a_n)} $$\n\nkonvergiert.", teile,
+                     visual={"werkzeug": "epsband", "f": str(a_n).replace("**", "^"), "a": str(a), "C": str(C)},
                      loesung=(f"Grenzwert $a = {_lt(a)}$. Es gilt $|a_n - a| = \\left|{_lt(d)}\\right| \\le \\frac{{{_lt(C)}}}{{n}}$ für alle $n \\ge 1$.\n\n"
                               f"Sei $\\varepsilon > 0$ beliebig. Wähle $N = \\left\\lceil \\frac{{{_lt(C)}}}{{\\varepsilon}} \\right\\rceil$. Dann gilt für alle $n > N$:\n\n"
                               f"$$ |a_n - a| \\le \\frac{{{_lt(C)}}}{{n}} < \\frac{{{_lt(C)}}}{{N}} \\le \\varepsilon. $$\n\nNach Definition 2.6.2 konvergiert $a_n$ gegen ${_lt(a)}$ ∎"),
@@ -1641,6 +1642,7 @@ def _rekursiv(rng):
         f = lambda v: (v + p) / sp.Integer(q)  # noqa: E731
         L = sp.Rational(p, q - 1)
         rekursion = f"a_{{n+1}} = \\frac{{a_n + {p}}}{{{q}}}"
+        vis_f = f"(x + {p})/{q}"
         alpha = sp.Rational(1, q)
         kontraktion = f"$|a_{{n+1}} - a_n| = \\frac{{1}}{{{q}}}|a_n - a_{{n-1}}|$"
     else:
@@ -1648,6 +1650,7 @@ def _rekursiv(rng):
         c = m * (m - 1)
         a1 = rng.choice([0, 1])
         f = lambda v: sp.sqrt(c + v)  # noqa: E731
+        vis_f = f"sqrt({c} + x)"
         L = sp.Integer(m)
         rekursion = f"a_{{n+1}} = \\sqrt{{{c} + a_n}}"
         alpha = None
@@ -1671,6 +1674,7 @@ def _rekursiv(rng):
                   "check": {"typ": "zahl", "wert": str(L)}, "loesung": f"$a = {_lt(L)}$",
                   "erklaerung": "Konvergenz ist gezeigt (monoton + beschränkt, Satz 2.6.18) – also darf man $n \\to \\infty$ in der Rekursion bilden."})
     return _gefuehrt(f"Die Folge ist rekursiv definiert durch $a_1 = {a1}$ und $\\; {rekursion}$.", teile,
+                     visual={"werkzeug": "spinnweb", "f": vis_f, "a1": str(a1)},
                      loesung=(f"Die Folge ist {['monoton wachsend', 'monoton fallend'][mono]} und durch ${_lt(L)}$ {'nach oben' if mono == 0 else 'nach unten'} beschränkt "
                               f"(beides per Induktion). Nach Satz 2.6.18 konvergiert sie; aus $a = f(a)$ folgt $a = {_lt(L)}$."),
                      tipps=["Erst ein paar Glieder ausrechnen, um Monotonie und Schranke zu raten.", "Schranke = vermuteter Grenzwert (Beispiel 18).",
