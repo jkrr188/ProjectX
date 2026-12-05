@@ -98,7 +98,7 @@ async function dashboard() {
                 const q = st.versuche ? Math.round((100 * st.richtig) / st.versuche) : 0;
                 const stand = [st.versuche ? `${st.versuche} Aufgaben geübt, ${q} % richtig` : "noch nichts geübt",
                     f.karten_heute ? `${f.karten_heute} Karten fällig` : "", (st.fehler || {}).faellig ? `${st.fehler.faellig} Fehler zum Wiederholen` : ""].filter(Boolean).join(", ");
-                return el("a", { class: "zeile", href: `#/fach/${f.id}` },
+                return el("a", { class: "zeile fach-zeile", href: `#/fach/${f.id}` },
                     el("span", { class: "zeile-titel" }, f.name),
                     el("span", { class: "zeile-text" }, f.langname !== f.name ? f.langname : f.beschreibung || "",
                         st.schwach.length ? el("span", { style: { display: "block" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : ""),
@@ -122,6 +122,12 @@ const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsbl�
     ["karten", "Karteikarten"], ["quiz", "Quiz"], null,
     ["werkzeuge", "Werkzeuge"], ["material", "Unterlagen"], ["tutor", "KI-Tutor"]];
 
+const RAND = {
+    sheets: ["Übungsblätter", "Lösung erst nach einem eigenen Versuch"], karten: ["Karteikarten", "Wiederholen im Abstand"],
+    quiz: ["Quiz", "zehn Fragen mit Erklärung"], werkzeuge: ["Werkzeuge", "ausprobieren und nachrechnen"],
+    material: ["Unterlagen", "Angaben, Lösungen, Skript"], tutor: ["KI-Tutor", "kennt dein Skript und rechnet nach"],
+};
+
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
     if (id === "mix") return mixSeite();
@@ -135,7 +141,9 @@ async function fachSeite(id, tab, rest) {
         el("nav", { class: "tabs", "aria-label": f.name }, tabs.map((t) => (t ? el("a", { class: "tab" + (t[0] === tab ? " active" : ""), href: `#/fach/${id}/${t[0]}` }, t[1]) : el("span", { class: "tab-luecke" })))),
     );
     const inhalt = el("div");
-    main.append(inhalt);
+    // Der Rand nennt, wo man ist – Klausur-Übersicht und Themenliste beschriften ihre Abschnitte selbst
+    const rand = RAND[tab] || (rest.length ? { ueben: ["Üben"], klausur: ["Probeklausur", "wie in der echten Klausur"] }[tab] : null);
+    main.append(rand ? el("section", { class: "abschnitt" }, el("div", { class: "rand" }, rand[0], rand[1] ? el("small", {}, rand[1]) : ""), inhalt) : inhalt);
     const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: unterlagenTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
 }
@@ -521,7 +529,7 @@ function tutorTab(box, d) {
     const id = d.fach.id;
     const verlauf = speicher.get(`chat.${id}`, []);
     const chat = el("div", { class: "chat" });
-    const eingabe = el("textarea", { class: "feld", placeholder: "Frag etwas, z. B. „Gib mir eine Aufgabe zur LU-Zerlegung“ oder „Erklär mir das Pumping-Lemma an einem Beispiel“", style: { minHeight: "70px" } });
+    const eingabe = el("textarea", { class: "feld", "aria-label": "Frage an den Tutor", placeholder: "Frag etwas, z. B. „Gib mir eine Aufgabe zur LU-Zerlegung“ oder „Erklär mir das Pumping-Lemma an einem Beispiel“" });
     const senden = el("button", { class: "btn primary" }, "Senden");
 
     function zeigeNachricht(m) {
@@ -565,7 +573,7 @@ function tutorTab(box, d) {
     }
     senden.addEventListener("click", schicken);
     eingabe.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); schicken(); } });
-    box.append(chat, el("div", { class: "row", style: { marginTop: "14px", maxWidth: "860px", alignItems: "flex-end" } }, el("div", { style: { flex: 1 } }, eingabe), senden,
+    box.append(chat, el("div", { class: "chat-eingabe" }, el("div", { style: { flex: 1 } }, eingabe), senden,
         el("button", { class: "btn ghost", onclick: () => { speicher.set(`chat.${id}`, []); tutorTab(box.replaceChildren() || box, d); } }, "Neuer Chat")));
 }
 

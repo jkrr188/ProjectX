@@ -5,12 +5,17 @@
    einer Spalte, ohne Karten und ohne Kästen. Herzstück ist die Punktetabelle vom Deckblatt.
    Zwei Schriften: der Satz des Skripts (Computer Modern, über KaTeX) für alles, was Mathematik
    ist – Angaben, Überschriften, Punkte. Die Formularschrift (Barlow) für alles zum Bedienen.
+   Der Bogen liegt als weißes Blatt auf der tafelgrünen Schreibunterlage; die Kopfzeile steht
+   in Kreideweiß direkt auf dem Grün.
    Farben: Schwarz gedruckt. Königsblau (Tinte) = was du tust oder anklickst. Rot/Grün nur für
-   Korrektur. Textmarker-Gelb nur für „heute“ und Tipps.
+   Korrektur. Textmarker-Gelb nur für „heute“, Tipps und den aktiven Punkt in der Kopfzeile.
    ============================================================================================= */
 
 :root {
-    /* Papier */
+    /* Schreibunterlage und Papier */
+    --tafel: #1d3b33;
+    --tafel-hell: #2b5147;
+    --kreide: #f3f2ea;
     --papier: #ffffff;
     --flaeche: #f2f3f5;
     --linie: #d5d8dd;
@@ -63,7 +68,7 @@
 html { scroll-padding-top: 20px; }
 body {
     margin: 0;
-    background: var(--papier);
+    background: var(--tafel);
     color: var(--druck);
     font: 16px/1.5 var(--formular);
     -webkit-font-smoothing: antialiased;
@@ -93,30 +98,35 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .nav {
     display: flex; align-items: baseline; gap: 6px 26px; flex-wrap: wrap;
     max-width: 1240px; margin: 0 auto;
-    padding: 20px var(--aussen) 0;
+    padding: 22px var(--aussen) 20px;
+    color: var(--kreide);
 }
-.brand { width: calc(var(--rand) - 26px); flex: none; color: var(--druck); text-decoration: none; font: 700 19px var(--satz); }
-.brand:hover { color: var(--tinte); }
+.nav :focus-visible { outline-color: var(--marker); }
+.brand { width: calc(var(--rand) - 26px); flex: none; color: var(--kreide); text-decoration: none; font: 700 22px var(--satz); }
+.brand:hover { color: #fff; }
 #nav-faecher { display: flex; gap: 4px 26px; flex-wrap: wrap; flex: 1; }
-.nav-link { font: 500 17px var(--schmal); color: var(--bleistift); text-decoration: none; padding: 2px 0; border-bottom: 2px solid transparent; }
-.nav-link:hover { color: var(--druck); }
-.nav-link.active { color: var(--druck); font-weight: 600; border-bottom-color: var(--druck); }
-.nav-link .faellig { font-weight: 500; color: var(--bleistift); margin-left: 5px; font-size: 14px; }
-.ki-slot { display: flex; align-items: center; gap: 7px; font: 500 14px var(--schmal); color: var(--bleistift); }
-.ki-slot select { border: 0; background: transparent; outline-offset: 2px; max-width: 190px; color: var(--bleistift); cursor: pointer; }
+.nav-link { font: 500 18px var(--schmal); color: rgba(243, 242, 234, .72); text-decoration: none; padding: 2px 0; border-bottom: 3px solid transparent; }
+.nav-link:hover { color: #fff; }
+.nav-link.active { color: #fff; font-weight: 600; border-bottom-color: var(--marker); }
+.nav-link .faellig { font-weight: 500; color: rgba(243, 242, 234, .6); margin-left: 6px; font-size: 14px; }
+.ki-slot { display: flex; align-items: center; gap: 7px; font: 500 14px var(--schmal); color: rgba(243, 242, 234, .8); }
+.ki-slot select { border: 0; background: transparent; outline-offset: 2px; max-width: 190px; color: inherit; cursor: pointer; }
+.ki-slot select option { color: var(--druck); background: var(--papier); }
 .ki-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--linie-stark); flex: none; }
-.ki-dot.ok { background: var(--haken); }
-.ki-dot.off { background: var(--korrektur); }
+.ki-dot.ok { background: #6fd08c; }
+.ki-dot.off { background: #ff8a80; }
 
 /* ---------- Der Bogen: Korrekturrand links, Inhalt rechts ---------- */
 .main {
     position: relative;
-    max-width: 1240px; min-height: calc(100vh - 60px);
-    margin: 0 auto;
-    padding: 0 var(--aussen) 120px calc(var(--aussen) + var(--rand));
+    max-width: 1240px; min-height: calc(100vh - 118px);
+    margin: 0 auto 44px;
+    padding: 6px 44px 96px calc(var(--aussen) + var(--rand));
     outline: none;
-    /* die Randlinie */
-    background: linear-gradient(var(--linie), var(--linie)) calc(var(--aussen) + var(--rand) - 32px) 0 / 1px 100% no-repeat;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -18px rgba(0, 0, 0, .55);
+    /* die Randlinie, auf dem weißen Blatt */
+    background: linear-gradient(#e9b9b4, #e9b9b4) calc(var(--aussen) + var(--rand) - 32px) 0 / 1px 100% no-repeat, var(--papier);
 }
 .abschnitt { position: relative; margin: 0 0 56px; }
 .abschnitt.eng { margin-bottom: 30px; }
@@ -136,7 +146,7 @@ h1 + .rand, .abschnitt > h1 ~ .rand { top: 14px; }
 .tabs { display: flex; gap: 2px 22px; flex-wrap: wrap; align-items: baseline; padding: 16px 0 0; margin: 0 0 44px; border-bottom: 1px solid var(--linie); }
 .tab { padding: 6px 0 9px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--bleistift); text-decoration: none; font: 500 16px var(--schmal); }
 .tab:hover { color: var(--druck); }
-.tab.active { color: var(--druck); font-weight: 600; border-bottom-color: var(--druck); }
+.tab.active { color: var(--druck); font-weight: 600; border-bottom-color: var(--tinte); }
 .tab-luecke { width: 14px; }
 
 /* ---------- Bedienen ---------- */
@@ -193,6 +203,8 @@ h1 + .rand, .abschnitt > h1 ~ .rand { top: 14px; }
 .zeile-titel { font: 700 18px/1.3 var(--satz); }
 .zeile-text { color: var(--bleistift); font-size: 15px; line-height: 1.4; }
 .zeile-meta { font: 500 14px var(--schmal); color: var(--bleistift); white-space: nowrap; text-align: right; }
+.zeile.fach-zeile { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 4fr); }
+.fach-zeile .zeile-meta { white-space: normal; }
 .zeile.ohne-meta { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
 .blatt-liste + .card { margin-top: 44px; max-width: var(--spalte); }
 .gruppen-titel { font: 600 15px var(--schmal); margin: 26px 0 6px; }
@@ -201,17 +213,19 @@ h1 + .rand, .abschnitt > h1 ~ .rand { top: 14px; }
 .weitere-themen > summary { cursor: pointer; color: var(--tinte); font: 500 16px var(--schmal); margin-bottom: 30px; }
 
 /* ---------- Punktetabelle (Deckblatt der Klausur) ---------- */
-.punkte-tabelle { display: grid; grid-template-columns: repeat(var(--spalten, 5), minmax(0, 1fr)) minmax(0, .8fr); border: 1.5px solid var(--druck); }
-.pt-spalte { display: grid; grid-template-rows: auto 1fr auto; color: var(--druck); text-decoration: none; border-left: 1px solid var(--druck); min-width: 0; }
+.punkte-tabelle { display: grid; grid-template-columns: repeat(var(--spalten, 5), minmax(0, 1fr)) minmax(0, .8fr); border: 1.5px solid var(--tafel); }
+.pt-spalte { display: grid; grid-template-rows: auto 1fr auto; color: var(--druck); text-decoration: none; border-left: 1px solid var(--tafel); min-width: 0; }
 .pt-spalte:first-child { border-left: 0; }
 a.pt-spalte:hover { background: var(--tinte-hauch); color: var(--druck); }
-.pt-nr { padding: 5px 10px; border-bottom: 1px solid var(--druck); font: 600 15px var(--schmal); }
+.pt-nr { padding: 6px 10px; background: var(--tafel); color: var(--kreide); font: 600 15px var(--schmal); }
+.pt-spalte + .pt-spalte .pt-nr { box-shadow: -1px 0 0 var(--tafel-hell); }
 .pt-titel { padding: 9px 10px 4px; font: 400 15.5px/1.3 var(--satz); hyphens: auto; }
 .pt-punkte { padding: 4px 10px 9px; font: 400 17px var(--satz); }
 .pt-punkte b { font: italic 400 34px/1 var(--satz); color: var(--tinte); margin-right: 3px; }
 .pt-punkte b.pt-leer { display: inline-block; width: 28px; height: 0; font-size: 0; border-bottom: 1px solid var(--linie-stark); margin-right: 7px; }
 .pt-stand { display: block; font: 500 13.5px var(--schmal); color: var(--bleistift); margin-top: 3px; }
 .pt-spalte.summe { background: var(--flaeche); }
+.pt-spalte.summe .pt-nr { background: var(--tafel-hell); }
 .pt-fuss { margin-top: 14px; }
 
 /* ---------- Klausur ---------- */
@@ -486,10 +500,30 @@ select.feld { font-family: var(--formular); color: var(--druck); cursor: pointer
 .datei { display: flex; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--linie); color: var(--druck); }
 .treffer { padding: 10px 0; border-bottom: 1px solid var(--linie); font-size: 15px; }
 .treffer mark { background: var(--marker); color: inherit; }
-.chat { display: grid; gap: 18px; max-width: var(--spalte); }
-.msg { max-width: 92%; }
-.msg.user { justify-self: end; padding: 8px 14px; background: var(--tinte-hauch); color: var(--tinte-dunkel); border-radius: var(--radius); }
-.msg.bot { font: 18px/1.5 var(--satz); }
+.chat { display: grid; gap: 26px; max-width: 880px; }
+.msg { min-width: 0; }
+.msg.user { justify-self: end; max-width: 80%; padding: 9px 16px; background: var(--tinte); color: #fff; border-radius: 14px 14px 2px 14px; font-weight: 500; }
+.msg.bot { font: 18.5px/1.55 var(--satz); padding-bottom: 26px; border-bottom: 1px solid var(--linie); }
+.msg.bot:last-child { border-bottom: 0; }
+.msg.bot > div > :last-child { margin-bottom: 0; }
+.msg.bot .katex-display { font-size: .9em; }
+.chat-eingabe { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: flex-end; max-width: 880px; margin-top: 22px; padding: 14px 0 18px; background: var(--papier); border-top: 1px solid var(--linie); }
+.chat-eingabe textarea.feld { min-height: 64px; width: 100%; }
+
+/* Gesetzter Text aus Markdown (Tutor, Lösungen, Angaben) */
+.msg h2, .msg h3, .msg h4, .loesung h2, .loesung h3, .loesung h4, .frage h2, .frage h3, .frage h4 { margin: 1.3em 0 .45em; }
+.msg h2, .loesung h2, .frage h2 { font-size: 26px; }
+.msg h3, .loesung h3, .frage h3 { font-size: 21px; }
+.msg h4, .loesung h4, .frage h4 { font-size: 18.5px; }
+.msg :is(h2, h3, h4):first-child { margin-top: 0; }
+.main ul, .main ol { margin: 0 0 .8em; padding-left: 1.5em; }
+.main li { margin: .25em 0; padding-left: .2em; }
+.main ul > li::marker { color: var(--tinte); }
+.main ol > li::marker { font-weight: 700; }
+hr { border: 0; border-top: 1px solid var(--linie); margin: 1.4em 0; }
+.md-tabelle { border-collapse: collapse; margin: .4em 0 1em; font-size: .92em; }
+.md-tabelle th, .md-tabelle td { padding: 6px 14px 6px 0; border-bottom: 1px solid var(--linie); text-align: left; vertical-align: baseline; }
+.md-tabelle th { border-bottom-color: var(--druck); font: 600 15px var(--schmal); }
 .msg.fehler { color: var(--korrektur); }
 .werkzeug-spur { font: 13px var(--formular); color: var(--bleistift); margin-bottom: 8px; }
 .werkzeug-spur details { margin: 2px 0; }
@@ -522,14 +556,17 @@ dialog.tasten td:first-child { white-space: nowrap; width: 1%; padding-right: 16
 /* ---------- Schmale Fenster: der Rand klappt über den Inhalt ---------- */
 @media (max-width: 980px) {
     :root { --rand: 0px; --aussen: 18px; }
-    .main { background: none; padding-left: var(--aussen); }
+    .main { background: var(--papier); padding: 4px var(--aussen) 72px; margin: 0 8px 20px; }
+    .nav { padding: 16px var(--aussen); }
     .brand { width: auto; }
     .rand { position: static; width: auto; text-align: left; margin-bottom: 8px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
     .rand small { margin: 0; }
     .rand-marke { top: -6px; right: 0; width: 40px; height: 40px; }
     h1 { font-size: 34px; }
     .abschnitt { margin-bottom: 44px; }
-    .zeile, .stand-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+    .zeile, .stand-zeile, .zeile.fach-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+    .chat-eingabe { flex-wrap: wrap; }
+    .chat-eingabe > div { flex-basis: 100% !important; }
     .zeile-text { grid-column: 1 / -1; grid-row: 2; }
     .punkte-tabelle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pt-spalte { border-top: 1px solid var(--druck); }

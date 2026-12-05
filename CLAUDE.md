@@ -38,12 +38,12 @@ rekursive Folge/Grenzwerte/Abbildungen, vier Reihen mit Kriterium, Induktion, vi
 Skript-Seite = PDF-Seite − 5.
 Lösungen zu den Blättern 1–3 liegen als PDF bei; Blatt 4–7 sind selbst gelöst.
 
-Design „Klausurbogen“ (`static/style.css`, Tokens oben): links läuft ein Korrekturrand durch (`.abschnitt` + `.rand` für
+Design „Klausurbogen“ (`static/style.css`, Tokens oben): weißes Blatt auf tafelgrüner Unterlage (`--tafel`, Kopfzeile in Kreideweiß); links läuft ein Korrekturrand durch (`.abschnitt` + `.rand` für
 Abschnittsnamen, Termine, Haken/Kreuz), rechts eine Spalte ohne Karten und Kästen – Listen sind `.liste` mit `.zeile`.
 Herzstück ist die Punktetabelle der Klausur (`punktetabelle()` in `klausur.js`). Zwei Schriften: `--satz` (KaTeX_Main) für Angaben,
 Überschriften und Punkte, `--formular`/`--schmal` (Barlow) für alles zum Bedienen. Schwarz gedruckt, Königsblau (`--tinte`) = anklickbar,
 Rot/Grün nur für Korrektur, Textmarker-Gelb nur für „heute“ und Tipps. Keine Emojis, keine Pillen/Badges, keine Großbuchstaben-Labels,
-keine „→“ an Knöpfen, keine Fachfarben. Trainer in `klausur.trainer` bekommen eine `gruppe`. Neue Komponenten mit den vorhandenen Tokens bauen.
+keine „→“ an Knöpfen, keine Fachfarben. Jeder Reiter beschriftet den Rand (`RAND` in `app.js`). Trainer in `klausur.trainer` bekommen eine `gruppe`. Neue Komponenten mit den vorhandenen Tokens bauen.
 
 Die lernlib ist auch das Werkzeug-Set der lokalen KI (`lernlib/ki.py`); neue Fähigkeiten dort als Werkzeug ergänzen.
 
