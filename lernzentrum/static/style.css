@@ -320,3 +320,24 @@ textarea.feld { height: auto; min-height: 110px; padding: 10px 12px; font-family
     .kriterien { grid-template-columns: 1fr; }
     .plan-grid { grid-template-columns: 1fr; }
 }
+
+/* Blatt-Modus und Fortschritts-Ampel */
+.blatt > summary { cursor: pointer; list-style: none; }
+.blatt > summary::-webkit-details-marker { display: none; }
+.blatt.aktuell { border-color: var(--fach); }
+.pill.fach { background: var(--fach); color: #fff; }
+.blatt-zeile a { color: inherit; text-decoration: none; }
+.blatt-zeile a:hover { text-decoration: underline; }
+.blatt-zeile.geloest, .blatt-zeile.vorrechnen { border-left: 3px solid var(--ok); }
+.blatt-zeile.unsicher, .blatt-zeile.versucht { border-left: 3px solid var(--warn); }
+.status-wahl { width: auto; padding: 4px 8px; font-size: 13px; }
+.status-wahl.geloest, .status-wahl.vorrechnen { border-color: var(--ok); }
+.status-wahl.unsicher, .status-wahl.versucht { border-color: var(--warn); }
+.ampel { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--panel-3); flex: none; }
+.ampel.gruen { background: var(--ok); }
+.ampel.gelb { background: var(--warn); }
+.ampel.rot { background: var(--bad); }
+.ampel-zeile { text-decoration: none; color: inherit; }
+.pill.gruen { color: var(--ok); }
+.pill.gelb { color: var(--warn); }
+.pill.rot { color: var(--bad); }

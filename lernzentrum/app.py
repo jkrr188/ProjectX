@@ -98,7 +98,7 @@ def sheets(fach_id: str) -> list[dict]:
     for f in sorted((FAECHER / fach_id / "aufgaben").glob("*.json")):
         data = _json(f, {})
         if data.get("aufgaben"):
-            out.append({"datei": f.name, "titel": data.get("titel", f.stem), "quelle": data.get("quelle", ""), "aufgaben": data["aufgaben"]})
+            out.append({"datei": f.name, "titel": data.get("titel", f.stem), "quelle": data.get("quelle", ""), "abgabe": data.get("abgabe", ""), "aufgaben": data["aufgaben"]})
     return out
 
 
@@ -198,6 +198,18 @@ def api_selbst():
     d = request.get_json(silent=True) or {}
     fach(d.get("fach", ""))
     srs.versuch(d["fach"], d.get("aufgabe", ""), d.get("thema", ""), bool(d.get("richtig")))
+    return jsonify(ok=True)
+
+
+@app.post("/api/blatt-status")
+def api_blatt_status():
+    """Blatt-Modus: Status einer Sheet-Aufgabe (offen / gelöst / unsicher / kann ich vorrechnen)."""
+    d = request.get_json(silent=True) or {}
+    fach(d.get("fach", ""))
+    try:
+        srs.blatt_status(d["fach"], str(d.get("aufgabe", "")), d.get("status", ""))
+    except ValueError as e:
+        abort(400, description=str(e))
     return jsonify(ok=True)
 
 

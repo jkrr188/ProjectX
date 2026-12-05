@@ -92,6 +92,20 @@ def versuch(fach: str, aufgabe: str, thema: str, richtig: bool) -> None:
         _speichern(data)
 
 
+def blatt_status(fach: str, aufgabe: str, status: str) -> None:
+    """Status einer Sheet-Aufgabe von Hand setzen: '' (offen), geloest, unsicher, vorrechnen."""
+    if status not in ("", "geloest", "unsicher", "vorrechnen"):
+        raise ValueError("Unbekannter Status")
+    with _lock:
+        data = _laden()
+        blatt = data.setdefault("blatt", {})
+        if status:
+            blatt[f"{fach}:{aufgabe}"] = status
+        else:
+            blatt.pop(f"{fach}:{aufgabe}", None)
+        _speichern(data)
+
+
 def klausur_speichern(fach: str, punkte: float, maximum: float, minuten: int, bloecke: list) -> dict:
     """Ergebnis einer Probeklausur merken."""
     with _lock:
@@ -144,5 +158,6 @@ def statistik(fach: str | None = None) -> dict:
         "karten_gelernt": len(karten), "karten_faellig": sum(1 for k in karten.values() if k.get("faellig", heute_) <= heute_),
         "serie": serie(data),
         "aufgaben": pro_aufgabe,
+        "blatt": {k.split(":", 1)[1]: v for k, v in data.get("blatt", {}).items() if fach is None or k.startswith(fach + ":")},
         "klausuren": [k for k in data.get("klausuren", []) if fach is None or k["fach"] == fach][-10:],
     }

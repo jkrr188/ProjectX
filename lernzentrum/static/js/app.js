@@ -1,5 +1,6 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
+import { ampelPunkte, blattTab, fortschrittKarte } from "./blatt.js";
 import { klausurTab } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
@@ -98,6 +99,7 @@ async function dashboard() {
                 el("div", { class: "row", style: { marginTop: "12px", fontSize: "13px" } },
                     el("span", { class: "pill" }, `${f.generatoren} Aufgabentypen`), el("span", { class: "pill" }, `${f.sheets} Sheet-Aufgaben`),
                     el("span", { class: "pill" }, `${f.karten_heute} Karten fällig`), f.material ? el("span", { class: "pill" }, `📄 ${f.material}`) : ""),
+                ampelPunkte(st.themen),
                 st.schwach.length ? el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Üben lohnt sich: " + st.schwach.join(", ")) : "");
         })),
     );
@@ -133,6 +135,7 @@ async function fachSeite(id, tab, rest) {
 function uebenTab(box, d, rest) {
     const id = d.fach.id;
     if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
+    if (!(d.fach.klausur && d.fach.klausur.datum >= new Date().toISOString().slice(0, 10)) && d.statistik.versuche) box.append(fortschrittKarte(d));
     const themen = {};
     d.generatoren.forEach((g) => (themen[g.thema] ||= []).push(g));
     const st = d.statistik.themen;
@@ -212,29 +215,7 @@ async function mixSeite() {
 // ---------- Sheets ----------
 
 function sheetsTab(box, d, rest) {
-    const id = d.fach.id;
-    if (rest[0]) {
-        for (const s of d.sheets) {
-            const i = s.aufgaben.findIndex((a) => a.id === rest[0]);
-            if (i < 0) continue;
-            const a = s.aufgaben[i];
-            const weiter = s.aufgaben[i + 1];
-            box.append(el("a", { class: "btn ghost sm", href: `#/fach/${id}/sheets`, style: { marginBottom: "12px" } }, `← ${s.titel}`),
-                aufgabeKarte(a, { fach: id, quelle: "sheet", modell, onNaechste: weiter ? () => (location.hash = `#/fach/${id}/sheets/${weiter.id}`) : null }));
-            return;
-        }
-        box.append(el("div", { class: "leer" }, "Aufgabe nicht gefunden."));
-        return;
-    }
-    if (!d.sheets.length) box.append(el("div", { class: "leer" }, "Noch keine Sheet-Aufgaben. Lade Übungsblätter unter „Material“ hoch – Claude oder die lokale KI machen daraus Aufgaben."));
-    for (const s of d.sheets) {
-        box.append(el("div", { class: "card", style: { marginBottom: "16px" } },
-            el("div", { class: "row" }, el("h3", {}, s.titel), s.quelle ? el("span", { class: "pill" }, s.quelle) : ""),
-            el("div", { class: "werkzeug", style: { marginTop: "8px", gap: "6px" } }, s.aufgaben.map((a, i) => el("a", { class: "datei", href: `#/fach/${id}/sheets/${a.id}`, style: { textDecoration: "none", color: "inherit" } },
-                el("b", {}, `${i + 1}.`), a.titel, el("span", { class: "pill" }, a.thema || ""),
-                el("span", { style: { marginLeft: "auto" }, class: "muted" }, { c: "⚙️ Code mit Tests", selbst: "✍️ Beweis/Selbstkontrolle", automat: "🔁 Automat bauen", regex: "🔤 Regex", schritte: "🧩 Schritt für Schritt", konvergenz: "📊 Konvergenz-Trainer" }[a.check?.typ] || "✓ automatisch geprüft"))))));
-    }
-    box.append(kiAufgabeKarte(id));
+    return blattTab(box, d, rest, { modell, extra: () => kiAufgabeKarte(d.fach.id) });
 }
 
 function kiAufgabeKarte(id) {

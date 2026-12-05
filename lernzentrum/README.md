@@ -30,7 +30,7 @@ Dann <http://127.0.0.1:5100> öffnen. Für die C-Aufgaben braucht es `gcc`
 |---|---|
 | 🎓 **Klausur** | (wenn eine Prüfung eingetragen ist) Countdown, Probeklausur mit Timer und Teilpunkten, Beweis-, Konvergenz- und Logik-Trainer, Lernplan mit automatischem Abhaken, Randnotizen fürs Skript. |
 | 🎯 **Üben** | Zufallsaufgaben pro Thema mit automatischem Check, Tipps und komplettem Rechenweg. „Gemischt üben“ bevorzugt deine schwachen Themen. |
-| 📝 **Sheets** | Aufgaben aus Übungsblättern: Rechnungen (automatisch geprüft), Beweise (Selbstkontrolle + KI-Feedback), C-Code mit Tests, Automaten, Regex. |
+| 📝 **Sheets** | Blatt-Modus fürs Wochenblatt: Status je Aufgabe, Kreuzerl-Liste, passende Zusatzübungen; Lösung erst nach eigenem Versuch. Aufgaben aus Übungsblättern: Rechnungen (automatisch geprüft), Beweise (Selbstkontrolle + KI-Feedback), C-Code mit Tests, Automaten, Regex. |
 | 🃏 **Karten** | Definitionen und Sätze mit Wiederholung im Abstand (Leertaste umdrehen, 1–4 bewerten). |
 | ❓ **Quiz** | Multiple Choice mit Erklärung. |
 | 🛠 **Werkzeuge** | Matrix-Werkstatt (Gauß, det, Inverse, LU mit Rechenweg, eigene Zeilenumformungen), Automaten-Werkstatt (Editor, Wort simulieren, NFA→DFA, Minimieren, Regex→Automat), C-Werkstatt mit AddressSanitizer, Funktionsplotter mit Tangente und Newton-Schritten. |
