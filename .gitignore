@@ -13,3 +13,6 @@ workspace/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Lernzentrum: persönlicher Fortschritt und Text-Cache
+lernzentrum/daten/
