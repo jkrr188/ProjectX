@@ -5,10 +5,10 @@ import { api, el, md, speicher, tex, toast } from "./lib.js";
 import { VISUAL } from "./visual.js";
 
 export const WERKZEUGE = {
-    matrix: { titel: "🧮 Matrix-Werkstatt", baue: matrixWerkstatt },
-    automat: { titel: "🔁 Automaten-Werkstatt", baue: automatWerkstatt },
-    c: { titel: "⚙️ C-Werkstatt", baue: cWerkstatt },
-    plotter: { titel: "📈 Funktionsplotter", baue: plotter },
+    matrix: { titel: "Matrix-Werkstatt", baue: matrixWerkstatt },
+    automat: { titel: "Automaten-Werkstatt", baue: automatWerkstatt },
+    c: { titel: "C-Werkstatt", baue: cWerkstatt },
+    plotter: { titel: "Funktionsplotter", baue: plotter },
     ...VISUAL,
 };
 

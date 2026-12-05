@@ -6,6 +6,9 @@ Quiz, interaktive Werkzeuge und einen KI-Tutor, der dein Skript kennt.
 
 Aktuelle Fächer: **NRLA** · **Analysis** · **ISP (C)** · **Automata Theory**
 
+Aussehen: ein Rechenheft – Aufgaben auf Karopapier, Korrektur wie vom Lehrer am Rand, Antworten zum Ankreuzen
+(Tasten 1–9, Enter, T für Tipp, L für Lösung, ? für alle Kürzel), Strichliste und Rundenende nach 10 Aufgaben.
+
 ## Starten
 
 ```bash

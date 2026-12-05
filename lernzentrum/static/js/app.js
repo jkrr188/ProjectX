@@ -41,7 +41,7 @@ async function navLaden() {
     const r = await api("/api/faecher");
     FAECHER = r.faecher;
     const box = document.getElementById("nav-faecher");
-    box.replaceChildren(...FAECHER.map((f) => el("a", { class: "nav-link", href: `#/fach/${f.id}`, "data-route": f.id },
+    box.replaceChildren(...FAECHER.map((f) => el("a", { class: "nav-link", href: `#/fach/${f.id}`, "data-route": f.id, style: { "--reg": f.farbe } },
         el("span", {}, f.icon), f.name, f.karten_heute ? el("span", { class: "badge", title: "Karteikarten heute" }, f.karten_heute) : el("span", { class: "dot", style: { background: f.farbe } }))));
     return r;
 }
@@ -207,14 +207,34 @@ async function fehlerRunde(box, d) {
     await zeige();
 }
 
+const RUNDE = 10;
+
 async function trainieren(box, fachId, gens, gewichtet = false) {
-    let richtig = 0, gesamt = 0;
+    let richtig = 0, gesamt = 0, rundeRichtig = 0, rundeFalsch = 0;
     const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
+    const spur = el("span", { class: "spur", title: "Strichliste dieser Runde (10 Aufgaben)" });
     const bereich = el("div");
     box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } },
-        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler,
-        gens.length > 1 ? el("span", { class: "muted", style: { fontSize: "13px" } }, `${gens.length} Aufgabentypen gemischt`) : ""), bereich);
+        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler, spur,
+        gens.length > 1 ? el("span", { class: "muted", style: { fontSize: "13px" } }, `${gens.length} Aufgabentypen gemischt`) : "",
+        el("span", { style: { flex: 1 } }), el("button", { class: "btn ghost sm", type: "button", onclick: tastenHilfe, title: "Tastenkürzel" }, "Tasten ?")), bereich);
+    const rundenEnde = () => {
+        const n = spur.children.length;
+        const gut = rundeRichtig >= Math.ceil(n * 0.7);
+        const kopie = spur.cloneNode(true);
+        bereich.replaceChildren(el("div", { class: "card runde-ende" },
+            el("h2", { style: { margin: 0 } }, gut ? "Runde geschafft" : "Runde vorbei – dranbleiben"),
+            el("div", { class: "note" + (gut ? " gut" : "") }, `${rundeRichtig}/${n}`), kopie,
+            el("p", { style: { margin: 0 } }, rundeFalsch ? `${rundeFalsch} ${rundeFalsch === 1 ? "Aufgabe kommt" : "Aufgaben kommen"} in 10 Minuten zur Wiederholung – und morgen noch einmal.`
+                : "Keine Fehler. Nimm dir ein schwereres Thema oder eine Probeklausur vor."),
+            el("div", { class: "row" },
+                el("button", { class: "btn primary", type: "button", onclick: () => { spur.replaceChildren(); rundeRichtig = rundeFalsch = 0; naechste(); } }, "Nächste Runde"),
+                rundeFalsch ? el("a", { class: "btn", href: `#/fach/${fachId}/ueben/fehler` }, "Fehler wiederholen") : "",
+                el("a", { class: "btn ghost", href: `#/fach/${fachId}/ueben` }, "Thema wechseln"))));
+        bereich.querySelector(".btn.primary").focus();
+    };
     const naechste = async () => {
+        if (spur.children.length >= RUNDE) return rundenEnde();
         let gen = gens[Math.floor(Math.random() * gens.length)];
         if (gewichtet) {
             const r = await api(`/api/mix?fach=${fachId}&anzahl=1&generatoren=${encodeURIComponent(gens.join(","))}`);
@@ -225,7 +245,16 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
             fach: fachId, quelle: "generator", modell, onNaechste: naechste,
             onErgebnis: (ok, aufgegeben) => {
                 if (aufgegeben && a._gezaehlt) return;
-                if (!a._gezaehlt) { gesamt++; if (ok) richtig++; a._gezaehlt = true; }
+                if (!a._gezaehlt) {
+                    gesamt++;
+                    if (ok) richtig++, rundeRichtig++;
+                    else rundeFalsch++;
+                    a._gezaehlt = true;
+                    spur.append(el("i", { class: "spur-punkt " + (ok ? "ok" : aufgegeben ? "gesehen" : "bad"), title: ok ? "richtig" : aufgegeben ? "Lösung angesehen" : "falsch" }));
+                    zaehler.classList.remove("puls");
+                    void zaehler.offsetWidth;
+                    zaehler.classList.add("puls");
+                }
                 zaehler.textContent = `${richtig} / ${gesamt} richtig`;
             },
         }));
@@ -390,7 +419,7 @@ async function quizTab(box, d) {
                 optionen.querySelectorAll(".option").forEach((x, k) => x.classList.add(q.richtig.includes(k) ? "richtig" : k === j ? "falsch" : "x"));
                 api("/api/selbst", { fach: d.fach.id, aufgabe: q.id, thema: q.thema, richtig: ok }).catch(() => {});
                 buehne.append(el("div", { class: `rueckmeldung ${ok ? "ok" : "bad"}`, style: { marginTop: "12px" } }, md((ok ? "✓ Richtig. " : "✗ Leider nicht. ") + (q.erklaerung || ""), "span")),
-                    el("button", { class: "btn primary", style: { marginTop: "12px" }, onclick: () => { i++; zeige(); } }, "Weiter →"));
+                    el("button", { class: "btn primary", style: { marginTop: "12px" }, onclick: () => { i++; zeige(); } }, "Weiter"));
             });
             optionen.append(b);
         });
@@ -531,9 +560,24 @@ modelleLaden();
 navLaden().then(router).catch((e) => main.replaceChildren(el("div", { class: "rueckmeldung bad" }, "Server nicht erreichbar: " + e.message)));
 
 // Tastatur für Klick-Aufgaben: 1–9 wählt eine Option, Enter prüft bzw. geht zur nächsten Aufgabe.
+function tastenHilfe() {
+    const zeilen = [["1 – 9", "Antwort ankreuzen (bzw. wieder abwählen)"], ["Enter", "Prüfen – nach einer richtigen Antwort: nächste Aufgabe"], ["T", "Nächster Tipp"],
+        ["L", "Lösung anzeigen (bei Übungsblättern erst nach einem eigenen Versuch)"], ["?", "Diese Übersicht"], ["Esc", "Schließen"]];
+    const d = el("dialog", { class: "tasten" }, el("h3", {}, "Tastenkürzel"),
+        el("table", {}, zeilen.map(([k, t]) => el("tr", {}, el("td", {}, k.split(" – ").map((x, i) => [i ? " – " : "", el("kbd", {}, x)])), el("td", {}, t)))),
+        el("form", { method: "dialog", style: { marginTop: "14px", textAlign: "right" } }, el("button", { class: "btn" }, "Schließen")));
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d);
+    d.showModal();
+}
+
 document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.closest?.(".CodeMirror")) return;
+    if (e.key === "?" && !document.querySelector("dialog.tasten")) { e.preventDefault(); return tastenHilfe(); }
     if (!/\/(ueben|sheets)\//.test(location.hash) && !location.hash.includes("/mix")) return;
+    const knopf = (test) => [...main.querySelectorAll("button.btn")].find((b) => !b.hidden && !b.disabled && test(b.textContent.trim()));
+    if (e.key === "t" || e.key === "T") { const b = knopf((x) => x.startsWith("💡")); if (b) { e.preventDefault(); b.click(); } return; }
+    if (e.key === "l" || e.key === "L") { const b = knopf((x) => /Lösung/.test(x) && !/zeigen$/.test(x.split(" ")[0])); if (b) { e.preventDefault(); b.click(); } return; }
     const opts = [...main.querySelectorAll(".option")].filter((o) => !o.disabled);
     if (/^[1-9]$/.test(e.key) && opts[+e.key - 1]) {
         e.preventDefault();

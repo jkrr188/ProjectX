@@ -225,7 +225,7 @@ async function probeklausur(box, d, ctx) {
                     el("div", { class: "muted" }, `Grobe Notenschätzung: ${note(prozent)} – nur zur Orientierung.`))),
             el("table", { class: "tabelle", style: { marginTop: "12px" } }, el("tr", {}, el("th", {}, "Block"), el("th", {}, "Punkte"), el("th", {}, "")),
                 [...bloecke.values()].map((b) => el("tr", {}, el("td", { style: { textAlign: "left" } }, b.titel), el("td", {}, `${b.punkte} / ${+b.max.toFixed(1)}`),
-                    el("td", {}, b.punkte < b.max && b.generator ? el("a", { href: `#/fach/${id}/ueben/${b.generator}` }, "üben →") : b.punkte >= b.max ? "✓" : "")))),
+                    el("td", {}, b.punkte < b.max && b.generator ? el("a", { href: `#/fach/${id}/ueben/${b.generator}` }, "gezielt üben") : b.punkte >= b.max ? "✓" : "")))),
             el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Unten siehst du bei jeder Aufgabe, was richtig war, und die Musterlösung.")));
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
