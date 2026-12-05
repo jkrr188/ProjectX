@@ -4,7 +4,7 @@ Sammel-Repo für meine Projekte – **ein Ordner pro Projekt**, damit nicht jede
 
 | Projekt | Ordner | Was es ist | Start |
 |---|---|---|---|
-| 🎓 **Lernzentrum** | [`lernzentrum/`](lernzentrum/) | Übungs-App für die Uni (NRLA, Analysis, ISP, Automata Theory): Aufgaben mit Lösungsweg, Karteikarten, Werkzeuge, KI-Tutor | `cd lernzentrum && python app.py` → <http://127.0.0.1:5100> |
+| 🎓 **Lernzentrum** | [`lernzentrum/`](lernzentrum/) | Übungs-App für die Uni (NRLA, Analysis, ISP, Automata Theory): Aufgaben mit Lösungsweg, Karteikarten, Werkzeuge, KI-Tutor | Doppelklick aufs Symbol (einmalig `python3 lernzentrum/starten.py --verknuepfung`) oder `cd lernzentrum && python app.py` → <http://127.0.0.1:5100> |
 | ▶️ **Code-Playground** | [`playground/`](playground/) | Python, HTML/CSS/JS, React und TypeScript direkt im Browser ausführen – inkl. tkinter, pygame, KI-Assistent | `python3 playground/serve.py` → <http://127.0.0.1:8000> |
 | 🧭 **Lerntyp-Test** | [`lerntyp-test/`](lerntyp-test/) | Fragebogen zu Lernvorlieben und -gewohnheiten: Profil, Erklär-Hinweise und Klausur-Tipps, Ergebnis als `lerntyp.json` | `python3 lerntyp-test/serve.py` → <http://127.0.0.1:8100> |
 | ✨ **App-Generator (ProjektX)** | [`app-generator/`](app-generator/) | Lokaler KI-Builder für Websites, Python- und C-Programme mit Ollama | `cd app-generator && python app.py` → <http://127.0.0.1:5000> |
