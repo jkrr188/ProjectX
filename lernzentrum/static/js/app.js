@@ -110,7 +110,7 @@ async function dashboard() {
 // Fach-Seite
 // ---------------------------------------------------------------------------
 
-const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], ["karten", "Karteikarten"], ["quiz", "Quiz"], ["werkzeuge", "Werkzeuge"], ["material", "Material"], ["tutor", "KI-Tutor"]];
+const TABS = [["klausur", "Klausur"], ["ueben", "Üben"], ["sheets", "Übungsblätter"], ["pdf", "Angaben"], ["karten", "Karteikarten"], ["quiz", "Quiz"], ["werkzeuge", "Werkzeuge"], ["material", "Material"], ["tutor", "KI-Tutor"]];
 
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
@@ -127,7 +127,7 @@ async function fachSeite(id, tab, rest) {
     );
     const inhalt = el("div");
     main.append(inhalt);
-    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
+    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, pdf: pdfTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
 }
 
@@ -260,6 +260,35 @@ async function mixSeite() {
 
 function sheetsTab(box, d, rest) {
     return blattTab(box, d, rest, { modell, extra: () => kiAufgabeKarte(d.fach.id) });
+}
+
+// ---------- Angaben: Übungsblätter und Skript als PDF neben den Aufgaben ----------
+function pdfTab(box, d, rest) {
+    const id = d.fach.id;
+    const pdfs = d.material.filter((m) => m.typ === "pdf");
+    if (!pdfs.length) return box.append(el("div", { class: "leer" }, "Noch keine PDFs. Lade Übungsblätter und Skript unter „Material“ hoch."));
+    const istLsg = (m) => /l(ö|oe|o)sung/i.test(m.name);
+    const num = (m) => +(m.name.match(/(\d+)/g) || [0]).find((x) => x.length < 3) || 0;
+    const gruppen = [["Übungsblätter", pdfs.filter((m) => m.kategorie === "sheets" && !istLsg(m)).sort((a, b) => num(a) - num(b))],
+        ["Lösungen", pdfs.filter((m) => istLsg(m)).sort((a, b) => num(a) - num(b))],
+        ["Skript und Notizen", pdfs.filter((m) => m.kategorie !== "sheets" && !istLsg(m))]];
+    const gewaehlt = decodeURIComponent(rest.join("/") || speicher.get(`pdf.${id}`, ""));
+    const aktuell = pdfs.find((m) => m.pfad === gewaehlt) || gruppen[0][1].at(-1) || pdfs[0];
+    speicher.set(`pdf.${id}`, aktuell.pfad);
+    const url = `/api/material/${id}/datei/${aktuell.pfad.split("/").map(encodeURIComponent).join("/")}`;
+    const schoen = (m) => m.name.replace(/\.pdf$/i, "").replace(/_/g, " ");
+    const blatt = d.sheets.find((s) => s.quelle && s.quelle.endsWith(aktuell.pfad));
+    const notiz = el("textarea", { class: "feld", rows: 5, placeholder: "Ergebnisse und Notizen zu diesem Blatt (bleiben in diesem Browser gespeichert) …", style: { width: "100%", marginTop: "10px" } });
+    notiz.value = speicher.get(`pdf.notiz.${id}.${aktuell.pfad}`, "");
+    notiz.addEventListener("input", () => speicher.set(`pdf.notiz.${id}.${aktuell.pfad}`, notiz.value));
+    box.append(el("div", { class: "pdf-ansicht" },
+        el("div", { class: "pdf-liste" }, gruppen.filter(([, l]) => l.length).map(([titel, l]) => el("div", {}, el("div", { class: "bloecke-titel", style: { marginTop: "10px" } }, titel),
+            l.map((m) => el("a", { class: "nav-pdf" + (m === aktuell ? " active" : ""), href: `#/fach/${id}/pdf/${m.pfad.split("/").map(encodeURIComponent).join("/")}` }, schoen(m)))))),
+        el("div", {},
+            el("div", { class: "row", style: { marginBottom: "10px" } }, el("h3", { style: { margin: 0 } }, schoen(aktuell)), el("span", { style: { flex: 1 } }),
+                blatt ? el("a", { class: "btn primary sm", href: `#/fach/${id}/sheets/${blatt.aufgaben[0].id}` }, "Aufgaben mit Tipps und Check") : "",
+                el("a", { class: "btn sm", href: url, target: "_blank" }, "In neuem Fenster")),
+            el("iframe", { class: "pdf-rahmen", src: url + "#view=FitH", title: aktuell.name }), notiz)));
 }
 
 function kiAufgabeKarte(id) {

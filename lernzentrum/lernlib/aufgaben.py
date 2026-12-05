@@ -1738,3 +1738,4 @@ from . import aufgaben_ana2  # noqa: E402,F401  (weitere Analysis-Übungsmethode
 from . import aufgaben_ana3  # noqa: E402,F401  (PC-Übungen Analysis)
 from . import aufgaben_ana4  # noqa: E402,F401  (Blatt-Aufgaben als Klick-Variante)
 from . import aufgaben_ana5  # noqa: E402,F401  (ε-N von Null, Beweise aus Bausteinen)
+from . import aufgaben_ana6  # noqa: E402,F401  (weitere PC-Übungen)

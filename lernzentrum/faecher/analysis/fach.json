@@ -108,7 +108,7 @@
       {
         "titel": "🖱 PC-Runde (ohne Blatt)",
         "text": "Grenzwerte, Folgen, Reihen, Wahrheitstafeln, Abbildungen und Ungleichungen – alles zum Anklicken oder mit den Tasten 1–9 und Enter.",
-        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert,ana.eps_zahlen,ana.eps_kurs,ana.eps_bloecke,ana.beweis_bloecke,ana.induktion_bloecke"
+        "link": "#/fach/analysis/ueben/ana.klick_grenzwert,ana.klick_folge,ana.klick_tafel,ana.klick_abbildung,ana.klick_reihe,ana.klick_ungleichung,ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch,ana.klick_induktion,ana.klick_eps,ana.klick_polydiv,ana.klick_haeufung,ana.klick_reihenwert,ana.eps_zahlen,ana.eps_kurs,ana.eps_bloecke,ana.beweis_bloecke,ana.induktion_bloecke,ana.klick_mengen,ana.klick_verneinung,ana.klick_binomial,ana.klick_summe,ana.klick_supinf,ana.klick_quotient,ana.klick_rekursiv,ana.klick_efolge,ana.klick_wurzel,ana.klick_bild,ana.klick_aequivalent,ana.sortier_wachstum,ana.sortier_zahlen"
       },
       {
         "titel": "🎯 ε-N von Null · Stufe 1",
@@ -169,6 +169,11 @@
         "titel": "⚡ Verständnis-Mix",
         "text": "Alle vier Methoden gemischt – ideal für 10 Minuten zwischendurch.",
         "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch"
+      },
+      {
+        "titel": "🔢 Sortieren",
+        "text": "Folgen nach Wachstum oder Grenzwert ordnen – per Klick oder Drag & Drop.",
+        "link": "#/fach/analysis/ueben/ana.sortier_wachstum,ana.sortier_zahlen"
       }
     ]
   },
