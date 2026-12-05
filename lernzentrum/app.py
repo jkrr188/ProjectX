@@ -169,13 +169,25 @@ def api_pruefen():
         except KeyError:
             abort(404, description="Unbekannter Generator")
         fach_id, thema, aufgabe_id = a["fach"], a["thema"], a["id"]
+    elif d.get("quiz"):
+        fach_id = d.get("fach", "")
+        fach(fach_id)
+        q = next((q for q in _json(FAECHER / fach_id / "quiz.json", []) if q.get("id") == d["quiz"]), None)
+        if not q:
+            abort(404, description="Quizfrage nicht gefunden")
+        a = {"id": q["id"], "check": {"typ": "auswahl", "richtig": q["richtig"]}}
+        thema, aufgabe_id = q.get("thema", ""), q["id"]
     else:
         fach_id = d.get("fach", "")
         fach(fach_id)
         a = sheet_aufgabe(fach_id, d.get("aufgabe", ""))
         thema, aufgabe_id = a.get("thema", ""), a["id"]
-    ergebnis = pruefen.pruefen(a["check"], d.get("antwort"))
-    if not ergebnis.get("eingabefehler") and not ergebnis.get("selbst"):
+    antwort = d.get("antwort")
+    ergebnis = pruefen.pruefen(a["check"], antwort)
+    # Geführte Aufgaben: einzelne Schritte zählen nicht – das Gesamtergebnis meldet die App über /api/selbst
+    einzelschritt = isinstance(antwort, dict) and (("teil" in antwort and a["check"]["typ"] == "schritte")
+                                                    or ("schritt" in antwort and a["check"]["typ"] == "konvergenz"))
+    if not ergebnis.get("eingabefehler") and not ergebnis.get("selbst") and not einzelschritt:
         srs.versuch(fach_id, aufgabe_id, thema, ergebnis["richtig"])
     return jsonify(ergebnis)
 
@@ -194,6 +206,9 @@ def api_mix():
     """'Heute üben': gemischte Aufgaben, schwache Themen kommen öfter."""
     fach_id = request.args.get("fach")
     gens = aufgaben.liste(fach_id)
+    nur = [g for g in request.args.get("generatoren", "").split(",") if g]
+    if nur:
+        gens = [g for g in gens if g["id"] in nur]
     if not gens:
         return jsonify(aufgaben=[])
     gewichte = []
@@ -230,8 +245,20 @@ def api_karte_bewerten(fach_id):
 def api_quiz(fach_id):
     fach(fach_id)
     fragen = _json(FAECHER / fach_id / "quiz.json", [])
+    themen = [t for t in request.args.get("themen", "").split(",") if t]
+    if themen:
+        fragen = [q for q in fragen if q.get("thema") in themen]
     random.shuffle(fragen)
     return jsonify(fragen=fragen[: int(request.args.get("anzahl", 10))])
+
+
+@app.post("/api/klausur/<fach_id>")
+def api_klausur(fach_id):
+    """Ergebnis einer Probeklausur speichern (für Verlauf und Lernplan)."""
+    fach(fach_id)
+    d = request.get_json(silent=True) or {}
+    return jsonify(srs.klausur_speichern(fach_id, float(d.get("punkte", 0)), float(d.get("max", 0)), int(d.get("minuten", 0)),
+                                         d.get("bloecke", [])[:20]))
 
 
 # ---------------------------------------------------------------------------

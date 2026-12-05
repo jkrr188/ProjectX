@@ -24,7 +24,7 @@ def _laden() -> dict:
     try:
         return json.loads(DATEI.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
-        return {"karten": {}, "versuche": [], "tage": []}
+        return {"karten": {}, "versuche": [], "tage": [], "klausuren": []}
 
 
 def _speichern(data: dict) -> None:
@@ -92,6 +92,19 @@ def versuch(fach: str, aufgabe: str, thema: str, richtig: bool) -> None:
         _speichern(data)
 
 
+def klausur_speichern(fach: str, punkte: float, maximum: float, minuten: int, bloecke: list) -> dict:
+    """Ergebnis einer Probeklausur merken."""
+    with _lock:
+        data = _laden()
+        eintrag = {"zeit": dt.datetime.now().isoformat(timespec="seconds"), "fach": fach, "punkte": punkte, "max": maximum,
+                   "minuten": minuten, "bloecke": [{k: b.get(k) for k in ("titel", "punkte", "max")} for b in bloecke if isinstance(b, dict)]}
+        data.setdefault("klausuren", []).append(eintrag)
+        data["klausuren"] = data["klausuren"][-100:]
+        _tag_merken(data)
+        _speichern(data)
+        return eintrag
+
+
 def serie(data: dict | None = None) -> int:
     """Wie viele Tage in Folge wurde gelernt?"""
     data = data or _laden()
@@ -116,6 +129,11 @@ def statistik(fach: str | None = None) -> dict:
         t["letzte"] = (t["letzte"] + [v["richtig"]])[-10:]
     for t in themen.values():
         t["quote"] = round(100 * sum(t["letzte"]) / len(t["letzte"])) if t["letzte"] else 0
+    pro_aufgabe: dict[str, dict] = {}
+    for v in vs:
+        a = pro_aufgabe.setdefault(v["aufgabe"], {"versuche": 0, "richtig": 0})
+        a["versuche"] += 1
+        a["richtig"] += v["richtig"]
     karten = {k: v for k, v in data["karten"].items() if fach is None or k.startswith(fach + ":")}
     heute_ = heute()
     return {
@@ -125,4 +143,6 @@ def statistik(fach: str | None = None) -> dict:
         "schwach": sorted((name for name, t in themen.items() if t["versuche"] >= 3), key=lambda n: themen[n]["quote"])[:3],
         "karten_gelernt": len(karten), "karten_faellig": sum(1 for k in karten.values() if k.get("faellig", heute_) <= heute_),
         "serie": serie(data),
+        "aufgaben": pro_aufgabe,
+        "klausuren": [k for k in data.get("klausuren", []) if fach is None or k["fach"] == fach][-10:],
     }

@@ -1,0 +1,247 @@
+{
+  "titel": "Blatt 6 – e, Teleskop- und geometrische Reihen",
+  "quelle": "material/sheets/Analysis_1_Blatt6_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b6-1",
+      "titel": "(1 + 1/n)ⁿ ist konvergent",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Sei $a_n = \\left(1 + \\frac1n\\right)^n$. Zeige: (a) $(a_n)$ ist monoton wachsend (Tipp: $\\frac{a_{n+1}}{a_n}$, Bernoulli). (b) $a_n \\le 3$ (Tipp: binomischer Lehrsatz).",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) $\\frac{a_{n+1}}{a_n} = \\frac{n+1}{n}\\left(\\frac{n(n+2)}{(n+1)^2}\\right)^{n+1} = \\frac{n+1}{n}\\left(1 - \\frac{1}{(n+1)^2}\\right)^{n+1} \\overset{\\text{Bernoulli}}{\\ge} \\frac{n+1}{n}\\left(1 - \\frac{1}{n+1}\\right) = 1$.\n\n(b) $a_n = \\sum_{k=0}^n \\binom nk \\frac{1}{n^k} = \\sum_{k=0}^n \\frac{1}{k!}\\cdot 1\\cdot(1 - \\frac1n)\\cdots(1 - \\frac{k-1}{n}) \\le \\sum_{k=0}^n \\frac{1}{k!} \\le 1 + \\sum_{k=1}^{n} \\frac{1}{2^{k-1}} < 1 + 2 = 3$ (mit $k! \\ge 2^{k-1}$, wie Skript S. 41).\n\nMonoton + beschränkt ⇒ konvergent; der Grenzwert ist $e$.",
+      "tipps": [
+        "Bernoulli: $(1 + x)^m \\ge 1 + mx$ für $x > -1$.",
+        "$\\binom nk \\frac{1}{n^k} = \\frac{1}{k!}\\cdot\\frac{n(n-1)\\cdots(n-k+1)}{n^k} \\le \\frac{1}{k!}$."
+      ]
+    },
+    {
+      "id": "ana-b6-2",
+      "titel": "Grenzwert von (1 − 1/n)ⁿ",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Bestimme $\\displaystyle\\lim_{n\\to\\infty}\\left(1 - \\frac1n\\right)^n$, indem du das Produkt mit $a_n = (1 + \\frac1n)^n$ betrachtest. (Schreibe `e` für die Eulersche Zahl.)",
+      "eingabe": {
+        "typ": "zahl"
+      },
+      "check": {
+        "typ": "zahl",
+        "wert": "exp(-1)"
+      },
+      "tipps": [
+        "$a_n b_n = (1 - \\frac{1}{n^2})^n$.",
+        "Bernoulli: $1 \\ge (1 - \\frac1{n^2})^n \\ge 1 - \\frac1n$ – Einzwicksatz."
+      ],
+      "loesung": "$a_n b_n = (1 - \\frac{1}{n^2})^n$ und $1 - \\frac1n \\le (1 - \\frac{1}{n^2})^n \\le 1$ (Bernoulli), also $a_n b_n \\to 1$ (Einzwicksatz 2.6.20). Damit $b_n = \\frac{a_n b_n}{a_n} \\to \\frac{1}{e}$."
+    },
+    {
+      "id": "ana-b6-3",
+      "titel": "Σ n/2ⁿ per Induktion",
+      "thema": "Reihen",
+      "frage": "Gegeben ist die Reihe $\\sum_{n=1}^\\infty \\frac{n}{2^n}$. (a) Beweise per Induktion $s_N = \\sum_{n=1}^N \\frac{n}{2^n} = 2 - \\frac{N+2}{2^N}$ (hier mit $n$ statt $N$ geschrieben). (b) Bestimme den Wert der Reihe.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "**Induktionsanfang** $n = 1$: Berechne die linke Seite.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Rechte Seite: $\\frac{1}{2}$ – stimmt überein ✓",
+          "loesung": "$\\frac{1}{2}$"
+        },
+        {
+          "frage": "**Induktionsbehauptung**: Was muss für $n+1$ auf der rechten Seite stehen? (Term in $n$)",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n, z. B. (n+1)(n+2)/2"
+          },
+          "erklaerung": "Zu zeigen ist also $\\displaystyle \\sum_{k=1}^{n+1} 2^{- k} k = - 2^{- n - 1} \\left(n + 3\\right) + 2$.",
+          "loesung": "$- 2^{- n - 1} \\left(n + 3\\right) + 2$"
+        },
+        {
+          "frage": "**Induktionsschritt**: $\\sum_{k=1}^{n+1} 2^{- k} k = \\left(\\sum_{k=1}^{n} 2^{- k} k\\right) + \\;?$ – Welcher Summand kommt dazu?",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Das ist der Summand für $k = n+1$.",
+          "loesung": "$2^{- n - 1} \\left(n + 1\\right)$"
+        },
+        {
+          "frage": "Setze die **IV** ein und vereinfache: $2 - 2^{- n} \\left(n + 2\\right) + 2^{- n - 1} \\left(n + 1\\right) = \\;?$",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "vereinfachter Term in n"
+          },
+          "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎",
+          "loesung": "$- \\frac{2^{- n} \\left(- 4 \\cdot 2^{n} + n + 3\\right)}{2} = - 2^{- n - 1} \\left(n + 3\\right) + 2$"
+        },
+        {
+          "frage": "(b) Wert der Reihe?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$\\frac{N+2}{2^N} \\to 0$, also $s_N \\to 2$.",
+          "loesung": "$2$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "1/2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "-2**(-n - 1)*(n + 3) + 2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "2**(-n - 1)*(n + 1)"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "-2**(-n - 1)*(n + 3) + 2"
+          },
+          {
+            "typ": "zahl",
+            "wert": "2"
+          }
+        ]
+      },
+      "tipps": [
+        "Schema aus dem Skript: Induktionsbasis, Induktionsvoraussetzung, Induktionsbehauptung, Induktionsschritt.",
+        "Spalte den letzten Summanden ab (Bemerkung 7) und setze für den Rest die IV ein.",
+        "Markiere in der Klausur die Stelle, an der du die IV benutzt (z. B. „$\\overset{IV}{=}$“)."
+      ],
+      "loesung": "**Induktionsanfang** ($n = 1$): $\\sum_{k=1}^{1} 2^{- k} k = \\frac{1}{2} = \\frac{1}{2}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 1$ gelte $\\displaystyle \\sum_{k=1}^{n} 2^{- k} k = 2 - 2^{- n} \\left(n + 2\\right)$.\n\n**Induktionsbehauptung**: $\\displaystyle \\sum_{k=1}^{n+1} 2^{- k} k = - 2^{- n - 1} \\left(n + 3\\right) + 2$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\sum_{k=1}^{n+1} 2^{- k} k = \\Big(\\sum_{k=1}^{n} 2^{- k} k\\Big) + 2^{- n - 1} \\left(n + 1\\right) \\overset{\\text{IV}}{=} 2 - 2^{- n} \\left(n + 2\\right) + 2^{- n - 1} \\left(n + 1\\right) = - \\frac{2^{- n} \\left(- 4 \\cdot 2^{n} + n + 3\\right)}{2} = - 2^{- n - 1} \\left(n + 3\\right) + 2 $$"
+    },
+    {
+      "frage": "Gegeben ist $\\displaystyle\\sum_{n=1}^\\infty \\frac{1}{(2n-1)(2n+1)}$.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "(a) Finde $A, B$ mit $\\frac{1}{(2n-1)(2n+1)} = \\frac{A}{2n-1} - \\frac{B}{2n+1}$.",
+          "eingabe": {
+            "typ": "felder",
+            "felder": [
+              {
+                "name": "A",
+                "label": "A"
+              },
+              {
+                "name": "B",
+                "label": "B"
+              }
+            ]
+          },
+          "erklaerung": "",
+          "loesung": "$A = B = \\frac12$"
+        },
+        {
+          "frage": "(b) Geschlossene Formel für $s_N$ (schreibe $n$ statt $N$):",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Teleskopsumme.",
+          "loesung": "$s_N = \\frac12\\left(1 - \\frac{1}{2N+1}\\right) = \\frac{N}{2N+1}$"
+        },
+        {
+          "frage": "(c) Wert der Reihe?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "",
+          "loesung": "$\\frac12$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "felder",
+            "felder": {
+              "A": "1/2",
+              "B": "1/2"
+            }
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "n/(2*n+1)"
+          },
+          {
+            "typ": "zahl",
+            "wert": "1/2"
+          }
+        ]
+      },
+      "id": "ana-b6-4",
+      "titel": "Teleskopsumme mit Partialbruchzerlegung",
+      "thema": "Reihen",
+      "tipps": [
+        "$1 = A(2n+1) - B(2n-1)$ für alle $n$ – Koeffizientenvergleich.",
+        "Schreib $s_3$ aus: was hebt sich weg?"
+      ],
+      "loesung": "$s_N = \\frac12\\sum_{n=1}^N\\left(\\frac{1}{2n-1} - \\frac{1}{2n+1}\\right) = \\frac12\\left(1 - \\frac{1}{2N+1}\\right) \\to \\frac12$."
+    },
+    {
+      "id": "ana-b6-5",
+      "titel": "Summe konvergenter Reihen",
+      "thema": "Reihen",
+      "frage": "Seien $\\sum a_n = A$ und $\\sum b_n = B$ konvergent. Beweise: $\\sum (a_n + b_n)$ konvergiert gegen $A + B$.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "Partialsummen: $\\sum_{n=1}^N (a_n + b_n) = \\sum_{n=1}^N a_n + \\sum_{n=1}^N b_n = s_N^{(a)} + s_N^{(b)}$. Beide Folgen konvergieren (gegen $A$ bzw. $B$), nach Satz 2.6.19 also auch ihre Summe gegen $A + B$. ∎",
+      "tipps": [
+        "Reihe = Folge der Partialsummen (Definition 2.7.3)."
+      ]
+    },
+    {
+      "id": "ana-b6-6",
+      "titel": "Produkt konvergenter Reihen",
+      "thema": "Reihen",
+      "frage": "Zeige: Aus $\\sum a_n = A$ und $\\sum b_n = B$ folgt im Allgemeinen **nicht**, dass $\\sum a_n b_n$ konvergiert und den Wert $A\\cdot B$ hat. Warum?",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "Gegenbeispiel zum Wert: $a_n = b_n = \\frac{1}{2^n}$ ($n \\ge 1$): $A = B = 1$, aber $\\sum \\frac{1}{4^n} = \\frac13 \\ne 1$.\n\nGegenbeispiel zur Konvergenz: $a_n = b_n = \\frac{(-1)^n}{\\sqrt n}$ konvergieren (Leibniz), aber $\\sum a_n b_n = \\sum \\frac1n$ divergiert.\n\nWarum: $(\\sum a_n)(\\sum b_n)$ enthält **alle** Produkte $a_i b_j$, nicht nur die mit $i = j$ (vgl. Cauchy-Produkt, Satz 2.8.20).",
+      "tipps": [
+        "Probiere geometrische Reihen.",
+        "Für Divergenz: alternierende Reihen, deren Quadrate die harmonische Reihe geben."
+      ]
+    },
+    {
+      "id": "ana-b6-bonus",
+      "titel": "Bonus: (1 + 2/n)ⁿ",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Bestimme $\\displaystyle\\lim_{n\\to\\infty}\\left(1 + \\frac2n\\right)^n$.",
+      "eingabe": {
+        "typ": "zahl"
+      },
+      "check": {
+        "typ": "zahl",
+        "wert": "exp(2)"
+      },
+      "tipps": [
+        "$1 + \\frac2n = \\left(1 + \\frac1n\\right)\\cdot\\left(1 + \\frac{1}{n+1}\\right)$ – rechne nach!"
+      ],
+      "loesung": "$1 + \\frac2n = \\frac{n+2}{n} = \\frac{n+1}{n}\\cdot\\frac{n+2}{n+1}$, also $c_n = a_n \\cdot \\left(1 + \\frac{1}{n+1}\\right)^{n} = a_n \\cdot \\frac{a_{n+1}}{1 + \\frac{1}{n+1}} \\to e \\cdot e = e^2$."
+    }
+  ]
+}

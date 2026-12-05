@@ -160,5 +160,538 @@
       1
     ],
     "erklaerung": ""
+  },
+  {
+    "id": "analysis-q012",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? „Wenn der Mond aus Käse ist, dann ist 7 eine Primzahl.“ ist eine wahre Aussage.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$A \\to B$ mit $A$ falsch ist immer wahr (und hier ist sogar $B$ wahr)."
+  },
+  {
+    "id": "analysis-q013",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? $\\neg(A \\to B)$ ist äquivalent zu $\\neg A \\to \\neg B$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$\\neg(A\\to B) \\Leftrightarrow A \\wedge \\neg B$. Gegenbeispiel $A = B = F$: $A \\wedge \\neg B$ ist F, aber $\\neg A \\to \\neg B$ ist W."
+  },
+  {
+    "id": "analysis-q014",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? $A \\to B$ ist äquivalent zu $\\neg B \\to \\neg A$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Kontraposition – Grundlage vieler Widerspruchsbeweise."
+  },
+  {
+    "id": "analysis-q015",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? $\\forall x\\,\\exists y: P(x,y)$ und $\\exists y\\,\\forall x: P(x,y)$ sind immer äquivalent.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Gegenbeispiel $P(x,y): x < y$ auf $\\mathbb R$: die erste ist wahr, die zweite falsch."
+  },
+  {
+    "id": "analysis-q016",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? $(A \\wedge B) \\to A$ ist eine Tautologie.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Ist $A \\wedge B$ wahr, ist auch $A$ wahr."
+  },
+  {
+    "id": "analysis-q017",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? Für alle Mengen gilt $A \\setminus (B \\cup C) = (A \\setminus B) \\cup (A \\setminus C)$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Richtig wäre $(A\\setminus B) \\cap (A \\setminus C)$ (De Morgan). Gegenbeispiel $A = B = \\{1\\}$, $C = \\emptyset$: links $\\emptyset$, rechts $\\{1\\}$."
+  },
+  {
+    "id": "analysis-q018",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? Für alle Mengen gilt $A \\setminus B = A \\setminus (A \\cap B)$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Skript S. 6, Beweis über die Aussagen „$x \\in \\dots$“."
+  },
+  {
+    "id": "analysis-q019",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? Die Verneinung von „Alle Studierenden lernen“ ist „Kein Studierender lernt“.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Richtig: „Es gibt (mindestens) einen Studierenden, der nicht lernt.“"
+  },
+  {
+    "id": "analysis-q020",
+    "thema": "Logik und Mengen",
+    "frage": "Richtig oder falsch? Jede Aussageform lässt sich nur mit $\\neg$, $\\wedge$ und $\\vee$ ausdrücken.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Bemerkung 1 – z. B. über die disjunktive Normalform."
+  },
+  {
+    "id": "analysis-q021",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? $f: \\mathbb Z \\to \\mathbb Z$, $f(n) = 2n$ ist surjektiv.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Ungerade Zahlen werden nicht getroffen. Injektiv ist sie aber."
+  },
+  {
+    "id": "analysis-q022",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? $f: \\mathbb R \\to (0, \\infty)$, $f(x) = e^x$ ist bijektiv.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Streng monoton wachsend (injektiv), und jedes $y > 0$ hat das Urbild $\\ln y$."
+  },
+  {
+    "id": "analysis-q023",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? Für jede Funktion gilt $f(f^{-1}(U)) = U$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Nur $\\subseteq$. Bei nicht surjektiven $f$ kann $U$ Elemente haben, die nicht getroffen werden."
+  },
+  {
+    "id": "analysis-q024",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? Für jede Funktion gilt $f^{-1}(f(M)) \\supseteq M$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Jedes $a \\in M$ hat sein Bild in $f(M)$, liegt also im Urbild."
+  },
+  {
+    "id": "analysis-q025",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? Eine Funktion zwischen zwei gleich großen endlichen Mengen, die injektiv ist, ist auch surjektiv.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$n$ verschiedene Bilder in einer $n$-elementigen Menge – das ist schon alles (Blatt 2, Aufgabe 4c)."
+  },
+  {
+    "id": "analysis-q026",
+    "thema": "Abbildungen",
+    "frage": "Richtig oder falsch? $f(X \\cap Y) = f(X) \\cap f(Y)$ gilt für jede Funktion.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Gegenbeispiel $f(x) = x^2$, $X = \\{-1\\}$, $Y = \\{1\\}$. Für injektive $f$ stimmt es."
+  },
+  {
+    "id": "analysis-q027",
+    "thema": "Vollständige Induktion",
+    "frage": "Richtig oder falsch? Für einen Induktionsbeweis reicht es, den Induktionsschritt zu zeigen.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Ohne Induktionsanfang gibt es nichts, von dem aus man „hochsteigen“ könnte (Bemerkung 5)."
+  },
+  {
+    "id": "analysis-q028",
+    "thema": "Vollständige Induktion",
+    "frage": "Richtig oder falsch? $2^n > n^2$ gilt für alle $n \\in \\mathbb N$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Für $n = 2, 3, 4$ ist es falsch ($8 < 9$ bei $n = 3$) – erst ab $n = 5$ (Beispiel 9)."
+  },
+  {
+    "id": "analysis-q029",
+    "thema": "Vollständige Induktion",
+    "frage": "Richtig oder falsch? $\\sum_{k=0}^n \\binom nk = 2^n$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Binomischer Lehrsatz mit $x = y = 1$; Anzahl aller Teilmengen."
+  },
+  {
+    "id": "analysis-q030",
+    "thema": "Vollständige Induktion",
+    "frage": "Richtig oder falsch? Im Induktionsschritt der Bernoulli-Ungleichung wird $x > -1$ gebraucht.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Man multipliziert die IV mit $1 + x$ – das darf man nur bei $1 + x > 0$ ohne das Zeichen umzudrehen."
+  },
+  {
+    "id": "analysis-q031",
+    "thema": "Vollständige Induktion",
+    "frage": "Richtig oder falsch? $\\binom{n}{k} = \\binom{n}{n-k}$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Eine $k$-Teilmenge auszuwählen ist dasselbe, wie die $n-k$ übrigen Elemente auszuwählen."
+  },
+  {
+    "id": "analysis-q032",
+    "thema": "Zahlbereiche",
+    "frage": "Richtig oder falsch? Multipliziert man eine Ungleichung mit $x - 3$, bleibt das Zeichen immer gleich.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Nur für $x - 3 > 0$. Für $x < 3$ dreht es sich um – Fallunterscheidung!"
+  },
+  {
+    "id": "analysis-q033",
+    "thema": "Zahlbereiche",
+    "frage": "Richtig oder falsch? $\\mathbb Z$ ist ein Körper.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$2$ hat in $\\mathbb Z$ kein multiplikatives Inverses. $\\mathbb Z$ ist ein Ring, $\\mathbb Q$ ein Körper."
+  },
+  {
+    "id": "analysis-q034",
+    "thema": "Zahlbereiche",
+    "frage": "Richtig oder falsch? Der Beweis „$\\sqrt 2 \\notin \\mathbb Q$“ funktioniert wörtlich auch für $\\sqrt 4$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Der Schritt „$4 \\mid p^2 \\Rightarrow 4 \\mid p$“ ist falsch ($p = 2$). Er klappt nur für quadratfreie Zahlen."
+  },
+  {
+    "id": "analysis-q035",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Jede konvergente Folge ist beschränkt.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Ab einem $N$ liegen alle Glieder in $(a - 1, a + 1)$, davor nur endlich viele."
+  },
+  {
+    "id": "analysis-q036",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Jede beschränkte Folge ist konvergent.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$(-1)^n$ ist beschränkt, aber divergent. Bolzano-Weierstraß liefert nur eine konvergente **Teil**folge."
+  },
+  {
+    "id": "analysis-q037",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Jede monotone Folge ist beschränkt.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$a_n = n$ ist monoton und unbeschränkt."
+  },
+  {
+    "id": "analysis-q038",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Gilt $|a_{n+1} - a_n| \\to 0$, dann ist $(a_n)$ eine Cauchy-Folge.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Gegenbeispiel $a_n = \\sum_{k=1}^n \\frac1k$: Differenzen $\\frac{1}{n+1} \\to 0$, aber $a_n \\to \\infty$."
+  },
+  {
+    "id": "analysis-q039",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Eine Folge mit zwei verschiedenen Häufungswerten kann nicht konvergieren.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Sonst hätte sie zwei Grenzwerte (jede Teilfolge konvergiert gegen den Grenzwert)."
+  },
+  {
+    "id": "analysis-q040",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Ist $(a_n) \\to 0$ und $(b_n)$ beschränkt, dann gilt $a_n b_n \\to 0$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$|a_n b_n| \\le M|a_n| \\to 0$."
+  },
+  {
+    "id": "analysis-q041",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? Konvergiert $(a_n^2)$, dann konvergiert auch $(a_n)$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$a_n = (-1)^n$: $a_n^2 = 1$ konvergiert, $a_n$ nicht."
+  },
+  {
+    "id": "analysis-q042",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? $\\lim_{n\\to\\infty} \\sqrt[n]{n} = 1$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Beispiel 37 im Skript – wichtig fürs Wurzelkriterium."
+  },
+  {
+    "id": "analysis-q043",
+    "thema": "Folgen und Grenzwerte",
+    "frage": "Richtig oder falsch? $\\lim_{n\\to\\infty}\\left(1 + \\frac{1}{n}\\right)^{2n} = e^2$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$\\left((1+\\frac1n)^n\\right)^2 \\to e^2$."
+  },
+  {
+    "id": "analysis-q044",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Gilt $a_n \\to 0$, dann konvergiert $\\sum a_n$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Die harmonische Reihe $\\sum \\frac1n$ divergiert."
+  },
+  {
+    "id": "analysis-q045",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? $\\sum_{n=1}^\\infty \\frac{1}{n^2}$ konvergiert.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Majorante $\\frac{2}{n(n+1)}$ (Teleskop) – Beispiel 22."
+  },
+  {
+    "id": "analysis-q046",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Liefert das Quotientenkriterium $q = 1$, so divergiert die Reihe.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "$q = 1$ heißt **keine Aussage**: $\\sum\\frac1n$ divergiert, $\\sum \\frac1{n^2}$ konvergiert – beide haben $q = 1$."
+  },
+  {
+    "id": "analysis-q047",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Jede absolut konvergente Reihe ist konvergent.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Satz 2.8.15 (Cauchy-Kriterium mit Dreiecksungleichung)."
+  },
+  {
+    "id": "analysis-q048",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? $\\sum_{n=1}^\\infty \\frac{(-1)^n}{n}$ ist absolut konvergent.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Sie konvergiert (Leibniz), aber $\\sum \\frac1n$ divergiert – also nur **bedingt** konvergent."
+  },
+  {
+    "id": "analysis-q049",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? $\\sum_{n=0}^\\infty \\left(\\frac23\\right)^n = 3$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "Geometrische Reihe: $\\frac{1}{1 - 2/3} = 3$."
+  },
+  {
+    "id": "analysis-q050",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Für $\\sum \\frac{n^5}{2^n}$ ist das Quotientenkriterium eine gute Wahl.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      0
+    ],
+    "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\left(\\frac{n+1}{n}\\right)^5 \\frac12 \\to \\frac12 < 1$ ⇒ konvergent."
+  },
+  {
+    "id": "analysis-q051",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Für $\\sum \\frac{3n^2 + 1}{n^4 + n}$ hilft das Quotientenkriterium.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Bei Polynombrüchen liefert es immer 1. Besser: Vergleich mit $\\sum\\frac1{n^2}$ ⇒ konvergent."
+  },
+  {
+    "id": "analysis-q052",
+    "thema": "Reihen",
+    "frage": "Richtig oder falsch? Sind $\\sum a_n = A$ und $\\sum b_n = B$, dann ist $\\sum a_n b_n = AB$.",
+    "optionen": [
+      "Richtig",
+      "Falsch"
+    ],
+    "richtig": [
+      1
+    ],
+    "erklaerung": "Gegenbeispiel $a_n = b_n = 2^{-n}$ ($n \\ge 1$): $A = B = 1$, $\\sum 4^{-n} = \\frac13$."
   }
 ]

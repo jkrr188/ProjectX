@@ -1,0 +1,292 @@
+{
+  "titel": "Blatt 4 – √n, Grenzwert-Definition, Rechenregeln",
+  "quelle": "material/sheets/Analysis_1_Blatt4_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b4-1",
+      "titel": "√10 irrational – und warum der Beweis bei √4 scheitert",
+      "thema": "Zahlbereiche",
+      "frage": "Im Skript (S. 24) wird bewiesen, dass es kein $c \\in \\mathbb Q$ mit $c^2 = 2$ gibt.\n\n(a) Modifiziere den Beweis für $c^2 = 10$.\n\n(b) Versuche dasselbe für $c^2 = 4$ – an welcher Stelle scheitert der „Beweis“?\n\n(c) Für welche $n \\in \\mathbb N$ funktioniert dieser Beweis?",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) Annahme $c = \\frac pq$ mit $\\mathrm{ggT}(p,q) = 1$. Dann $p^2 = 10q^2$, also $10 \\mid p^2$, d. h. $2 \\mid p^2$ und $5 \\mid p^2$. Weil 2 und 5 **Primzahlen** sind, folgt $2 \\mid p$ und $5 \\mid p$, also $10 \\mid p$, $p = 10p'$. Einsetzen: $100p'^2 = 10q^2 \\Rightarrow 10p'^2 = q^2$, genauso $10 \\mid q$. Dann $10 \\mid \\mathrm{ggT}(p,q)$ – Widerspruch.\n\n(b) Der Schritt „$4 \\mid p^2 \\Rightarrow 4 \\mid p$“ ist **falsch** (Gegenbeispiel $p = 2$: $4 \\mid 4$, aber $4 \\nmid 2$). Natürlich – $\\sqrt 4 = 2 \\in \\mathbb Q$.\n\n(c) Für alle $n \\ge 2$, die **quadratfrei** sind (kein Primfaktor kommt doppelt vor, z. B. 2, 3, 5, 6, 7, 10, 11, 13, 14, 15 …): dann folgt aus $n \\mid p^2$, dass jeder Primfaktor von $n$ auch $p$ teilt, also $n \\mid p$. (Allgemein ist $\\sqrt n$ für jede Nicht-Quadratzahl irrational – dafür braucht man aber eine verfeinerte Argumentation.)",
+      "tipps": [
+        "Entscheidend ist: Wenn eine **Primzahl** $p_0$ ein Produkt $p \\cdot p$ teilt, teilt sie $p$.",
+        "Bei 4 = 2·2 klappt genau dieser Schritt nicht."
+      ]
+    },
+    {
+      "id": "ana-b4-2",
+      "titel": "Grenzwert per Definition: (3n−1)/(2n+5)",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Beweise **direkt mit der Definition** des Grenzwerts, dass\n\n$$ a_n = \\frac{3 n - 1}{2 n + 5} $$\n\nkonvergiert.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Bestimme zuerst den Grenzwert $a$ (Rechenregeln, durch die höchste Potenz kürzen).",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "",
+          "loesung": "$a = \\frac{3}{2}$"
+        },
+        {
+          "frage": "Bringe $a_n - a$ auf einen Bruch und vereinfache.",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "",
+          "loesung": "$a_n - a = - \\frac{17}{2 \\left(2 n + 5\\right)}$"
+        },
+        {
+          "frage": "Schätze ab: Finde eine Konstante $C$ mit $|a_n - a| \\le \\frac{C}{n}$ für **alle** $n \\ge 1$.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Zähler nach oben, Nenner nach unten abschätzen (z. B. $2n^2 - n \\ge n^2$ für $n \\ge 1$). Jedes größere $C$ geht auch.",
+          "loesung": "z. B. $C = \\frac{17}{4}$"
+        },
+        {
+          "frage": "Wähle $N(\\varepsilon)$ so, dass $|a_n - a| < \\varepsilon$ für alle $n > N(\\varepsilon)$ (schreibe `eps` für $\\varepsilon$).",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in eps, z. B. 4/eps"
+          },
+          "erklaerung": "Für $n > N$ gilt $|a_n - a| \\le \\frac{\\frac{17}{4}}{n} < \\frac{\\frac{17}{4}}{N} = \\varepsilon$ ∎",
+          "loesung": "z. B. $N(\\varepsilon) = \\frac{\\frac{17}{4}}{\\varepsilon}$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "3/2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "-17/(2*(2*n + 5))"
+          },
+          {
+            "typ": "schranke",
+            "term": "-17/(2*(2*n + 5))",
+            "beispiel": "17/4"
+          },
+          {
+            "typ": "n_von_eps",
+            "folge": "(3*n - 1)/(2*n + 5)",
+            "grenzwert": "3/2",
+            "beispiel": "17/4/eps"
+          }
+        ]
+      },
+      "tipps": [
+        "Ziel: $|a_n - a|$ durch etwas Einfaches wie $\\frac{C}{n}$ nach oben abschätzen.",
+        "Zähler vergrößern (Beträge, $|{-17}| = 17$), Nenner verkleinern (Terme weglassen, die positiv sind).",
+        "Dann $\\frac{C}{n} < \\varepsilon \\Leftrightarrow n > \\frac{C}{\\varepsilon}$ – so findet man $N$."
+      ],
+      "loesung": "Grenzwert $a = \\frac{3}{2}$. Es gilt $|a_n - a| = \\left|- \\frac{17}{2 \\left(2 n + 5\\right)}\\right| \\le \\frac{\\frac{17}{4}}{n}$ für alle $n \\ge 1$.\n\nSei $\\varepsilon > 0$ beliebig. Wähle $N = \\left\\lceil \\frac{\\frac{17}{4}}{\\varepsilon} \\right\\rceil$. Dann gilt für alle $n > N$:\n\n$$ |a_n - a| \\le \\frac{\\frac{17}{4}}{n} < \\frac{\\frac{17}{4}}{N} \\le \\varepsilon. $$\n\nNach Definition 2.6.2 konvergiert $a_n$ gegen $\\frac{3}{2}$ ∎"
+    },
+    {
+      "id": "ana-b4-3",
+      "titel": "Grenzwert per Definition: (4n²−7n+12)/(2n²−n)",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Beweise **direkt mit der Definition** des Grenzwerts, dass\n\n$$ a_n = \\frac{4 n^{2} - 7 n + 12}{2 n^{2} - n} $$\n\nkonvergiert.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Bestimme zuerst den Grenzwert $a$ (Rechenregeln, durch die höchste Potenz kürzen).",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "",
+          "loesung": "$a = 2$"
+        },
+        {
+          "frage": "Bringe $a_n - a$ auf einen Bruch und vereinfache.",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "",
+          "loesung": "$a_n - a = - \\frac{5 n - 12}{n \\left(2 n - 1\\right)}$"
+        },
+        {
+          "frage": "Schätze ab: Finde eine Konstante $C$ mit $|a_n - a| \\le \\frac{C}{n}$ für **alle** $n \\ge 1$.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Zähler nach oben, Nenner nach unten abschätzen (z. B. $2n^2 - n \\ge n^2$ für $n \\ge 1$). Jedes größere $C$ geht auch.",
+          "loesung": "z. B. $C = 7$"
+        },
+        {
+          "frage": "Wähle $N(\\varepsilon)$ so, dass $|a_n - a| < \\varepsilon$ für alle $n > N(\\varepsilon)$ (schreibe `eps` für $\\varepsilon$).",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in eps, z. B. 4/eps"
+          },
+          "erklaerung": "Für $n > N$ gilt $|a_n - a| \\le \\frac{7}{n} < \\frac{7}{N} = \\varepsilon$ ∎",
+          "loesung": "z. B. $N(\\varepsilon) = \\frac{7}{\\varepsilon}$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "-(5*n - 12)/(n*(2*n - 1))"
+          },
+          {
+            "typ": "schranke",
+            "term": "-(5*n - 12)/(n*(2*n - 1))",
+            "beispiel": "7"
+          },
+          {
+            "typ": "n_von_eps",
+            "folge": "(4*n**2 - 7*n + 12)/(2*n**2 - n)",
+            "grenzwert": "2",
+            "beispiel": "7/eps"
+          }
+        ]
+      },
+      "tipps": [
+        "Ziel: $|a_n - a|$ durch etwas Einfaches wie $\\frac{C}{n}$ nach oben abschätzen.",
+        "Zähler vergrößern (Beträge, $|{-17}| = 17$), Nenner verkleinern (Terme weglassen, die positiv sind).",
+        "Dann $\\frac{C}{n} < \\varepsilon \\Leftrightarrow n > \\frac{C}{\\varepsilon}$ – so findet man $N$."
+      ],
+      "loesung": "Grenzwert $a = 2$. Es gilt $|a_n - a| = \\left|- \\frac{5 n - 12}{n \\left(2 n - 1\\right)}\\right| \\le \\frac{7}{n}$ für alle $n \\ge 1$.\n\nSei $\\varepsilon > 0$ beliebig. Wähle $N = \\left\\lceil \\frac{7}{\\varepsilon} \\right\\rceil$. Dann gilt für alle $n > N$:\n\n$$ |a_n - a| \\le \\frac{7}{n} < \\frac{7}{N} \\le \\varepsilon. $$\n\nNach Definition 2.6.2 konvergiert $a_n$ gegen $2$ ∎"
+    },
+    {
+      "id": "ana-b4-4",
+      "titel": "Grenzwerte mit Rechenregeln",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Berechne mit den Rechenregeln für Grenzwerte:\n\n(a) $\\displaystyle\\lim_{n\\to\\infty}\\frac{n^2 - n + 9}{4n^3 + n^2}$ (b) $\\displaystyle\\lim_{n\\to\\infty}\\left(\\frac{n^2}{n+1} - \\frac{n^2}{n-1}\\right)$\n\n(c) $\\displaystyle\\lim_{n\\to\\infty}\\frac{4n^3 - 2n + 7}{5n^3 + n^2 - 3}$ (d) $\\displaystyle\\lim_{n\\to\\infty}\\frac{3(2^n + 5^n)}{5^{n+1} - 4^n}$",
+      "eingabe": {
+        "typ": "felder",
+        "felder": [
+          {
+            "name": "a",
+            "label": "(a)"
+          },
+          {
+            "name": "b",
+            "label": "(b)"
+          },
+          {
+            "name": "c",
+            "label": "(c)"
+          },
+          {
+            "name": "d",
+            "label": "(d)"
+          }
+        ]
+      },
+      "check": {
+        "typ": "felder",
+        "felder": {
+          "a": "0",
+          "b": "-2",
+          "c": "4/5",
+          "d": "3/5"
+        }
+      },
+      "tipps": [
+        "Durch die höchste Potenz kürzen ($n^3$ bzw. $5^n$).",
+        "(b): erst auf einen Bruch bringen: $\\frac{n^2(n-1) - n^2(n+1)}{n^2 - 1}$."
+      ],
+      "loesung": "(a) $\\frac{1/n - 1/n^2 + 9/n^3}{4 + 1/n} \\to \\frac{0}{4} = 0$\n\n(b) $\\frac{-2n^2}{n^2-1} = \\frac{-2}{1 - 1/n^2} \\to -2$\n\n(c) $\\frac{4 - 2/n^2 + 7/n^3}{5 + 1/n - 3/n^3} \\to \\frac45$\n\n(d) $\\frac{3((2/5)^n + 1)}{5 - (4/5)^n} \\to \\frac35$"
+    },
+    {
+      "frage": "Sei $a_n = 2 - \\frac{4}{n+1} + (-1)^n\\left(3 + \\frac2n\\right)$ für $n \\ge 1$. Beweise, dass $(a_n)$ **nicht** konvergiert.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Bestimme die Grenzwerte der Teilfolgen für gerade bzw. ungerade $n$ (also alle Häufungswerte).",
+          "eingabe": {
+            "typ": "menge"
+          },
+          "erklaerung": "$a_{2k} = 2 - \\frac{4}{2k+1} + 3 + \\frac{2}{2k} \\to 5$, $a_{2k+1} = 2 - \\frac{4}{2k+2} - 3 - \\frac{2}{2k+1} \\to -1$.",
+          "loesung": "$5$ und $-1$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "menge",
+            "werte": [
+              "5",
+              "-1"
+            ]
+          }
+        ]
+      },
+      "id": "ana-b4-5",
+      "titel": "Nicht konvergent: Beweis",
+      "thema": "Folgen und Grenzwerte",
+      "tipps": [
+        "Getrennt für gerade und ungerade $n$ ansehen.",
+        "Für den Cauchy-Weg: $|a_{n+1} - a_n|$ ist für große $n$ ungefähr 6."
+      ],
+      "loesung": "**Über Teilfolgen**: $a_{2k} \\to 5$, $a_{2k+1} \\to -1$. Eine konvergente Folge hat höchstens einen Grenzwert (Satz 2.6.7), und jede Teilfolge hätte denselben Grenzwert – Widerspruch.\n\n**Direkt mit Cauchy**: Für $n \\ge 1$ ist $|a_{n+1} - a_n| \\ge 6 - \\frac{4}{n+1}\\cdot\\ldots \\ge 6 - 4 = 2$ (die $(-1)^n$-Anteile liegen $\\approx 6$ auseinander, die Korrekturterme sind zusammen $< 4$). Für $\\varepsilon = 1$ gibt es also kein $N$ mit $|a_m - a_n| < \\varepsilon$ für alle $m, n > N$ – keine Cauchy-Folge, also nicht konvergent."
+    },
+    {
+      "id": "ana-b4-6",
+      "titel": "Richtig oder falsch? (Folgen)",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Richtig oder falsch? (Mehrfachauswahl: markiere alle **richtigen** Aussagen.)\n\n(a) Jede beschränkte Folge ist konvergent.\n\n(b) Konvergiert $(a_n^2)$, dann konvergiert auch $(a_n)$.\n\n(c) Konvergiert $(a_n)$ gegen 0 und ist $(b_n)$ beschränkt, dann konvergiert $(a_n b_n)$ gegen 0.",
+      "eingabe": {
+        "typ": "auswahl",
+        "mehrfach": true,
+        "optionen": [
+          "(a)",
+          "(b)",
+          "(c)"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          2
+        ]
+      },
+      "tipps": [
+        "Die Folge $(-1)^n$ ist ein Gegenbeispiel für vieles.",
+        "(c): $|a_n b_n| \\le M|a_n|$."
+      ],
+      "loesung": "(a) **falsch**: $a_n = (-1)^n$ ist beschränkt, aber divergent.\n\n(b) **falsch**: $a_n = (-1)^n$, $a_n^2 = 1$ konvergiert.\n\n(c) **richtig**: $|b_n| \\le M$ ⇒ $|a_n b_n - 0| \\le M |a_n| < M \\cdot \\frac{\\varepsilon}{M} = \\varepsilon$ für $n \\ge N$ (wähle $N$ zu $\\varepsilon/M$)."
+    },
+    {
+      "id": "ana-b4-bonus",
+      "titel": "Bonus: Cesàro-Mittel",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Sei $a_n \\to a$ und $c_n = \\frac{a_1 + \\dots + a_n}{n}$. Beweise $c_n \\to a$. Gilt die Umkehrung?",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "Sei $\\varepsilon > 0$, wähle $N$ mit $|a_k - a| < \\varepsilon/2$ für $k > N$. Dann\n\n$$ |c_n - a| \\le \\frac{1}{n}\\sum_{k=1}^{N}|a_k - a| + \\frac1n\\sum_{k=N+1}^{n}|a_k - a| \\le \\frac{S_N}{n} + \\frac{\\varepsilon}{2}, $$\n\nund $\\frac{S_N}{n} < \\frac\\varepsilon2$ für $n$ groß genug. **Umkehrung falsch**: $a_n = (-1)^n$ divergiert, aber $c_n \\to 0$.",
+      "tipps": [
+        "Teile die Summe in die ersten $N$ Glieder (fester Wert, durch $n$ geteilt → 0) und den Rest (alle nahe an $a$)."
+      ]
+    }
+  ]
+}

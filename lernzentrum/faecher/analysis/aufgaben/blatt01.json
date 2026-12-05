@@ -1,0 +1,484 @@
+{
+  "titel": "Blatt 1 – Terme, Logik, Mengen",
+  "quelle": "material/sheets/Analysis_1_Blatt1_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b1-1",
+      "titel": "Terme vereinfachen",
+      "thema": "Ungleichungen und Terme",
+      "frage": "Vereinfache so weit wie möglich und überlege, für welche Werte von $x$ bzw. $x, y$ die Ausdrücke definiert sind:\n\n(a) $\\displaystyle\\frac{1}{x-1} - \\frac{2}{x^2-1} + \\frac{1}{x+1}$\n\n(b) $\\displaystyle\\frac{x^3-y^3}{x-y} - (x+y)^2$\n\n(c) $\\displaystyle\\frac{x^2-4xy+4y^2}{x^2-4y^2}\\cdot\\frac{x+2y}{x-2y}$",
+      "eingabe": {
+        "typ": "felder",
+        "felder": [
+          {
+            "name": "a",
+            "label": "(a) vereinfacht"
+          },
+          {
+            "name": "b",
+            "label": "(b) vereinfacht"
+          },
+          {
+            "name": "c",
+            "label": "(c) vereinfacht"
+          }
+        ]
+      },
+      "check": {
+        "typ": "terme",
+        "felder": {
+          "a": "2/(x+1)",
+          "b": "-x*y",
+          "c": "1"
+        }
+      },
+      "tipps": [
+        "Binomische Formeln: $x^2 - 1 = (x-1)(x+1)$, $x^2 - 4y^2 = (x-2y)(x+2y)$, $x^2 - 4xy + 4y^2 = (x-2y)^2$.",
+        "Für (b): Polynomdivision $(x^3 - y^3) : (x - y) = x^2 + xy + y^2$.",
+        "Definitionsmenge: Nullstellen aller Nenner ausschließen."
+      ],
+      "loesung": "(a) $D = \\mathbb R \\setminus \\{-1, 1\\}$: $\\frac{x+1-2+x-1}{x^2-1} = \\frac{2x-2}{x^2-1} = \\frac{2}{x+1}$.\n\n(b) $D = \\{(x,y) \\mid x \\ne y\\}$: $x^2 + xy + y^2 - (x^2 + 2xy + y^2) = -xy$.\n\n(c) $D = \\{(x,y) \\mid x \\ne 2y \\wedge x \\ne -2y\\}$: $\\frac{(x-2y)^2 (x+2y)}{(x-2y)(x+2y)(x-2y)} = 1$."
+    },
+    {
+      "id": "ana-b1-2",
+      "titel": "Betragsungleichung",
+      "thema": "Ungleichungen und Terme",
+      "frage": "Bestimme alle $x \\in \\mathbb R$ mit $|x^2 - 1| \\le |x - 1|$. Gib die Lösungsmenge an.",
+      "eingabe": {
+        "typ": "intervall"
+      },
+      "check": {
+        "typ": "intervall",
+        "wert": "Union(Interval(-2, 0), FiniteSet(1))",
+        "beispiel": "[-2, 0] ∪ {1}"
+      },
+      "tipps": [
+        "Fallunterscheidung an den Nullstellen $\\pm 1$ der Beträge: $(-\\infty, -1]$, $(-1, 1]$, $(1, \\infty)$.",
+        "Im Fall $x \\le -1$: $x^2 - 1 \\le 1 - x \\Leftrightarrow 0 \\le -(x-1)(x+2)$.",
+        "Am Ende die Lösungen der Fälle vereinigen."
+      ],
+      "loesung": "**Fall 1** $x \\le -1$: $x^2 - 1 \\le 1 - x \\Leftrightarrow 0 \\le -(x-1)(x+2)$ ⇒ $x \\in [-2, 1]$, mit dem Bereich: $[-2, -1]$.\n\n**Fall 2** $-1 < x \\le 1$: $1 - x^2 \\le 1 - x \\Leftrightarrow 0 \\le x(x-1)$ ⇒ $x \\le 0$ oder $x \\ge 1$, mit dem Bereich: $(-1, 0] \\cup \\{1\\}$.\n\n**Fall 3** $x > 1$: $x^2 - 1 \\le x - 1 \\Leftrightarrow 0 \\le -x(x-1)$ ⇒ $x \\in [0,1]$, mit dem Bereich: $\\emptyset$.\n\nInsgesamt $\\mathbb L = [-2, 0] \\cup \\{1\\}$."
+    },
+    {
+      "id": "ana-b1-3",
+      "titel": "Polynomdivision",
+      "thema": "Ungleichungen und Terme",
+      "frage": "Führe die Polynomdivision (mit Rest) durch:\n\n(a) $(x^4 - 8x^2 - 6) : (x - 3)$\n\n(b) $(x^5 + 1) : (x^3 + 2x^2)$",
+      "eingabe": {
+        "typ": "felder",
+        "felder": [
+          {
+            "name": "qa",
+            "label": "(a) Quotient"
+          },
+          {
+            "name": "ra",
+            "label": "(a) Rest"
+          },
+          {
+            "name": "qb",
+            "label": "(b) Quotient"
+          },
+          {
+            "name": "rb",
+            "label": "(b) Rest"
+          }
+        ]
+      },
+      "check": {
+        "typ": "terme",
+        "felder": {
+          "qa": "x**3 + 3*x**2 + x + 3",
+          "ra": "3",
+          "qb": "x**2 - 2*x + 4",
+          "rb": "-8*x**2 + 1"
+        }
+      },
+      "tipps": [
+        "Fehlende Potenzen mit 0 auffüllen: $x^4 + 0x^3 - 8x^2 + 0x - 6$.",
+        "Höchste Potenz durch höchste Potenz, zurückmultiplizieren, abziehen."
+      ],
+      "loesung": "(a) $x^4 - 8x^2 - 6 = (x^3 + 3x^2 + x + 3)(x - 3) + 3$\n\n(b) $x^5 + 1 = (x^2 - 2x + 4)(x^3 + 2x^2) - 8x^2 + 1$"
+    },
+    {
+      "frage": "Gegeben ist $p(x) = x^3 - 2x^2 - x + 2$.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "(a) Berechne $p(1)$.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$x = 1$ ist also Nullstelle.",
+          "loesung": "$p(1) = 1 - 2 - 1 + 2 = 0$"
+        },
+        {
+          "frage": "(b) Führe $p(x) : (x - 1)$ durch.",
+          "eingabe": {
+            "typ": "ausdruck"
+          },
+          "erklaerung": "Rest 0.",
+          "loesung": "$x^2 - x - 2$"
+        },
+        {
+          "frage": "(c) Gib alle Nullstellen von $p$ an.",
+          "eingabe": {
+            "typ": "menge"
+          },
+          "erklaerung": "Vieta: $x_1 + x_2 = 1$, $x_1 x_2 = -2$ ⇒ $2$ und $-1$. Also $p(x) = (x-1)(x-2)(x+1)$.",
+          "loesung": "$1, 2, -1$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "0"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "x**2 - x - 2"
+          },
+          {
+            "typ": "menge",
+            "werte": [
+              "1",
+              "2",
+              "-1"
+            ]
+          }
+        ]
+      },
+      "id": "ana-b1-4",
+      "titel": "Nullstellen und Linearfaktoren",
+      "thema": "Ungleichungen und Terme",
+      "tipps": [
+        "Nach der Division bleibt ein quadratisches Polynom."
+      ],
+      "loesung": "$p(x) = (x-1)(x-2)(x+1)$"
+    },
+    {
+      "id": "ana-b1-5",
+      "titel": "Wahrheitstafel: äquivalent?",
+      "thema": "Logik und Mengen",
+      "frage": "Überprüfe mit einer Wahrheitstafel, ob die Aussagen $(A \\to B) \\to C$ und $(A \\wedge B) \\to C$ logisch äquivalent sind.",
+      "eingabe": {
+        "typ": "auswahl",
+        "optionen": [
+          "Ja, äquivalent",
+          "Nein"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          1
+        ]
+      },
+      "tabelle": [
+        [
+          "A",
+          "B",
+          "C",
+          "A → B",
+          "(A → B) → C",
+          "A ∧ B",
+          "(A ∧ B) → C"
+        ],
+        [
+          "W",
+          "W",
+          "W",
+          "W",
+          "W",
+          "W",
+          "W"
+        ],
+        [
+          "W",
+          "W",
+          "F",
+          "W",
+          "F",
+          "W",
+          "F"
+        ],
+        [
+          "W",
+          "F",
+          "W",
+          "F",
+          "W",
+          "F",
+          "W"
+        ],
+        [
+          "W",
+          "F",
+          "F",
+          "F",
+          "W",
+          "F",
+          "W"
+        ],
+        [
+          "F",
+          "W",
+          "W",
+          "W",
+          "W",
+          "F",
+          "W"
+        ],
+        [
+          "F",
+          "W",
+          "F",
+          "W",
+          "F",
+          "F",
+          "W"
+        ],
+        [
+          "F",
+          "F",
+          "W",
+          "W",
+          "W",
+          "F",
+          "W"
+        ],
+        [
+          "F",
+          "F",
+          "F",
+          "W",
+          "F",
+          "F",
+          "W"
+        ]
+      ],
+      "tipps": [
+        "8 Zeilen (W W W bis F F F), Zwischenspalten $A \\to B$ und $A \\wedge B$.",
+        "Schau besonders auf die Zeilen mit $C = F$."
+      ],
+      "loesung": "**Nicht äquivalent.** Z. B. bei $A = F$, $B = W$, $C = F$: $A \\to B$ ist W, also $(A \\to B) \\to C$ = F; aber $A \\wedge B$ ist F, also $(A \\wedge B) \\to C$ = W. (Ebenso bei $A = F, B = F, C = F$.)"
+    },
+    {
+      "id": "ana-b1-6",
+      "titel": "Formel zum gewünschten Ausgang",
+      "thema": "Logik und Mengen",
+      "frage": "Verknüpfe $A$, $B$ und $C$ mittels $\\neg$, $\\vee$ und $\\wedge$ so, dass der gewünschte Ausgang $G$ realisiert wird. Vereinfache so weit wie möglich.",
+      "tabelle_frage": [
+        [
+          "A",
+          "B",
+          "C",
+          "G"
+        ],
+        [
+          "W",
+          "W",
+          "W",
+          "W"
+        ],
+        [
+          "W",
+          "W",
+          "F",
+          "W"
+        ],
+        [
+          "W",
+          "F",
+          "W",
+          "F"
+        ],
+        [
+          "W",
+          "F",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "W",
+          "W",
+          "W"
+        ],
+        [
+          "F",
+          "W",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "F",
+          "W",
+          "W"
+        ],
+        [
+          "F",
+          "F",
+          "F",
+          "F"
+        ]
+      ],
+      "eingabe": {
+        "typ": "logik",
+        "variablen": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "check": {
+        "typ": "logik",
+        "tafel": "WWFFWFWF",
+        "variablen": [
+          "A",
+          "B",
+          "C"
+        ],
+        "beispiel": "(A ∧ B) ∨ (¬A ∧ C)"
+      },
+      "tipps": [
+        "Disjunktive Normalform: die 4 Zeilen mit G = W als Konjunktionen, verbunden mit ∨.",
+        "Zeilen 1+2 unterscheiden sich nur in C, Zeilen 5+7 nur in B."
+      ],
+      "loesung": "$(A\\wedge B\\wedge C)\\vee(A\\wedge B\\wedge\\neg C)\\vee(\\neg A\\wedge B\\wedge C)\\vee(\\neg A\\wedge\\neg B\\wedge C)$\n\n$\\Leftrightarrow ((A\\wedge B)\\wedge(C\\vee\\neg C))\\vee((\\neg A\\wedge C)\\wedge(B\\vee\\neg B)) \\Leftrightarrow (A \\wedge B) \\vee (\\neg A \\wedge C)$"
+    },
+    {
+      "id": "ana-b1-7",
+      "titel": "Mengengleichheit beweisen",
+      "thema": "Logik und Mengen",
+      "frage": "Beweise für drei Mengen $A, B, C$:\n\n$$ (A \\cap B) \\setminus C = (A \\setminus C) \\cap (B \\setminus C) $$\n\n(a) mittels Venn-Diagramm, (b) mit einer Wahrheitstafel für $x \\in (A \\cap B)\\setminus C$ und $x \\in (A\\setminus C)\\cap(B \\setminus C)$.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(b) Die Spalten sind identisch – nur in der Zeile $x \\in A, x \\in B, x \\notin C$ steht beide Male W:\n\nAlgebraisch: $x \\in (A\\cap B)\\setminus C \\Leftrightarrow x\\in A \\wedge x \\in B \\wedge x \\notin C \\Leftrightarrow (x\\in A \\wedge x\\notin C) \\wedge (x \\in B \\wedge x \\notin C) \\Leftrightarrow x \\in (A\\setminus C)\\cap(B\\setminus C)$.",
+      "tipps": [
+        "Übersetze: $x \\in A \\setminus C \\Leftrightarrow x \\in A \\wedge x \\notin C$.",
+        "In der Wahrheitstafel: Spalten x∈A, x∈B, x∈C, dann Zwischenspalten."
+      ],
+      "tabelle": [
+        [
+          "x ∈ A",
+          "x ∈ B",
+          "x ∈ C",
+          "x ∈ (A∩B)∖C",
+          "x ∈ (A∖C)∩(B∖C)"
+        ],
+        [
+          "W",
+          "W",
+          "W",
+          "F",
+          "F"
+        ],
+        [
+          "W",
+          "W",
+          "F",
+          "W",
+          "W"
+        ],
+        [
+          "W",
+          "F",
+          "W",
+          "F",
+          "F"
+        ],
+        [
+          "W",
+          "F",
+          "F",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "W",
+          "W",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "W",
+          "F",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "F",
+          "W",
+          "F",
+          "F"
+        ],
+        [
+          "F",
+          "F",
+          "F",
+          "F",
+          "F"
+        ]
+      ]
+    },
+    {
+      "id": "ana-b1-8",
+      "titel": "Richtig oder falsch? (Logik)",
+      "thema": "Logik und Mengen",
+      "frage": "Richtig oder falsch? (Mehrfachauswahl: markiere alle **richtigen** Aussagen.)\n\n(a) „Wenn 2 + 2 = 5, dann ist 1 = 0“ ist in der mathematischen Logik eine wahre Aussage.\n\n(b) Für beliebige Mengen gilt $x \\in A \\setminus B \\Leftrightarrow x \\in A \\wedge x \\notin B$.\n\n(c) Die Verneinung von „Wenn es regnet, wird die Straße nass“ ist „Wenn es nicht regnet, wird die Straße nicht nass“.\n\n(d) $\\forall x \\in \\mathbb R\\ \\exists y \\in \\mathbb R: x < y$ und $\\exists y \\in \\mathbb R\\ \\forall x \\in \\mathbb R: x < y$ sind äquivalent.",
+      "eingabe": {
+        "typ": "auswahl",
+        "mehrfach": true,
+        "optionen": [
+          "(a)",
+          "(b)",
+          "(c)",
+          "(d)"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          0,
+          1
+        ]
+      },
+      "tipps": [
+        "Eine Implikation $A \\to B$ mit falschem $A$ ist immer wahr.",
+        "$\\neg(A \\to B) \\Leftrightarrow A \\wedge \\neg B$.",
+        "Die Reihenfolge von ∀ und ∃ ist wichtig!"
+      ],
+      "loesung": "(a) **richtig**: $A \\to B$ mit $A$, $B$ falsch ist wahr.\n\n(b) **richtig**: Definition von $A \\setminus B$ (Skript S. 6).\n\n(c) **falsch**: $\\neg(A \\to B) \\Leftrightarrow \\neg(\\neg A \\vee B) \\Leftrightarrow A \\wedge \\neg B$ – „Es regnet und die Straße wird nicht nass“.\n\n(d) **falsch**: Die erste ist wahr ($y = x + 1$), die zweite falsch (für $x = y + 1$ gilt $x < y$ nicht)."
+    },
+    {
+      "id": "ana-b1-bonus",
+      "titel": "Bonus: Elemente und Potenzmengen",
+      "thema": "Logik und Mengen",
+      "frage": "Richtig oder falsch? (a) Wenn $A \\in B$ und $B \\subseteq C$, dann $A \\in C$. (b) $\\mathcal P(A \\cap B) = \\mathcal P(A) \\cap \\mathcal P(B)$.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) **Richtig**: $B \\subseteq C$ heißt, jedes Element von $B$ liegt in $C$ – also auch das Element $A$.\n\n(b) **Richtig**: $X \\in \\mathcal P(A\\cap B) \\Leftrightarrow X \\subseteq A \\cap B \\Leftrightarrow \\forall x\\in X: (x\\in A \\wedge x\\in B) \\Leftrightarrow (X \\subseteq A) \\wedge (X \\subseteq B) \\Leftrightarrow X \\in \\mathcal P(A)\\cap\\mathcal P(B)$.",
+      "tipps": [
+        "Unterscheide $\\in$ (Element) und $\\subseteq$ (Teilmenge).",
+        "$X \\in \\mathcal P(M) \\Leftrightarrow X \\subseteq M$."
+      ]
+    }
+  ]
+}

@@ -4,10 +4,16 @@
   "langname": "Analysis",
   "icon": "∫",
   "farbe": "#a855f7",
-  "beschreibung": "Folgen, Reihen, Stetigkeit, Differential- und Integralrechnung, Taylor",
+  "beschreibung": "Logik, Mengen, Induktion, Folgen, Reihen – später Stetigkeit, Differential- und Integralrechnung",
   "themen": [
+    "Logik und Mengen",
+    "Abbildungen",
+    "Vollständige Induktion",
+    "Zahlbereiche",
+    "Ungleichungen und Terme",
     "Folgen und Grenzwerte",
     "Reihen",
+    "Grenzwerte von Funktionen",
     "Stetigkeit",
     "Differentialrechnung",
     "Taylor",
@@ -16,5 +22,398 @@
   ],
   "werkzeuge": [
     "plotter"
+  ],
+  "klausur": {
+    "titel": "Analysis-Klausur: Kapitel 0–2",
+    "datum": "2026-12-09",
+    "dauer": 90,
+    "stoff": "Kapitel 0 (Logik, Mengen, Abbildungen), Kapitel 1 (Induktion, Binomialkoeffizienten), Kapitel 2 bis 2.8 (Zahlbereiche, Folgen, Reihen) – ohne komplexe Zahlen",
+    "hilfsmittel": "Skript (mit eigenen Randnotizen)",
+    "themen": [
+      "Logik und Mengen",
+      "Abbildungen",
+      "Vollständige Induktion",
+      "Zahlbereiche",
+      "Ungleichungen und Terme",
+      "Folgen und Grenzwerte",
+      "Reihen"
+    ],
+    "bloecke": [
+      {
+        "titel": "Logik",
+        "punkte": 6,
+        "generatoren": [
+          "ana.normalform",
+          "ana.aequivalenz",
+          "ana.verneinung"
+        ]
+      },
+      {
+        "titel": "Mengen und Abbildungen",
+        "punkte": 5,
+        "generatoren": [
+          "ana.mengen",
+          "ana.abbildungen",
+          "ana.bild_urbild"
+        ]
+      },
+      {
+        "titel": "Ungleichung",
+        "punkte": 5,
+        "generatoren": [
+          "ana.ungleichung"
+        ]
+      },
+      {
+        "titel": "Vollständige Induktion",
+        "punkte": 8,
+        "generatoren": [
+          "ana.induktion",
+          "ana.teilbarkeit",
+          "ana.induktion_ungl"
+        ]
+      },
+      {
+        "titel": "Grenzwerte",
+        "punkte": 6,
+        "generatoren": [
+          "ana.grenzwerte",
+          "ana.e_folgen"
+        ]
+      },
+      {
+        "titel": "Folgen: Definition, Häufungswerte, Rekursion",
+        "punkte": 8,
+        "generatoren": [
+          "ana.eps_n",
+          "ana.haeufungswerte",
+          "ana.rekursiv"
+        ]
+      },
+      {
+        "titel": "Reihen",
+        "punkte": 8,
+        "generatoren": [
+          "ana.konvergenz",
+          "ana.reihenwert"
+        ]
+      },
+      {
+        "titel": "Richtig oder falsch?",
+        "punkte": 4,
+        "quiz": 4
+      }
+    ],
+    "trainer": [
+      {
+        "titel": "🧩 Beweis-Trainer",
+        "text": "Induktion, Teilbarkeit, Ungleichungen und ε-N-Beweise Schritt für Schritt – jeder Schritt wird sofort geprüft.",
+        "link": "#/fach/analysis/ueben/ana.induktion,ana.teilbarkeit,ana.induktion_ungl,ana.eps_n"
+      },
+      {
+        "titel": "📊 Konvergenz-Trainer",
+        "text": "Reihe sehen → Kriterium wählen → Kenngröße ausrechnen → Ergebnis. Auch „q = 1, keine Aussage“-Fallen.",
+        "link": "#/fach/analysis/ueben/ana.konvergenz"
+      },
+      {
+        "titel": "🔣 Logik-Trainer",
+        "text": "Wahrheitstafeln, Normalformen, Verneinen mit Quantoren, Mengengleichungen.",
+        "link": "#/fach/analysis/ueben/ana.aequivalenz,ana.normalform,ana.verneinung,ana.mengen"
+      }
+    ]
+  },
+  "lernplan": {
+    "titel": "Lernplan bis zur Klausur",
+    "tage": [
+      {
+        "datum": "2026-12-05",
+        "titel": "Kapitel 0: Logik, Mengen, Abbildungen",
+        "aufgaben": [
+          {
+            "text": "Blatt 1 durcharbeiten (Terme, Wahrheitstafeln, Normalform, Mengen)",
+            "link": "#/fach/analysis/sheets/ana-b1-1",
+            "sheet": "ana-b1-"
+          },
+          {
+            "text": "Blatt 2 durcharbeiten (Ungleichungen, Verneinung, Abbildungen)",
+            "link": "#/fach/analysis/sheets/ana-b2-1",
+            "sheet": "ana-b2-"
+          },
+          {
+            "text": "Äquivalent oder Tautologie? – 5 richtig",
+            "link": "#/fach/analysis/ueben/ana.aequivalenz",
+            "generator": "ana.aequivalenz",
+            "ziel": 5
+          },
+          {
+            "text": "Normalform aus Wahrheitstafel – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.normalform",
+            "generator": "ana.normalform",
+            "ziel": 3
+          },
+          {
+            "text": "Verneinen mit Quantoren – 5 richtig",
+            "link": "#/fach/analysis/ueben/ana.verneinung",
+            "generator": "ana.verneinung",
+            "ziel": 5
+          },
+          {
+            "text": "Mengengleichungen – 4 richtig",
+            "link": "#/fach/analysis/ueben/ana.mengen",
+            "generator": "ana.mengen",
+            "ziel": 4
+          },
+          {
+            "text": "Injektiv/surjektiv + Bild/Urbild – 6 richtig",
+            "link": "#/fach/analysis/ueben/ana.abbildungen,ana.bild_urbild",
+            "generator": [
+              "ana.abbildungen",
+              "ana.bild_urbild"
+            ],
+            "ziel": 6
+          },
+          {
+            "text": "Ungleichungen lösen – 4 richtig",
+            "link": "#/fach/analysis/ueben/ana.ungleichung",
+            "generator": "ana.ungleichung",
+            "ziel": 4
+          },
+          {
+            "text": "Karteikarten des Tages",
+            "link": "#/fach/analysis/karten"
+          }
+        ]
+      },
+      {
+        "datum": "2026-12-06",
+        "titel": "Kapitel 1: Induktion und Binomialkoeffizienten",
+        "aufgaben": [
+          {
+            "text": "Blatt 3 durcharbeiten (Induktion, Bernoulli, Binomialkoeffizienten)",
+            "link": "#/fach/analysis/sheets/ana-b3-1",
+            "sheet": "ana-b3-"
+          },
+          {
+            "text": "Induktion: Summen und Produkte – 5 richtig",
+            "link": "#/fach/analysis/ueben/ana.induktion",
+            "generator": "ana.induktion",
+            "ziel": 5
+          },
+          {
+            "text": "Induktion: Teilbarkeit – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.teilbarkeit",
+            "generator": "ana.teilbarkeit",
+            "ziel": 3
+          },
+          {
+            "text": "Induktion: Ungleichungen – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.induktion_ungl",
+            "generator": "ana.induktion_ungl",
+            "ziel": 3
+          },
+          {
+            "text": "Binomialkoeffizienten und Abzählen – 5 richtig",
+            "link": "#/fach/analysis/ueben/ana.binomial",
+            "generator": "ana.binomial",
+            "ziel": 5
+          },
+          {
+            "text": "Einen Induktionsbeweis komplett auf Papier schreiben (IA, IV, IB, IS) und mit der Musterlösung vergleichen",
+            "link": "#/fach/analysis/sheets/ana-b3-3"
+          },
+          {
+            "text": "Wiederholung Kapitel 0: Logik-Trainer – 4 richtig",
+            "link": "#/fach/analysis/ueben/ana.aequivalenz,ana.normalform,ana.verneinung,ana.mengen",
+            "generator": [
+              "ana.aequivalenz",
+              "ana.normalform",
+              "ana.verneinung",
+              "ana.mengen"
+            ],
+            "ziel": 4
+          },
+          {
+            "text": "Karteikarten des Tages",
+            "link": "#/fach/analysis/karten"
+          }
+        ]
+      },
+      {
+        "datum": "2026-12-07",
+        "titel": "Kapitel 2: Zahlbereiche und Folgen",
+        "aufgaben": [
+          {
+            "text": "Skript S. 24–25: Beweis √2 ∉ ℚ nachvollziehen, dann Blatt 4/1",
+            "link": "#/fach/analysis/sheets/ana-b4-1"
+          },
+          {
+            "text": "Blatt 4 durcharbeiten (ε-N, Rechenregeln, Divergenz)",
+            "link": "#/fach/analysis/sheets/ana-b4-2",
+            "sheet": "ana-b4-"
+          },
+          {
+            "text": "Blatt 5 durcharbeiten (Häufungswerte, monoton/beschränkt, rekursive Folgen)",
+            "link": "#/fach/analysis/sheets/ana-b5-1",
+            "sheet": "ana-b5-"
+          },
+          {
+            "text": "ε-N-Beweise – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.eps_n",
+            "generator": "ana.eps_n",
+            "ziel": 3
+          },
+          {
+            "text": "Grenzwerte mit Rechenregeln und e – 8 richtig",
+            "link": "#/fach/analysis/ueben/ana.grenzwerte,ana.e_folgen",
+            "generator": [
+              "ana.grenzwerte",
+              "ana.e_folgen"
+            ],
+            "ziel": 8
+          },
+          {
+            "text": "Häufungswerte – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.haeufungswerte",
+            "generator": "ana.haeufungswerte",
+            "ziel": 3
+          },
+          {
+            "text": "Rekursive Folgen – 3 richtig",
+            "link": "#/fach/analysis/ueben/ana.rekursiv",
+            "generator": "ana.rekursiv",
+            "ziel": 3
+          },
+          {
+            "text": "Karteikarten des Tages",
+            "link": "#/fach/analysis/karten"
+          }
+        ]
+      },
+      {
+        "datum": "2026-12-08",
+        "titel": "Kapitel 2: Reihen + Probeklausur",
+        "aufgaben": [
+          {
+            "text": "Blatt 6 durcharbeiten (e, Teleskop, geometrische Reihen)",
+            "link": "#/fach/analysis/sheets/ana-b6-1",
+            "sheet": "ana-b6-"
+          },
+          {
+            "text": "Blatt 7 im Konvergenz-Trainer (alle 18 Reihen)",
+            "link": "#/fach/analysis/sheets/ana-b7-1a",
+            "sheet": "ana-b7-"
+          },
+          {
+            "text": "Konvergenz-Trainer – 10 richtig",
+            "link": "#/fach/analysis/ueben/ana.konvergenz",
+            "generator": "ana.konvergenz",
+            "ziel": 10
+          },
+          {
+            "text": "Reihenwerte (geometrisch, Teleskop) – 4 richtig",
+            "link": "#/fach/analysis/ueben/ana.reihenwert",
+            "generator": "ana.reihenwert",
+            "ziel": 4
+          },
+          {
+            "text": "Probeklausur schreiben (90 Minuten, ohne Tipps)",
+            "link": "#/fach/analysis/klausur/start",
+            "probeklausur": true
+          },
+          {
+            "text": "Fehler aus der Probeklausur nachrechnen, Randnotizen ins Skript übertragen",
+            "link": "#/fach/analysis/klausur"
+          },
+          {
+            "text": "Karteikarten des Tages",
+            "link": "#/fach/analysis/karten"
+          }
+        ]
+      },
+      {
+        "datum": "2026-12-09",
+        "titel": "Klausurtag",
+        "aufgaben": [
+          {
+            "text": "Fällige Karteikarten wiederholen (max. 20 Minuten)",
+            "link": "#/fach/analysis/karten"
+          },
+          {
+            "text": "Warm-up: 5 gemischte Aufgaben",
+            "link": "#/fach/analysis/ueben/ana.verneinung,ana.induktion,ana.grenzwerte,ana.konvergenz,ana.abbildungen"
+          },
+          {
+            "text": "Randnotizen im Skript einmal durchlesen – dann Pause, Wasser, ausgeschlafen hin. Viel Erfolg! 🍀"
+          }
+        ]
+      }
+    ]
+  },
+  "randnotizen": [
+    {
+      "seite": "S. 2",
+      "wo": "Subjunktion",
+      "text": "¬(A→B) ⇔ A ∧ ¬B  ·  Kontraposition: A→B ⇔ ¬B→¬A"
+    },
+    {
+      "seite": "S. 4",
+      "wo": "Normalformen",
+      "text": "Zusammenfassen: (X∧C) ∨ (X∧¬C) ⇔ X"
+    },
+    {
+      "seite": "S. 5",
+      "wo": "Quantoren",
+      "text": "Verneinen: ∀↔∃ tauschen, Bereich (ε>0, n≥N) bleibt, innen: < wird ≥, → wird ∧¬"
+    },
+    {
+      "seite": "S. 6",
+      "wo": "Mengen",
+      "text": "Mengenbeweis: „x ∈ …“ in Aussagen übersetzen → umformen oder Wahrheitstafel; Gegenbeispiel: x = 1 in passende Mengen legen"
+    },
+    {
+      "seite": "S. 8",
+      "wo": "injektiv/surjektiv",
+      "text": "inj.: f(x₁)=f(x₂) ⇒ … ⇒ x₁=x₂ | widerlegen: zwei x mit gleichem Bild | surj.: zu y ein x bauen | Def.- und Zielmenge beachten!"
+    },
+    {
+      "seite": "S. 11",
+      "wo": "Induktion",
+      "text": "IA · IV · IB · IS – Stelle mit IV markieren; Startwert n₀ testen (2ⁿ > n² erst ab 5)"
+    },
+    {
+      "seite": "S. 15",
+      "wo": "Binomischer Lehrsatz",
+      "text": "Σ C(n,k) = 2ⁿ  ·  C(n,k) + C(n,k+1) = C(n+1,k+1)"
+    },
+    {
+      "seite": "S. 24",
+      "wo": "√2 ∉ ℚ",
+      "text": "klappt für quadratfreie n (n | p² ⇒ n | p); bei 4: 4 | p² ⇏ 4 | p"
+    },
+    {
+      "seite": "S. 28",
+      "wo": "Konvergenz-Definition",
+      "text": "ε-N: |aₙ−a| ≤ C/n ⇒ N = ⌈C/ε⌉  ·  Negation: ∃ε ∀N ∃n≥N: |aₙ−a| ≥ ε"
+    },
+    {
+      "seite": "S. 33",
+      "wo": "Rechenregeln",
+      "text": "1/n→0, qⁿ→0 (|q|<1), ⁿ√n→1, ⁿ√a→1, nᵏ/qⁿ→0 (q>1), (1+a/n)ⁿ→eᵃ; ∞−∞ erst umformen"
+    },
+    {
+      "seite": "S. 36",
+      "wo": "rekursive Folgen",
+      "text": "Schranke = vermuteter Grenzwert, Monotonie per Induktion ⇒ konvergent; dann a = f(a) lösen"
+    },
+    {
+      "seite": "S. 40",
+      "wo": "Reihen",
+      "text": "aₙ↛0 ⇒ div · geometrisch/Teleskop? · n!, cⁿ ⇒ Quotient · (…)ⁿ ⇒ Wurzel · Polynombruch ⇒ 1/nᵖ (p>1 konv) · (−1)ⁿ ⇒ Leibniz + Σ|aₙ| prüfen"
+    },
+    {
+      "seite": "S. 50",
+      "wo": "Quotient/Wurzel",
+      "text": "Grenzwert = 1 ⇒ KEINE Aussage (alle Polynombrüche!)"
+    }
   ]
 }

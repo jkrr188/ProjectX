@@ -1,5 +1,6 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
+import { klausurTab } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
 
@@ -56,7 +57,7 @@ async function router() {
     try {
         if (teile[0] === "fach" && teile[1]) {
             aktiv(teile[1]);
-            await fachSeite(teile[1], teile[2] || "ueben", teile.slice(3));
+            await fachSeite(teile[1], teile[2], teile.slice(3));
         } else {
             aktiv("dashboard");
             await dashboard();
@@ -106,7 +107,7 @@ async function dashboard() {
 // Fach-Seite
 // ---------------------------------------------------------------------------
 
-const TABS = [["ueben", "🎯 Üben"], ["sheets", "📝 Sheets"], ["karten", "🃏 Karten"], ["quiz", "❓ Quiz"], ["werkzeuge", "🛠 Werkzeuge"], ["material", "📄 Material"], ["tutor", "🤖 KI-Tutor"]];
+const TABS = [["klausur", "🎓 Klausur"], ["ueben", "🎯 Üben"], ["sheets", "📝 Sheets"], ["karten", "🃏 Karten"], ["quiz", "❓ Quiz"], ["werkzeuge", "🛠 Werkzeuge"], ["material", "📄 Material"], ["tutor", "🤖 KI-Tutor"]];
 
 async function fachSeite(id, tab, rest) {
     if (!FAECHER.length) await navLaden();
@@ -114,14 +115,16 @@ async function fachSeite(id, tab, rest) {
     const d = await api(`/api/fach/${id}`);
     const f = d.fach;
     document.documentElement.style.setProperty("--fach", f.farbe);
-    const tabs = TABS.filter(([t]) => t !== "werkzeuge" || (f.werkzeuge || []).length);
+    const klausurAktiv = f.klausur && f.klausur.datum >= new Date().toISOString().slice(0, 10);
+    tab ||= klausurAktiv ? "klausur" : "ueben";
+    const tabs = TABS.filter(([t]) => (t !== "werkzeuge" || (f.werkzeuge || []).length) && (t !== "klausur" || f.klausur));
     main.replaceChildren(
         el("div", { class: "page-head" }, el("span", { class: "fach-icon" }, f.icon), el("div", {}, el("h1", {}, f.name), el("div", { class: "sub" }, f.langname))),
         el("nav", { class: "tabs" }, tabs.map(([t, label]) => el("a", { class: "tab" + (t === tab ? " active" : ""), href: `#/fach/${id}/${t}` }, label))),
     );
     const inhalt = el("div");
     main.append(inhalt);
-    const ansicht = { ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
+    const ansicht = { klausur: (b, dd, r) => klausurTab(b, dd, r, { modell, router }), ueben: uebenTab, sheets: sheetsTab, karten: kartenTab, quiz: quizTab, werkzeuge: werkzeugeTab, material: materialTab, tutor: tutorTab }[tab] || uebenTab;
     await ansicht(inhalt, d, rest);
 }
 
@@ -129,21 +132,31 @@ async function fachSeite(id, tab, rest) {
 
 function uebenTab(box, d, rest) {
     const id = d.fach.id;
-    if (rest[0]) return trainieren(box, id, [rest[0]]);
+    if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
     const themen = {};
     d.generatoren.forEach((g) => (themen[g.thema] ||= []).push(g));
     const st = d.statistik.themen;
+    const kl = d.fach.klausur;
+    const klThemen = kl && kl.datum >= new Date().toISOString().slice(0, 10) ? kl.themen || [] : [];
+    const reihenfolge = (t) => (klThemen.includes(t) ? klThemen.indexOf(t) : 100 + (d.fach.themen || []).indexOf(t));
+    const sortiert = Object.entries(themen).sort(([a], [b]) => reihenfolge(a) - reihenfolge(b));
+    const themaBox = ([thema, gens]) => {
+        const t = st[thema];
+        return el("div", { class: "topic" },
+            el("h3", {}, thema, klThemen.includes(thema) ? el("span", { class: "pill klausur-pill" }, "📌 Klausur") : "",
+                t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
+            el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
+                el("b", {}, g.titel), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
+    };
+    const klausurGens = d.generatoren.filter((g) => klThemen.includes(g.thema)).map((g) => g.id);
     box.append(
         el("div", { class: "row", style: { marginBottom: "18px" } },
-            el("button", { class: "btn primary", onclick: () => trainieren(box, id, d.generatoren.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
+            klausurGens.length ? el("button", { class: "btn primary", onclick: () => trainieren(box, id, klausurGens, true) }, "🎓 Klausurstoff gemischt") : "",
+            el("button", { class: "btn" + (klausurGens.length ? "" : " primary"), onclick: () => trainieren(box, id, d.generatoren.map((g) => g.id), true) }, "⚡ Alle Themen gemischt"),
             el("span", { class: "muted" }, "Unendlich viele Aufgaben mit Lösungsweg – schwache Themen kommen öfter dran.")),
-        el("div", { class: "topic-list" }, Object.entries(themen).map(([thema, gens]) => {
-            const t = st[thema];
-            return el("div", { class: "topic" },
-                el("h3", {}, thema, t ? el("span", { class: "pill" }, `${t.quote} % (letzte ${t.letzte.length})`) : ""),
-                el("div", { class: "gen-grid" }, gens.map((g) => el("button", { class: "gen", onclick: () => (location.hash = `#/fach/${id}/ueben/${g.id}`) },
-                    el("b", {}, g.titel), el("span", { class: "stufe" }, "★".repeat(g.stufe) + "☆".repeat(3 - g.stufe)), el("br"), el("small", {}, g.beschreibung)))));
-        })),
+        el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.length || klThemen.includes(t)).map(themaBox)),
+        klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen (nicht in der Klausur)"),
+            el("div", { class: "topic-list" }, sortiert.filter(([t]) => !klThemen.includes(t)).map(themaBox))) : "",
     );
 }
 
@@ -152,11 +165,12 @@ async function trainieren(box, fachId, gens, gewichtet = false) {
     const zaehler = el("span", { class: "pill zaehler" }, "0 / 0");
     const bereich = el("div");
     box.replaceChildren(el("div", { class: "row", style: { marginBottom: "14px" } },
-        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler), bereich);
+        el("a", { class: "btn ghost sm", href: `#/fach/${fachId}/ueben` }, "← Themen"), zaehler,
+        gens.length > 1 ? el("span", { class: "muted", style: { fontSize: "13px" } }, `${gens.length} Aufgabentypen gemischt`) : ""), bereich);
     const naechste = async () => {
         let gen = gens[Math.floor(Math.random() * gens.length)];
         if (gewichtet) {
-            const r = await api(`/api/mix?fach=${fachId}&anzahl=1`);
+            const r = await api(`/api/mix?fach=${fachId}&anzahl=1&generatoren=${encodeURIComponent(gens.join(","))}`);
             gen = r.aufgaben[0]?.generator || gen;
         }
         const a = await api(`/api/aufgabe/${gen}`);
@@ -218,7 +232,7 @@ function sheetsTab(box, d, rest) {
             el("div", { class: "row" }, el("h3", {}, s.titel), s.quelle ? el("span", { class: "pill" }, s.quelle) : ""),
             el("div", { class: "werkzeug", style: { marginTop: "8px", gap: "6px" } }, s.aufgaben.map((a, i) => el("a", { class: "datei", href: `#/fach/${id}/sheets/${a.id}`, style: { textDecoration: "none", color: "inherit" } },
                 el("b", {}, `${i + 1}.`), a.titel, el("span", { class: "pill" }, a.thema || ""),
-                el("span", { style: { marginLeft: "auto" }, class: "muted" }, { c: "⚙️ Code mit Tests", selbst: "✍️ Beweis/Selbstkontrolle", automat: "🔁 Automat bauen", regex: "🔤 Regex" }[a.check?.typ] || "✓ automatisch geprüft"))))));
+                el("span", { style: { marginLeft: "auto" }, class: "muted" }, { c: "⚙️ Code mit Tests", selbst: "✍️ Beweis/Selbstkontrolle", automat: "🔁 Automat bauen", regex: "🔤 Regex", schritte: "🧩 Schritt für Schritt", konvergenz: "📊 Konvergenz-Trainer" }[a.check?.typ] || "✓ automatisch geprüft"))))));
     }
     box.append(kiAufgabeKarte(id));
 }

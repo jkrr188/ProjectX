@@ -30,19 +30,26 @@ def zufallsfunktion(rng: random.Random, stufe: int = 2):
     return kette * andere if rng.random() < 0.6 else andere / (x**2 + rng.randint(1, 4))
 
 
-def gleich(a, b, var=x, tol: float = 1e-8) -> bool:
-    """Sind zwei Terme mathematisch gleich? Erst symbolisch, sonst numerisch an Testpunkten."""
+def gleich(a, b, var=None, tol: float = 1e-8) -> bool:
+    """Sind zwei Terme mathematisch gleich? Erst symbolisch, sonst numerisch an Testpunkten.
+
+    Funktioniert mit beliebig vielen Variablen (x, y, n, ε …); ganzzahlige Variablen wie n
+    werden an ganzen Zahlen getestet (wichtig für n!, (-1)^n usw.).
+    """
     a, b = sp.sympify(a), sp.sympify(b)
     try:
         if sp.simplify(a - b) == 0:
             return True
     except Exception:
         pass
-    punkte = [0.37, 1.13, 1.91, 2.7, 0.61, 3.3]
+    symbole = sorted(a.free_symbols | b.free_symbols, key=str)
+    reell = [0.37, 1.13, 1.91, 2.7, 0.61, 3.3, 4.2]
+    ganz = [1, 2, 3, 5, 8, 13, 4]
     getroffen = 0
-    for p in punkte:
+    for i in range(len(reell)):
+        werte = {s: (ganz[(i + j) % len(ganz)] if s.is_integer else reell[(i + 2 * j) % len(reell)] + 0.05 * j) for j, s in enumerate(symbole)}
         try:
-            va, vb = complex(a.subs(var, p).evalf()), complex(b.subs(var, p).evalf())
+            va, vb = complex(a.subs(werte).evalf()), complex(b.subs(werte).evalf())
         except Exception:
             continue
         if any(map(lambda v: v != v or abs(v) == float("inf"), (va, vb))):
