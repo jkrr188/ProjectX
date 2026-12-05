@@ -28,6 +28,7 @@ Dann <http://127.0.0.1:5100> öffnen. Für die C-Aufgaben braucht es `gcc`
 
 | Bereich | Was du machst |
 |---|---|
+| 🎓 **Klausur** | (wenn eine Prüfung eingetragen ist) Countdown, Probeklausur mit Timer und Teilpunkten, Beweis-, Konvergenz- und Logik-Trainer, Lernplan mit automatischem Abhaken, Randnotizen fürs Skript. |
 | 🎯 **Üben** | Zufallsaufgaben pro Thema mit automatischem Check, Tipps und komplettem Rechenweg. „Gemischt üben“ bevorzugt deine schwachen Themen. |
 | 📝 **Sheets** | Aufgaben aus Übungsblättern: Rechnungen (automatisch geprüft), Beweise (Selbstkontrolle + KI-Feedback), C-Code mit Tests, Automaten, Regex. |
 | 🃏 **Karten** | Definitionen und Sätze mit Wiederholung im Abstand (Leertaste umdrehen, 1–4 bewerten). |
@@ -35,6 +36,10 @@ Dann <http://127.0.0.1:5100> öffnen. Für die C-Aufgaben braucht es `gcc`
 | 🛠 **Werkzeuge** | Matrix-Werkstatt (Gauß, det, Inverse, LU mit Rechenweg, eigene Zeilenumformungen), Automaten-Werkstatt (Editor, Wort simulieren, NFA→DFA, Minimieren, Regex→Automat), C-Werkstatt mit AddressSanitizer, Funktionsplotter mit Tangente und Newton-Schritten. |
 | 📄 **Material** | Skripte und Sheets hochladen, durchsuchen (mit Seitenzahl). |
 | 🤖 **KI-Tutor** | Chat mit deinem lokalen Modell. Es sucht im Skript, rechnet exakt (sympy), führt C aus und holt garantiert richtige Übungsaufgaben. |
+
+Beweise übst du im **Beweis-Trainer** Schritt für Schritt (Induktionsanfang, -behauptung, -schritt mit IV;
+ε-N-Beweise mit Abschätzung und N(ε)) – jeder Schritt wird sofort geprüft. Im **Konvergenz-Trainer** wählst du
+das Kriterium, rechnest die Kenngröße aus und entscheidest – auch Fallen wie „Quotient = 1, keine Aussage“ werden erklärt.
 
 Antworten werden **mathematisch** geprüft: `2x*cos(x^2)` und `2*cos(x**2)*x` sind gleich,
 Stammfunktionen werden abgeleitet, Automaten und Regex über Sprach-Äquivalenz – bei
@@ -85,6 +90,8 @@ lernlib/            die Lern-Bibliothek – exakt rechnen, prüfen, erzeugen
   numerik.py        IEEE-754, Newton, Bisektion, Interpolation, Quadratur
   analysis.py       Ableitung, Grenzwert, Reihen, Taylor, Term-Vergleich
   automaten.py      DFA/NFA, Regex, Potenzmenge, Minimierung, Äquivalenz
+  logik.py          Aussagenlogik, Wahrheitstafeln, Normalformen, Mengengleichungen
+  reihen.py         Konvergenzkriterien und Reihen-Familien (Konvergenz-Trainer)
   c_lab.py          C mit gcc + AddressSanitizer
   material.py       Upload, PDF-Text, Suche
   srs.py            Karteikarten-Wiederholung, Fortschritt

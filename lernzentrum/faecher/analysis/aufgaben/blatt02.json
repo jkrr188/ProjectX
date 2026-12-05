@@ -1,0 +1,161 @@
+{
+  "titel": "Blatt 2 – Ungleichungen, Beweise, Abbildungen",
+  "quelle": "material/sheets/Analysis_1_Blatt2_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b2-1",
+      "titel": "Bruchungleichung",
+      "thema": "Ungleichungen und Terme",
+      "frage": "Bestimme die Menge jener $x \\in \\mathbb R$, $x \\ne 3$, mit $\\displaystyle\\frac{2x-1}{x-3} > 1$.",
+      "eingabe": {
+        "typ": "intervall"
+      },
+      "check": {
+        "typ": "intervall",
+        "wert": "Union(Interval.open(-oo, -2), Interval.open(3, oo))",
+        "beispiel": "(-oo, -2) ∪ (3, oo)"
+      },
+      "tipps": [
+        "Fallunterscheidung $x > 3$ (Nenner positiv) und $x < 3$ (Nenner negativ – Zeichen dreht sich um!)."
+      ],
+      "loesung": "**Fall $x > 3$**: $2x - 1 > x - 3 \\Leftrightarrow x > -2$ ⇒ $L_1 = (3, \\infty)$.\n\n**Fall $x < 3$**: $2x - 1 < x - 3 \\Leftrightarrow x < -2$ ⇒ $L_2 = (-\\infty, -2)$.\n\n$\\mathbb L = (-\\infty, -2) \\cup (3, \\infty)$."
+    },
+    {
+      "id": "ana-b2-2",
+      "titel": "n² gerade ⇔ n gerade",
+      "thema": "Logik und Mengen",
+      "frage": "Beweise: Für $n \\in \\mathbb N$ gilt $n^2$ gerade $\\Leftrightarrow$ $n$ gerade.\n\nÜberlege zuerst, welche zwei Implikationen zu zeigen sind und welche man am leichtesten per Widerspruch beweist.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "**„⇐“** (direkt): $n = 2k$ ⇒ $n^2 = 4k^2 = 2(2k^2)$ ist gerade.\n\n**„⇒“** (Widerspruch): Sei $n^2$ gerade. Angenommen $n$ ist ungerade, $n = 2k + 1$. Dann $n^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$ ungerade – Widerspruch. Also ist $n$ gerade. ∎\n\nLogik dahinter: Statt $A \\to B$ zeigt man, dass $A \\wedge \\neg B$ zu einem Widerspruch führt (bzw. die Kontraposition $\\neg B \\to \\neg A$).",
+      "tipps": [
+        "$A \\Leftrightarrow B$ heißt: $A \\Rightarrow B$ und $B \\Rightarrow A$.",
+        "Ungerade Zahlen schreibt man als $2k + 1$."
+      ]
+    },
+    {
+      "id": "ana-b2-3",
+      "titel": "Unstetigkeit formal (Verneinung)",
+      "thema": "Logik und Mengen",
+      "frage": "Stetigkeit von $f$ in $x_0$ ist definiert durch\n\n$$ \\forall \\varepsilon > 0: \\exists \\delta > 0: \\forall x \\in \\mathbb R: \\big(|x - x_0| < \\delta \\to |f(x) - f(x_0)| < \\varepsilon\\big). $$\n\nWelche Aussage bedeutet „$f$ ist in $x_0$ **nicht** stetig“ (ohne $\\neg$)?",
+      "eingabe": {
+        "typ": "auswahl",
+        "optionen": [
+          "$\\exists\\varepsilon>0\\ \\forall\\delta>0\\ \\exists x\\in\\mathbb R:\\ \\big(|x-x_0|<\\delta \\to |f(x)-f(x_0)|\\ge\\varepsilon\\big)$",
+          "$\\exists\\varepsilon>0\\ \\forall\\delta>0\\ \\exists x\\in\\mathbb R:\\ |x-x_0|<\\delta \\,\\wedge\\, |f(x)-f(x_0)|\\ge\\varepsilon$",
+          "$\\exists\\varepsilon>0\\ \\forall\\delta>0\\ \\exists x\\in\\mathbb R:\\ |x-x_0|\\ge\\delta \\,\\wedge\\, |f(x)-f(x_0)|<\\varepsilon$",
+          "$\\forall\\varepsilon>0\\ \\exists\\delta>0\\ \\forall x\\in\\mathbb R:\\ \\big(|x-x_0|\\ge\\delta \\to |f(x)-f(x_0)|\\ge\\varepsilon\\big)$"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          1
+        ]
+      },
+      "tipps": [
+        "Quantoren der Reihe nach umdrehen.",
+        "Ganz innen: $\\neg(A \\to B) \\Leftrightarrow A \\wedge \\neg B$ (Skript S. 2–3)."
+      ],
+      "loesung": "$\\neg(\\forall\\varepsilon\\,\\exists\\delta\\,\\forall x: (A \\to B)) \\Leftrightarrow \\exists \\varepsilon>0\\ \\forall\\delta>0\\ \\exists x: \\neg(A\\to B)$ und $\\neg(A \\to B) \\Leftrightarrow \\neg(\\neg A \\vee B) \\Leftrightarrow A \\wedge \\neg B$:\n\n$$ \\exists\\varepsilon>0\\ \\forall\\delta>0\\ \\exists x\\in\\mathbb R:\\ |x-x_0|<\\delta \\,\\wedge\\, |f(x)-f(x_0)|\\ge\\varepsilon $$"
+    },
+    {
+      "id": "ana-b2-4",
+      "titel": "Funktionen zwischen endlichen Mengen",
+      "thema": "Abbildungen",
+      "frage": "Seien $A = \\{\\text{Anna}, \\text{Barbara}, \\text{Claudia}\\}$ und $B = \\{\\text{Apfel}, \\text{Banane}, \\text{Kiwi}\\}$. Konstruiere $f: A \\to B$, die\n\n(a) weder injektiv noch surjektiv ist, (b) bijektiv ist. (c) Geht injektiv, aber nicht surjektiv? Surjektiv, aber nicht injektiv? Wann würde es gehen?",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) Anna ↦ Apfel, Barbara ↦ Apfel, Claudia ↦ Banane: nicht injektiv (Anna, Barbara → Apfel), nicht surjektiv (Kiwi wird nicht getroffen).\n\n(b) Anna ↦ Apfel, Barbara ↦ Banane, Claudia ↦ Kiwi.\n\n(c) Unmöglich: Injektiv braucht 3 verschiedene Bilder – das ist schon ganz $B$. Surjektiv braucht alle 3 Früchte als Bild bei nur 3 Personen – also keine doppelt. Bei **gleich großen endlichen** Mengen gilt injektiv ⇔ surjektiv ⇔ bijektiv. Es ginge, wenn $|A| \\ne |B|$ (z. B. $|A| < |B|$ für injektiv ohne surjektiv).",
+      "tipps": [
+        "Injektiv: keine zwei Personen auf dieselbe Frucht.",
+        "Surjektiv: jede Frucht wird getroffen."
+      ]
+    },
+    {
+      "id": "ana-b2-5",
+      "titel": "Injektiv, surjektiv, bijektiv?",
+      "thema": "Abbildungen",
+      "frage": "Untersuche auf Injektivität und Surjektivität und markiere alle zutreffenden Eigenschaften:\n\n(a) $f: \\mathbb R \\to \\mathbb R$, $f(x) = 2x - 3$ (b) $f: \\mathbb R \\to \\mathbb R$, $f(x) = x^2$ (c) $f: \\mathbb Z \\to \\mathbb Z$, $f(n) = n + 1$ (d) $f: \\mathbb Z \\to \\mathbb Z$, $f(n) = 2n$",
+      "eingabe": {
+        "typ": "auswahl",
+        "mehrfach": true,
+        "optionen": [
+          "(a) injektiv",
+          "(a) surjektiv",
+          "(b) injektiv",
+          "(b) surjektiv",
+          "(c) injektiv",
+          "(c) surjektiv",
+          "(d) injektiv",
+          "(d) surjektiv"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          0,
+          1,
+          4,
+          5,
+          6
+        ]
+      },
+      "tipps": [
+        "Injektiv zeigen: aus $f(x) = f(y)$ folgt $x = y$.",
+        "Surjektiv zeigen: zu beliebigem $y$ ein Urbild angeben, z. B. $x = \\frac{y+3}{2}$."
+      ],
+      "loesung": "(a) **bijektiv**: $2x-3 = 2y-3 \\Rightarrow x = y$; $f(\\frac{y+3}{2}) = y$.\n\n(b) **weder noch**: $f(-1) = f(1)$; $-1$ wird nicht getroffen.\n\n(c) **bijektiv**: $n+1 = m+1 \\Rightarrow n = m$; $f(n-1) = n$.\n\n(d) **injektiv, nicht surjektiv**: ungerade Zahlen haben kein Urbild."
+    },
+    {
+      "id": "ana-b2-6",
+      "titel": "Richtig oder falsch? (Abbildungen)",
+      "thema": "Abbildungen",
+      "frage": "Richtig oder falsch? (Mehrfachauswahl: markiere alle **richtigen** Aussagen.)\n\n(a) Für jede Funktion $f: A \\to B$ und jedes $U \\subseteq B$ gilt $f(f^{-1}(U)) = U$.\n\n(b) Für $f: A \\to B$ und $X, Y \\subseteq A$ gilt immer $f(X \\cap Y) = f(X) \\cap f(Y)$.\n\n(c) Ist $f: \\mathbb R \\to \\mathbb R$ streng monoton wachsend, so ist $f$ injektiv.",
+      "eingabe": {
+        "typ": "auswahl",
+        "mehrfach": true,
+        "optionen": [
+          "(a)",
+          "(b)",
+          "(c)"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          2
+        ]
+      },
+      "tipps": [
+        "Probiere nicht-injektive bzw. nicht-surjektive Funktionen wie $x^2$ als Gegenbeispiel.",
+        "Streng monoton: $x < y \\Rightarrow f(x) < f(y)$."
+      ],
+      "loesung": "(a) **falsch**: nur $f(f^{-1}(U)) \\subseteq U$. Gegenbeispiel $f(x) = x^2$, $U = \\{-1, 1\\}$: $f^{-1}(U) = \\{-1,1\\}$, $f(f^{-1}(U)) = \\{1\\} \\ne U$.\n\n(b) **falsch**: $f(x) = x^2$, $X = \\{-1\\}$, $Y = \\{1\\}$: $f(X \\cap Y) = f(\\emptyset) = \\emptyset$, aber $f(X) \\cap f(Y) = \\{1\\}$.\n\n(c) **richtig**: Für $x \\ne y$ sei o.B.d.A. $x < y$, dann $f(x) < f(y)$, also $f(x) \\ne f(y)$."
+    },
+    {
+      "id": "ana-b2-bonus",
+      "titel": "Bonus: x² auf [0,∞) bijektiv",
+      "thema": "Abbildungen",
+      "frage": "Versuche zu beweisen, dass $f: [0,\\infty) \\to [0,\\infty)$, $f(x) = x^2$ bijektiv ist – ohne die Wurzelfunktion zu verwenden.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "Injektiv ist leicht: $x^2 = y^2 \\Rightarrow (x-y)(x+y) = 0$, und $x + y > 0$ (außer $x = y = 0$) ⇒ $x = y$.\n\nSurjektiv braucht die **Vollständigkeit** von $\\mathbb R$: zu $y \\ge 0$ ein $x$ mit $x^2 = y$ zu finden geht nur über Grenzwerte (z. B. das Heron-Verfahren aus Skript 2.5 bzw. Intervallschachtelung). Mit den Mitteln von Kapitel 0 allein ist das nicht lösbar.",
+      "tipps": [
+        "Für die Surjektivität braucht man Folgen/Grenzwerte (Kapitel 2)."
+      ]
+    }
+  ]
+}

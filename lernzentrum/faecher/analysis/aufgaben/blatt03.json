@@ -1,0 +1,279 @@
+{
+  "titel": "Blatt 3 – Vollständige Induktion",
+  "quelle": "material/sheets/Analysis_1_Blatt3_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b3-1",
+      "titel": "Induktion: Σ 1/(k(k+1))",
+      "thema": "Vollständige Induktion",
+      "frage": "Beweise mit vollständiger Induktion: Für alle $n \\ge 1$ gilt\n\n$$ \\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n}{n + 1}. $$",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "**Induktionsanfang** $n = 1$: Berechne die linke Seite.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Rechte Seite: $\\frac{1}{2}$ – stimmt überein ✓",
+          "loesung": "$\\frac{1}{2}$"
+        },
+        {
+          "frage": "**Induktionsbehauptung**: Was muss für $n+1$ auf der rechten Seite stehen? (Term in $n$)",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n, z. B. (n+1)(n+2)/2"
+          },
+          "erklaerung": "Zu zeigen ist also $\\displaystyle \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n + 1}{n + 2}$.",
+          "loesung": "$\\frac{n + 1}{n + 2}$"
+        },
+        {
+          "frage": "**Induktionsschritt**: $\\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\left(\\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)}\\right) + \\;?$ – Welcher Summand kommt dazu?",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Das ist der Summand für $k = n+1$.",
+          "loesung": "$\\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)}$"
+        },
+        {
+          "frage": "Setze die **IV** ein und vereinfache: $\\frac{n}{n + 1} + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} = \\;?$",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "vereinfachter Term in n"
+          },
+          "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎",
+          "loesung": "$\\frac{n + 1}{n + 2}$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "1/2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "(n + 1)/(n + 2)"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "1/((n + 1)*(n + 2))"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "(n + 1)/(n + 2)"
+          }
+        ]
+      },
+      "tipps": [
+        "Schema aus dem Skript: Induktionsbasis, Induktionsvoraussetzung, Induktionsbehauptung, Induktionsschritt.",
+        "Spalte den letzten Summanden ab (Bemerkung 7) und setze für den Rest die IV ein.",
+        "Markiere in der Klausur die Stelle, an der du die IV benutzt (z. B. „$\\overset{IV}{=}$“)."
+      ],
+      "loesung": "**Induktionsanfang** ($n = 1$): $\\sum_{k=1}^{1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{1}{2} = \\frac{1}{2}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 1$ gelte $\\displaystyle \\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n}{n + 1}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\frac{n + 1}{n + 2}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\sum_{k=1}^{n+1} \\frac{1}{k \\left(k + 1\\right)} = \\Big(\\sum_{k=1}^{n} \\frac{1}{k \\left(k + 1\\right)}\\Big) + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} \\overset{\\text{IV}}{=} \\frac{n}{n + 1} + \\frac{1}{\\left(n + 1\\right) \\left(n + 2\\right)} = \\frac{n + 1}{n + 2} $$"
+    },
+    {
+      "id": "ana-b3-2",
+      "titel": "Induktion: Π (1 − 1/k²)",
+      "thema": "Vollständige Induktion",
+      "frage": "Beweise mit vollständiger Induktion: Für alle $n \\ge 2$ gilt\n\n$$ \\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 1}{2 n}. $$",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "**Induktionsanfang** $n = 2$: Berechne die linke Seite.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Rechte Seite: $\\frac{3}{4}$ – stimmt überein ✓",
+          "loesung": "$\\frac{3}{4}$"
+        },
+        {
+          "frage": "**Induktionsbehauptung**: Was muss für $n+1$ auf der rechten Seite stehen? (Term in $n$)",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n, z. B. (n+1)(n+2)/2"
+          },
+          "erklaerung": "Zu zeigen ist also $\\displaystyle \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)}$.",
+          "loesung": "$\\frac{n + 2}{2 \\left(n + 1\\right)}$"
+        },
+        {
+          "frage": "**Induktionsschritt**: $\\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\left(\\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right)\\right) \\cdot \\;?$ – Welcher Faktor kommt dazu?",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Das ist der Faktor für $k = n+1$.",
+          "loesung": "$1 - \\frac{1}{\\left(n + 1\\right)^{2}}$"
+        },
+        {
+          "frage": "Setze die **IV** ein und vereinfache: $\\frac{n + 1}{2 n} \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) = \\;?$",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "vereinfachter Term in n"
+          },
+          "erklaerung": "Genau die Induktionsbehauptung – fertig! ∎",
+          "loesung": "$\\frac{n + 2}{2 \\left(n + 1\\right)}$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "3/4"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "(n + 2)/(2*(n + 1))"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "1 - 1/(n + 1)**2"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "(n + 2)/(2*(n + 1))"
+          }
+        ]
+      },
+      "tipps": [
+        "Schema aus dem Skript: Induktionsbasis, Induktionsvoraussetzung, Induktionsbehauptung, Induktionsschritt.",
+        "Spalte den letzten Faktor ab (Bemerkung 7) und setze für den Rest die IV ein.",
+        "Markiere in der Klausur die Stelle, an der du die IV benutzt (z. B. „$\\overset{IV}{=}$“)."
+      ],
+      "loesung": "**Induktionsanfang** ($n = 2$): $\\prod_{k=2}^{2} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{3}{4} = \\frac{3}{4}$ ✓\n\n**Induktionsvoraussetzung (IV)**: Für ein $n \\ge 2$ gelte $\\displaystyle \\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 1}{2 n}$.\n\n**Induktionsbehauptung**: $\\displaystyle \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)}$.\n\n**Induktionsschritt** $n \\to n+1$:\n\n$$ \\prod_{k=2}^{n+1} \\left(1 - \\frac{1}{k^{2}}\\right) = \\Big(\\prod_{k=2}^{n} \\left(1 - \\frac{1}{k^{2}}\\right)\\Big) \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) \\overset{\\text{IV}}{=} \\frac{n + 1}{2 n} \\cdot \\left(1 - \\frac{1}{\\left(n + 1\\right)^{2}}\\right) = \\frac{n + 2}{2 \\left(n + 1\\right)} $$"
+    },
+    {
+      "id": "ana-b3-3",
+      "titel": "Bernoulli-Ungleichung",
+      "thema": "Vollständige Induktion",
+      "frage": "Beweise für alle $n \\in \\mathbb N$ und jede reelle Zahl $x > -1$:\n\n$$ (1 + x)^n \\ge 1 + nx. $$\n\nAchte darauf, wo genau $x > -1$ verwendet wird.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "**IA** ($n = 1$): $(1 + x)^1 = 1 + x \\ge 1 + x$ ✓\n\n**IV**: $(1+x)^n \\ge 1 + nx$.\n\n**IB**: $(1+x)^{n+1} \\ge 1 + (n+1)x$.\n\n**IS**: $(1+x)^{n+1} = (1+x)^n (1+x) \\overset{\\text{IV}}{\\ge} (1 + nx)(1 + x) = 1 + (n+1)x + nx^2 \\ge 1 + (n+1)x$.\n\n**Wo $x > -1$ gebraucht wird:** beim Multiplizieren der IV mit $(1 + x)$ – das erhält „≥“ nur, weil $1 + x > 0$ ist. Außerdem $nx^2 \\ge 0$.\n\nBonus: Für $x \\ne 0$ und $n \\ge 2$ gilt sogar „>“, weil dann $nx^2 > 0$.",
+      "tipps": [
+        "Schritt: $(1+x)^{n+1} = (1+x)^n \\cdot (1+x)$, dann IV.",
+        "Eine Ungleichung darf man nur mit **positiven** Zahlen multiplizieren, ohne dass sich das Zeichen dreht."
+      ]
+    },
+    {
+      "id": "ana-b3-4",
+      "titel": "Binomialkoeffizienten",
+      "thema": "Vollständige Induktion",
+      "frage": "(a) Zeige durch Einsetzen in die Definition $\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$: $\\binom{n}{k} + \\binom{n}{k+1} = \\binom{n+1}{k+1}$.\n\n(b) Beweise $\\sum_{k=0}^n \\binom{n}{k} = 2^n$ für alle $n \\ge 1$. Wie kann man das interpretieren?",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) $\\frac{n!}{k!(n-k)!} + \\frac{n!}{(k+1)!(n-k-1)!} = \\frac{n!\\,(k+1) + n!\\,(n-k)}{(k+1)!\\,(n-k)!} = \\frac{(n+1)!}{(k+1)!\\,(n-k)!} = \\binom{n+1}{k+1}$.\n\n(b) Schnell: Binomischer Lehrsatz mit $x = y = 1$: $2^n = (1+1)^n = \\sum_k \\binom nk$. Per Induktion: Randterme abspalten, (a) anwenden, Indexverschiebung – man erhält $2\\sum_k \\binom nk \\overset{IV}{=} 2 \\cdot 2^n$.\n\nInterpretation: Anzahl **aller** Teilmengen einer $n$-elementigen Menge – für jedes Element „drin oder nicht“, also $2^n$.",
+      "tipps": [
+        "Gemeinsamer Nenner $(k+1)!\\,(n-k)!$.",
+        "Pascalsches Dreieck: jede Zahl ist die Summe der beiden darüber."
+      ]
+    },
+    {
+      "id": "ana-b3-5",
+      "titel": "Induktion: n³ − n durch 3 teilbar",
+      "thema": "Vollständige Induktion",
+      "frage": "Beweise mit vollständiger Induktion: Für alle $n \\in \\mathbb N$ ist $f(n) = n^{3} - n$ durch $3$ teilbar.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "**Induktionsanfang** $n = 1$: Berechne $f(1)$.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$0 = 3 \\cdot 0$ ✓",
+          "loesung": "$0$"
+        },
+        {
+          "frage": "**Induktionsschritt**: Berechne $f(n+1) - f(n)$ und vereinfache.",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Also $f(n+1) = f(n) + 3 n^{2} + 3 n$.",
+          "loesung": "$3 n^{2} + 3 n$"
+        },
+        {
+          "frage": "Dieser Rest ist durch $3$ teilbar: $3 n^{2} + 3 n = 3 \\cdot \\;?$",
+          "eingabe": {
+            "typ": "ausdruck",
+            "hinweis": "Term in n"
+          },
+          "erklaerung": "Mit IV $f(n) = 3m$: $f(n+1) = 3\\big(m + n \\left(n + 1\\right)\\big)$ – durch $3$ teilbar ∎",
+          "loesung": "$n \\left(n + 1\\right)$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "0"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "3*n**2 + 3*n"
+          },
+          {
+            "typ": "ausdruck",
+            "wert": "n*(n + 1)"
+          }
+        ]
+      },
+      "tipps": [
+        "Teilbarkeit durch $d$ schreibt man als „$= d \\cdot k$ für ein $k \\in \\mathbb Z$“.",
+        "Drücke $f(n+1)$ durch $f(n)$ aus – der Rest muss ein Vielfaches von $d$ sein."
+      ],
+      "loesung": "**IA** ($n=1$): $f(1) = 0 = 3 \\cdot 0$ ✓\n\n**IV**: $f(n) = 3m$ für ein $m \\in \\mathbb Z$.\n\n**IS**: $f(n+1) = f(n) + (3 n^{2} + 3 n) \\overset{\\text{IV}}{=} \\cdot 3m + 3\\cdot(n \\left(n + 1\\right)) = 3\\big(m + n \\left(n + 1\\right)\\big)$ ∎"
+    },
+    {
+      "id": "ana-b3-6",
+      "titel": "Fehler im Hunde-Beweis",
+      "thema": "Vollständige Induktion",
+      "frage": "Ein Student „beweist“ per Induktion, dass in jeder Menge von $n$ Hunden alle Hunde dieselbe Farbe haben:\n\n- **IA**: In einer Menge von 1 Hund haben alle Hunde dieselbe Farbe.\n- **IS**: Bei $n+1$ Hunden nimmt man den ersten heraus – die übrigen $n$ haben nach IV dieselbe Farbe. Dann den ersten wieder hinein und den letzten heraus – wieder $n$ Hunde gleicher Farbe. Also haben alle $n+1$ dieselbe Farbe.\n\nFür welches $n$ funktioniert der Schritt $n \\to n+1$ **nicht**?",
+      "eingabe": {
+        "typ": "zahl"
+      },
+      "check": {
+        "typ": "zahl",
+        "wert": "1"
+      },
+      "tipps": [
+        "Das Argument braucht Hunde, die in beiden Teilmengen liegen („Zwischenhunde“).",
+        "Probiere den Schritt von 1 auf 2 Hunde."
+      ],
+      "loesung": "Bei $n = 1$ (also $n + 1 = 2$ Hunde): Die beiden Teilmengen $\\{\\text{Hund 2}\\}$ und $\\{\\text{Hund 1}\\}$ sind **disjunkt** – es gibt keinen Hund dazwischen, über den man die Farben vergleichen könnte. Der Induktionsschritt muss für **alle** $n \\ge 1$ funktionieren; er scheitert genau beim ersten Schritt."
+    },
+    {
+      "id": "ana-b3-bonus",
+      "titel": "Bonus: Cassinis Identität",
+      "thema": "Vollständige Induktion",
+      "frage": "Fibonacci: $F_0 = 0$, $F_1 = 1$, $F_{n+1} = F_n + F_{n-1}$. Beweise $F_{n-1}F_{n+1} - F_n^2 = (-1)^n$ für alle $n \\ge 1$.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "**IA** $n = 1$: $F_0 F_2 - F_1^2 = 0 - 1 = -1$ ✓\n\n**IS**: $F_n F_{n+2} - F_{n+1}^2 = F_n(F_{n+1} + F_n) - F_{n+1}^2 = F_n^2 + F_{n+1}(F_n - F_{n+1}) = F_n^2 - F_{n+1}F_{n-1} \\overset{\\text{IV}}{=} -(-1)^n = (-1)^{n+1}$ ∎",
+      "tipps": [
+        "Setze $F_{n+2} = F_{n+1} + F_n$ ein und nutze $F_n - F_{n+1} = -F_{n-1}$."
+      ]
+    }
+  ]
+}

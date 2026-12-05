@@ -142,5 +142,383 @@
     "thema": "Beweistechniken",
     "vorne": "Dreiecksungleichung (und umgekehrte)",
     "hinten": "$|a + b| \\le |a| + |b|$; $\\big||a| - |b|\\big| \\le |a - b|$"
+  },
+  {
+    "id": "analysis-025",
+    "thema": "Logik und Mengen",
+    "vorne": "Wann ist die Subjunktion $A \\to B$ falsch? Wie kann man sie umschreiben?",
+    "hinten": "Nur wenn $A$ wahr und $B$ falsch ist.\n\n$A \\to B \\Leftrightarrow \\neg A \\vee B$"
+  },
+  {
+    "id": "analysis-026",
+    "thema": "Logik und Mengen",
+    "vorne": "Verneinung einer Implikation: $\\neg(A \\to B) \\Leftrightarrow\\ ?$",
+    "hinten": "$A \\wedge \\neg B$\n\n(„A gilt, aber B nicht“ – keine Wenn-dann-Aussage!)"
+  },
+  {
+    "id": "analysis-027",
+    "thema": "Logik und Mengen",
+    "vorne": "Kontraposition von $A \\to B$?",
+    "hinten": "$\\neg B \\to \\neg A$ – **äquivalent** zu $A \\to B$.\n\nAchtung: $\\neg A \\to \\neg B$ ist **nicht** äquivalent."
+  },
+  {
+    "id": "analysis-028",
+    "thema": "Logik und Mengen",
+    "vorne": "Gesetze von De Morgan",
+    "hinten": "$\\neg(A \\wedge B) \\Leftrightarrow \\neg A \\vee \\neg B$\n\n$\\neg(A \\vee B) \\Leftrightarrow \\neg A \\wedge \\neg B$"
+  },
+  {
+    "id": "analysis-029",
+    "thema": "Logik und Mengen",
+    "vorne": "Distributivgesetze der Logik",
+    "hinten": "$A \\vee (B \\wedge C) \\Leftrightarrow (A \\vee B) \\wedge (A \\vee C)$\n\n$A \\wedge (B \\vee C) \\Leftrightarrow (A \\wedge B) \\vee (A \\wedge C)$"
+  },
+  {
+    "id": "analysis-030",
+    "thema": "Logik und Mengen",
+    "vorne": "Was ist eine Tautologie? Was bedeuten $\\Rightarrow$ und $\\Leftrightarrow$?",
+    "hinten": "Aussageform, die bei jeder Belegung wahr ist.\n\n$A \\Rightarrow B$: $A \\to B$ ist Tautologie. $A \\Leftrightarrow B$: $A \\leftrightarrow B$ ist Tautologie."
+  },
+  {
+    "id": "analysis-031",
+    "thema": "Logik und Mengen",
+    "vorne": "Disjunktive Normalform aus einer Wahrheitstafel bauen",
+    "hinten": "Für jede Zeile mit Ausgang **W** eine Konjunktion der Literale (z. B. $A \\wedge \\neg B \\wedge C$), alle mit $\\vee$ verbinden.\n\nKNF: F-Zeilen als Disjunktionen, mit $\\wedge$ verbinden."
+  },
+  {
+    "id": "analysis-032",
+    "thema": "Logik und Mengen",
+    "vorne": "Die vier Schlussregeln (Skript 0.1.3)",
+    "hinten": "Ableitung: $A \\wedge (A\\to B) \\Rightarrow B$\n\nWiderlegung: $\\neg B \\wedge (A \\to B) \\Rightarrow \\neg A$\n\nKettenschluss: $(A\\to B)\\wedge(B\\to C) \\Rightarrow (A \\to C)$\n\nFallunterscheidung: $(A\\vee B)\\wedge(A\\to C)\\wedge(B\\to C)\\Rightarrow C$"
+  },
+  {
+    "id": "analysis-033",
+    "thema": "Logik und Mengen",
+    "vorne": "„$A$ ist hinreichend für $B$“ / „$A$ ist notwendig für $B$“",
+    "hinten": "hinreichend: $A \\Rightarrow B$\n\nnotwendig: $B \\Rightarrow A$"
+  },
+  {
+    "id": "analysis-034",
+    "thema": "Logik und Mengen",
+    "vorne": "Quantoren verneinen",
+    "hinten": "$\\neg \\forall x: P(x) \\Leftrightarrow \\exists x: \\neg P(x)$\n\n$\\neg \\exists x: P(x) \\Leftrightarrow \\forall x: \\neg P(x)$\n\nBereiche wie $\\varepsilon > 0$ bleiben stehen!"
+  },
+  {
+    "id": "analysis-035",
+    "thema": "Logik und Mengen",
+    "vorne": "Verneinung von „$(a_n)$ konvergiert gegen $a$“",
+    "hinten": "$\\exists \\varepsilon > 0\\ \\forall N \\in \\mathbb N\\ \\exists n \\ge N: |a_n - a| \\ge \\varepsilon$"
+  },
+  {
+    "id": "analysis-036",
+    "thema": "Logik und Mengen",
+    "vorne": "Teilmenge und Mengengleichheit",
+    "hinten": "$A \\subseteq B :\\Leftrightarrow \\forall a \\in A: a \\in B$\n\n$A = B \\Leftrightarrow (A \\subseteq B) \\wedge (B \\subseteq A)$"
+  },
+  {
+    "id": "analysis-037",
+    "thema": "Logik und Mengen",
+    "vorne": "$x \\in A \\cup B$, $x \\in A \\cap B$, $x \\in A \\setminus B$ als Aussagen",
+    "hinten": "$x\\in A \\vee x \\in B$\n\n$x \\in A \\wedge x \\in B$\n\n$x \\in A \\wedge x \\notin B$"
+  },
+  {
+    "id": "analysis-038",
+    "thema": "Logik und Mengen",
+    "vorne": "Wie beweist man eine Mengengleichung wie $(A\\cap B)\\setminus C = (A\\setminus C)\\cap(B\\setminus C)$?",
+    "hinten": "„$x \\in$ links“ und „$x \\in$ rechts“ in Aussagen über $x\\in A$, $x\\in B$, $x\\in C$ übersetzen und zeigen, dass sie äquivalent sind (Umformen oder Wahrheitstafel). Zum Widerlegen: konkrete Mengen angeben."
+  },
+  {
+    "id": "analysis-039",
+    "thema": "Logik und Mengen",
+    "vorne": "Kartesisches Produkt und Potenzmenge",
+    "hinten": "$A \\times B = \\{(a,b) \\mid a \\in A, b \\in B\\}$\n\n$\\mathcal P(A) = \\{X \\mid X \\subseteq A\\}$, hat $2^{|A|}$ Elemente."
+  },
+  {
+    "id": "analysis-040",
+    "thema": "Abbildungen",
+    "vorne": "Bild und Urbild (Definition 0.3.1)",
+    "hinten": "$f(M) = \\{f(a) \\mid a \\in M\\}$\n\n$f^{-1}(N) = \\{a \\in A \\mid f(a) \\in N\\}$"
+  },
+  {
+    "id": "analysis-041",
+    "thema": "Abbildungen",
+    "vorne": "Injektiv – Definition und wie man es zeigt/widerlegt",
+    "hinten": "$\\forall x_1, x_2: f(x_1) = f(x_2) \\Rightarrow x_1 = x_2$\n\nZeigen: $f(x_1) = f(x_2)$ annehmen, auf $x_1 = x_2$ schließen. Widerlegen: zwei verschiedene $x$ mit gleichem Bild."
+  },
+  {
+    "id": "analysis-042",
+    "thema": "Abbildungen",
+    "vorne": "Surjektiv – Definition und wie man es zeigt/widerlegt",
+    "hinten": "$\\forall y \\in B\\ \\exists x \\in A: f(x) = y$, d. h. $f(A) = B$.\n\nZeigen: zu beliebigem $y$ ein $x$ konstruieren. Widerlegen: ein $y$ angeben, das nicht getroffen wird."
+  },
+  {
+    "id": "analysis-043",
+    "thema": "Abbildungen",
+    "vorne": "Bijektiv und Umkehrabbildung (Satz 0.3.6)",
+    "hinten": "bijektiv = injektiv und surjektiv ⇔ es gibt $g: B \\to A$ mit $g\\circ f = \\mathrm{id}_A$ und $f \\circ g = \\mathrm{id}_B$. Dann $f^{-1} := g$."
+  },
+  {
+    "id": "analysis-044",
+    "thema": "Abbildungen",
+    "vorne": "Wovon hängt ab, ob $f$ injektiv/surjektiv ist? (Bemerkung 3)",
+    "hinten": "Von der Vorschrift **und** von Definitions- und Zielmenge. $x^2$ ist auf $[0,\\infty) \\to [0,\\infty)$ bijektiv, auf $\\mathbb R \\to \\mathbb R$ weder noch."
+  },
+  {
+    "id": "analysis-045",
+    "thema": "Abbildungen",
+    "vorne": "Streng monoton wachsend ⇒ ?",
+    "hinten": "injektiv: aus $x < y$ folgt $f(x) < f(y)$, also $f(x) \\ne f(y)$."
+  },
+  {
+    "id": "analysis-046",
+    "thema": "Abbildungen",
+    "vorne": "Verknüpfung $g \\circ f$",
+    "hinten": "$(g\\circ f)(a) = g(f(a))$ – erst $f$, dann $g$."
+  },
+  {
+    "id": "analysis-047",
+    "thema": "Vollständige Induktion",
+    "vorne": "Prinzip der vollständigen Induktion (Satz 1.1.1)",
+    "hinten": "Gilt $A(1)$ und $A(n) \\Rightarrow A(n+1)$ für alle $n$, dann gilt $A(n)$ für alle $n \\in \\mathbb N$."
+  },
+  {
+    "id": "analysis-048",
+    "thema": "Vollständige Induktion",
+    "vorne": "Die vier Teile eines Induktionsbeweises",
+    "hinten": "1. Induktionsbasis/-anfang $A(n_0)$\n\n2. Induktionsvoraussetzung (IV) $A(n)$\n\n3. Induktionsbehauptung $A(n+1)$\n\n4. Induktionsschritt $A(n) \\Rightarrow A(n+1)$ – Stelle mit IV markieren!"
+  },
+  {
+    "id": "analysis-049",
+    "thema": "Vollständige Induktion",
+    "vorne": "Warum reichen Induktionsanfang **oder** -schritt allein nicht? (Bemerkung 5)",
+    "hinten": "Beides ist nötig. Bsp. Hunde-Beweis: Schritt versagt bei $n = 1 \\to 2$; ohne Anfang könnte man z. B. „$n = n + 1$“ „beweisen“."
+  },
+  {
+    "id": "analysis-050",
+    "thema": "Vollständige Induktion",
+    "vorne": "Gaußsche Summenformel und geometrische Summe",
+    "hinten": "$\\sum_{k=1}^n k = \\frac{n(n+1)}{2}$\n\n$\\sum_{k=0}^n q^k = \\frac{1 - q^{n+1}}{1-q}$ für $q \\ne 1$"
+  },
+  {
+    "id": "analysis-051",
+    "thema": "Vollständige Induktion",
+    "vorne": "Bernoulli-Ungleichung",
+    "hinten": "$(1 + x)^n \\ge 1 + nx$ für $x > -1$, $n \\in \\mathbb N$.\n\nIm Beweis wird $1 + x > 0$ gebraucht (Multiplizieren der IV)."
+  },
+  {
+    "id": "analysis-052",
+    "thema": "Vollständige Induktion",
+    "vorne": "Binomialkoeffizient: Definition und Bedeutung",
+    "hinten": "$\\binom nk = \\frac{n!}{k!(n-k)!}$ = Anzahl der $k$-elementigen Teilmengen einer $n$-Menge (Kombinationen)."
+  },
+  {
+    "id": "analysis-053",
+    "thema": "Vollständige Induktion",
+    "vorne": "Pascal-Regel",
+    "hinten": "$\\binom nk + \\binom n{k+1} = \\binom{n+1}{k+1}$"
+  },
+  {
+    "id": "analysis-054",
+    "thema": "Vollständige Induktion",
+    "vorne": "Binomischer Lehrsatz (Satz 1.1.4)",
+    "hinten": "$(x + y)^n = \\sum_{k=0}^n \\binom nk x^k y^{n-k}$\n\nFolgerung: $\\sum_k \\binom nk = 2^n$"
+  },
+  {
+    "id": "analysis-055",
+    "thema": "Vollständige Induktion",
+    "vorne": "Anordnen und Auswählen (Beispiel 10/11)",
+    "hinten": "$n$ Objekte anordnen: $n!$\n\n$k$ aus $n$ mit Reihenfolge: $n(n-1)\\cdots(n-k+1) = \\frac{n!}{(n-k)!}$\n\nohne Reihenfolge: $\\binom nk$"
+  },
+  {
+    "id": "analysis-056",
+    "thema": "Zahlbereiche",
+    "vorne": "Ring und Körper (Def. 2.2.2 / 2.3.2)",
+    "hinten": "Ring: $+$ mit neutralem und inversem Element, assoziativ, kommutativ; $\\cdot$ assoziativ; distributiv. Körper: zusätzlich $\\cdot$ kommutativ, 1 und Inverse für alle $\\ne 0$. $\\mathbb Z$ ist Ring, $\\mathbb Q$ Körper."
+  },
+  {
+    "id": "analysis-057",
+    "thema": "Zahlbereiche",
+    "vorne": "Ungleichung mit einer Zahl multiplizieren",
+    "hinten": "Mit positiver Zahl: Zeichen bleibt. Mit **negativer** Zahl: Zeichen dreht sich um. Bei Brüchen mit Variable im Nenner: Fallunterscheidung!"
+  },
+  {
+    "id": "analysis-058",
+    "thema": "Zahlbereiche",
+    "vorne": "Beweisidee: $\\sqrt 2 \\notin \\mathbb Q$",
+    "hinten": "Widerspruch: $\\sqrt2 = \\frac pq$ gekürzt ⇒ $p^2 = 2q^2$ ⇒ $2 \\mid p$ ⇒ $p = 2p'$ ⇒ $q^2 = 2p'^2$ ⇒ $2 \\mid q$ ⇒ $2 \\mid \\mathrm{ggT}(p,q)$ – Widerspruch."
+  },
+  {
+    "id": "analysis-059",
+    "thema": "Zahlbereiche",
+    "vorne": "Dreiecksungleichung und umgekehrte Dreiecksungleichung",
+    "hinten": "$|r + s| \\le |r| + |s|$\n\n$\\big||x| - |y|\\big| \\le |x - y|$"
+  },
+  {
+    "id": "analysis-060",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Konvergenz einer Folge (Definition 2.6.2)",
+    "hinten": "$(\\forall \\varepsilon > 0)(\\exists N \\in \\mathbb N)(\\forall n \\ge N): |a_n - a| < \\varepsilon$"
+  },
+  {
+    "id": "analysis-061",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Rezept für einen ε-N-Beweis",
+    "hinten": "1. $|a_n - a|$ auf einen Bruch bringen.\n\n2. Nach oben abschätzen: $\\le \\frac Cn$ (Zähler vergrößern, Nenner verkleinern).\n\n3. $N = \\lceil C/\\varepsilon\\rceil$ wählen: für $n > N$ ist $\\frac Cn < \\varepsilon$."
+  },
+  {
+    "id": "analysis-062",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Satz 2.6.7: Wie viele Grenzwerte kann eine Folge haben?",
+    "hinten": "Höchstens einen. (Beweis: $|a - b| \\le |a - a_n| + |a_n - b| < 2\\varepsilon$ für jedes $\\varepsilon$.)"
+  },
+  {
+    "id": "analysis-063",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Cauchy-Folge (Satz 2.6.8)",
+    "hinten": "$\\forall \\varepsilon>0\\ \\exists N\\ \\forall n, m > N: |a_m - a_n| < \\varepsilon$.\n\nIn $\\mathbb R$: konvergent ⇔ Cauchy-Folge. Achtung: $|a_{n+1} - a_n| \\to 0$ reicht **nicht**."
+  },
+  {
+    "id": "analysis-064",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Häufungswert (Definition 2.6.12) vs. Grenzwert",
+    "hinten": "HW $x$: in jeder $\\varepsilon$-Umgebung liegen **unendlich viele** Glieder.\n\nGrenzwert: in jeder $\\varepsilon$-Umgebung liegen **alle bis auf endlich viele**."
+  },
+  {
+    "id": "analysis-065",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Teilfolgen und Häufungswerte (Bemerkung 10)",
+    "hinten": "$x$ ist HW ⇔ es gibt eine Teilfolge, die gegen $x$ konvergiert."
+  },
+  {
+    "id": "analysis-066",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Satz 2.6.18: monoton + beschränkt ⇒ ?",
+    "hinten": "konvergent. (Typischer Weg bei rekursiven Folgen: Schranke und Monotonie per Induktion.)"
+  },
+  {
+    "id": "analysis-067",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Konvergent ⇒ beschränkt? Beschränkt ⇒ konvergent?",
+    "hinten": "Konvergent ⇒ beschränkt: **ja**.\n\nBeschränkt ⇒ konvergent: **nein** ($(-1)^n$)."
+  },
+  {
+    "id": "analysis-068",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Rechenregeln für Grenzwerte (Satz 2.6.19)",
+    "hinten": "Summe, Differenz, Produkt, Quotient (Nenner-Grenzwert $\\ne 0$) konvergenter Folgen konvergieren gegen Summe, Differenz, … der Grenzwerte."
+  },
+  {
+    "id": "analysis-069",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Einzwicksatz (Satz 2.6.20)",
+    "hinten": "$a_n \\le b_n \\le c_n$ und $a_n, c_n \\to x$ ⇒ $b_n \\to x$."
+  },
+  {
+    "id": "analysis-070",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Wichtige Standard-Grenzwerte",
+    "hinten": "$\\frac1n \\to 0$, $q^n \\to 0$ ($|q|<1$), $\\sqrt[n]{a} \\to 1$ ($a>0$), $\\sqrt[n]{n} \\to 1$, $\\frac{n^k}{q^n} \\to 0$ ($q > 1$), $(1 + \\frac an)^n \\to e^a$"
+  },
+  {
+    "id": "analysis-071",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "Rekursive Folge $a_{n+1} = f(a_n)$: Grenzwert bestimmen",
+    "hinten": "Erst Konvergenz zeigen (monoton + beschränkt oder Cauchy mit $|a_{n+1}-a_n| \\le \\alpha|a_n - a_{n-1}|$, $\\alpha<1$), dann $a = f(a)$ lösen und den passenden Fixpunkt wählen."
+  },
+  {
+    "id": "analysis-072",
+    "thema": "Folgen und Grenzwerte",
+    "vorne": "lim sup und lim inf (Def. 2.8.11)",
+    "hinten": "größter bzw. kleinster Häufungswert. Folge konvergiert ⇔ lim sup = lim inf (endlich)."
+  },
+  {
+    "id": "analysis-073",
+    "thema": "Reihen",
+    "vorne": "Wann konvergiert eine Reihe (Def. 2.7.3)?",
+    "hinten": "Wenn die Folge der Partialsummen $s_n = \\sum_{k=0}^n a_k$ konvergiert."
+  },
+  {
+    "id": "analysis-074",
+    "thema": "Reihen",
+    "vorne": "Geometrische Reihe (Bemerkung 12)",
+    "hinten": "$\\sum_{n=0}^\\infty q^n$ konvergiert genau für $|q| < 1$, Wert $\\frac{1}{1-q}$.\n\nAb $n = 1$: $\\frac{q}{1-q}$"
+  },
+  {
+    "id": "analysis-075",
+    "thema": "Reihen",
+    "vorne": "Notwendiges Kriterium (Satz 2.8.2)",
+    "hinten": "Konvergiert $\\sum a_n$, dann $a_n \\to 0$.\n\nUmkehrung **falsch**: $\\sum \\frac1n$ divergiert trotz $\\frac1n \\to 0$."
+  },
+  {
+    "id": "analysis-076",
+    "thema": "Reihen",
+    "vorne": "Für welche $p$ konvergiert $\\sum \\frac{1}{n^p}$?",
+    "hinten": "Genau für $p > 1$ (Bemerkung 15, Verdichtungssatz). $p = 1$: harmonische Reihe divergiert."
+  },
+  {
+    "id": "analysis-077",
+    "thema": "Reihen",
+    "vorne": "Majoranten- und Minorantenkriterium",
+    "hinten": "Majorante: $0 \\le b_n \\le a_n$, $\\sum a_n$ konv. ⇒ $\\sum b_n$ konv.\n\nMinorante: $b_n \\ge a_n \\ge 0$, $\\sum a_n$ div. ⇒ $\\sum b_n$ div."
+  },
+  {
+    "id": "analysis-078",
+    "thema": "Reihen",
+    "vorne": "Grenzwert-Vergleich (Bemerkung 22)",
+    "hinten": "$a_n, b_n > 0$ und $0 < \\lim \\frac{b_n}{a_n} < \\infty$ ⇒ beide Reihen haben dasselbe Konvergenzverhalten. Typisch: Vergleich mit $\\sum\\frac1{n^p}$."
+  },
+  {
+    "id": "analysis-079",
+    "thema": "Reihen",
+    "vorne": "Quotientenkriterium (Satz 2.8.18)",
+    "hinten": "$q = \\lim \\left|\\frac{a_{n+1}}{a_n}\\right|$: $q < 1$ ⇒ (absolut) konvergent, $q > 1$ ⇒ divergent, $q = 1$ ⇒ **keine Aussage**. Gut bei $n!$ und $c^n$."
+  },
+  {
+    "id": "analysis-080",
+    "thema": "Reihen",
+    "vorne": "Wurzelkriterium (Satz 2.8.19)",
+    "hinten": "$\\lim \\sqrt[n]{|a_n|}$: $< 1$ konvergent, $> 1$ divergent, $= 1$ keine Aussage. Gut bei $(\\ldots)^n$."
+  },
+  {
+    "id": "analysis-081",
+    "thema": "Reihen",
+    "vorne": "Leibniz-Kriterium (Satz 2.8.16)",
+    "hinten": "$(a_n)$ monoton fallende Nullfolge ⇒ $\\sum (-1)^n a_n$ konvergiert. Fehler: $|s - s_n| \\le a_{n+1}$."
+  },
+  {
+    "id": "analysis-082",
+    "thema": "Reihen",
+    "vorne": "absolut / bedingt konvergent (Def. 2.8.14)",
+    "hinten": "absolut: $\\sum|a_n|$ konvergiert (⇒ $\\sum a_n$ konvergiert). bedingt: konvergent, aber nicht absolut, z. B. $\\sum\\frac{(-1)^n}{n}$."
+  },
+  {
+    "id": "analysis-083",
+    "thema": "Reihen",
+    "vorne": "Verdichtungssatz (Satz 2.8.8)",
+    "hinten": "$a_n \\ge 0$ monoton fallend: $\\sum a_n$ konvergiert ⇔ $\\sum 2^k a_{2^k}$ konvergiert."
+  },
+  {
+    "id": "analysis-084",
+    "thema": "Reihen",
+    "vorne": "Teleskopsumme",
+    "hinten": "$\\sum_{n=1}^N (b_n - b_{n+1}) = b_1 - b_{N+1}$. Beispiel: $\\frac{1}{n(n+1)} = \\frac1n - \\frac1{n+1}$ ⇒ $\\sum = 1$."
+  },
+  {
+    "id": "analysis-085",
+    "thema": "Reihen",
+    "vorne": "Eulersche Zahl",
+    "hinten": "$e = \\sum_{n=0}^\\infty \\frac{1}{n!} = \\lim (1 + \\frac1n)^n$, $2 < e < 3$, $e \\notin \\mathbb Q$."
+  },
+  {
+    "id": "analysis-086",
+    "thema": "Reihen",
+    "vorne": "Umordnung von Reihen (Bemerkung 23)",
+    "hinten": "Absolut konvergent: jede Umordnung hat denselben Wert. Bedingt konvergent: durch Umordnen ist jeder Wert erreichbar."
+  },
+  {
+    "id": "analysis-087",
+    "thema": "Reihen",
+    "vorne": "Entscheidungsbaum: Konvergenz einer Reihe",
+    "hinten": "1. $a_n \\not\\to 0$? ⇒ divergent.\n\n2. geometrisch / Teleskop?\n\n3. $n!$, $c^n$ ⇒ Quotient; $(\\ldots)^n$ ⇒ Wurzel\n\n4. Polynombruch ⇒ Vergleich mit $\\sum\\frac1{n^p}$\n\n5. $(-1)^n$ ⇒ Leibniz, dann $\\sum|a_n|$ prüfen"
   }
 ]

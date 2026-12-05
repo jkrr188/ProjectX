@@ -1,0 +1,2754 @@
+{
+  "titel": "Blatt 7 – Konvergenz von Reihen (Konvergenz-Trainer)",
+  "quelle": "material/sheets/Analysis_1_Blatt7_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b7-1a",
+      "titel": "1a) Warm-Up",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(1+\\frac1n\\right) $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": true,
+            "warum": "Die Glieder gehen nicht gegen 0 – also divergiert die Reihe.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} a_n$ (für „unendlich“ schreibe `oo`).",
+            "wert": "1",
+            "nach_wert": "Grenzwert $1 \\ne 0$ ⇒ keine Nullfolge ⇒ **divergent** (Satz 2.8.2).",
+            "wert_tex": "1"
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Eine konvergente Majorante gibt es nicht – die Reihe divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Hier unpraktisch – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "divergent",
+        "erklaerung": "$a_n = 1 + \\frac1n \\to 1 \\ne 0$ ⇒ divergent (Satz 2.8.2).",
+        "start": 1,
+        "term": "1 + 1/n",
+        "betrag": "1 + 1/n"
+      },
+      "loesung": "$a_n = 1 + \\frac1n \\to 1 \\ne 0$ ⇒ divergent (Satz 2.8.2).",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-1b",
+      "titel": "1b) Warm-Up",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{(-1)^n}{n+2} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "$\\sum\\frac{1}{n+2}$ divergiert – keine konvergente Majorante.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Vergleichskriterien gelten für Reihen mit Gliedern ≥ 0 – hier wechselt das Vorzeichen.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": true,
+            "warum": "Alternierende Reihe – Leibniz passt.",
+            "frage": "Leibniz braucht $|a_n|$ monoton fallend mit $\\lim |a_n| = \\;?$",
+            "wert": "0",
+            "nach_wert": "Monoton fallende Nullfolge mit wechselndem Vorzeichen ⇒ **konvergent** (Satz 2.8.16). Für *absolute* Konvergenz $\\sum |a_n|$ getrennt prüfen!",
+            "wert_tex": "0"
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "bedingt",
+        "erklaerung": "Leibniz: $\\frac{1}{n+2}$ monoton fallende Nullfolge ⇒ konvergent. $\\sum \\frac{1}{n+2}$ divergiert (wie $\\sum\\frac1n$) ⇒ **bedingt** konvergent.",
+        "start": 1,
+        "term": "(-1)**n/(n + 2)",
+        "betrag": "1/(n + 2)"
+      },
+      "loesung": "Leibniz: $\\frac{1}{n+2}$ monoton fallende Nullfolge ⇒ konvergent. $\\sum \\frac{1}{n+2}$ divergiert (wie $\\sum\\frac1n$) ⇒ **bedingt** konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-1c",
+      "titel": "1c) Warm-Up",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{1}{n^4} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": true,
+            "warum": "Gute Idee: $|a_n|$ verhält sich wie $\\frac{1}{n^{4}}$.",
+            "frage": "Gib ein passendes $p$ an: $|a_n| \\le \\frac{C}{n^p}$ mit **konvergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1",
+              "4",
+              true,
+              false
+            ],
+            "nach_wert": "Konvergente Majorante ⇒ $\\sum |a_n|$ konvergiert ⇒ **absolut konvergent**.",
+            "bereich_tex": "p \\in (1, 4]"
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": true,
+            "warum": "Vergleich mit $\\sum \\frac{1}{n^{4}}$: Die Vergleichsreihe konvergiert (p > 1).",
+            "frage": "Vergleiche mit $\\sum \\frac{1}{n^{4}}$: Berechne $L = \\lim\\limits_{n\\to\\infty} a_n \\cdot n^{4}$.",
+            "wert": "1",
+            "p": "4",
+            "nach_wert": "$0 < L < \\infty$ ⇒ beide Reihen haben dasselbe Konvergenzverhalten (Bemerkung 22).",
+            "wert_tex": "1"
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": true,
+            "warum": "Verdichtungssatz: $a_n$ ist monoton fallend und positiv.",
+            "frage": "Die verdichtete Reihe $\\sum 2^k a_{2^k}$ ist geometrisch – mit welchem $q$?",
+            "wert": "1/8",
+            "nach_wert": "Die verdichtete Reihe ist geometrisch – konvergent genau für $q < 1$.",
+            "wert_tex": "\\frac{1}{8}"
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\sum \\frac{1}{n^k}$ konvergiert für $k \\ge 2$ (Bemerkung 15), z. B. Majorante $\\frac{1}{n^4} \\le \\frac{1}{n^2}$.",
+        "start": 1,
+        "term": "n**(-4)",
+        "betrag": "n**(-4)"
+      },
+      "loesung": "$\\sum \\frac{1}{n^k}$ konvergiert für $k \\ge 2$ (Bemerkung 15), z. B. Majorante $\\frac{1}{n^4} \\le \\frac{1}{n^2}$.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-1d",
+      "titel": "1d) Warm-Up",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(1+\\frac1n\\right)^n $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": true,
+            "warum": "Die Glieder gehen nicht gegen 0 – also divergiert die Reihe.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} a_n$ (für „unendlich“ schreibe `oo`).",
+            "wert": "E",
+            "nach_wert": "Grenzwert $e \\ne 0$ ⇒ keine Nullfolge ⇒ **divergent** (Satz 2.8.2).",
+            "wert_tex": "e"
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Eine konvergente Majorante gibt es nicht – die Reihe divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Hier unpraktisch – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Quotientenkriterium liefert 1 – keine Aussage.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "divergent",
+        "erklaerung": "$a_n \\to e \\ne 0$ ⇒ divergent.",
+        "start": 1,
+        "term": "(1 + 1/n)**n",
+        "betrag": "(1 + 1/n)**n"
+      },
+      "loesung": "$a_n \\to e \\ne 0$ ⇒ divergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-2a",
+      "titel": "2a) Noob",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{1}{n^2+2n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": true,
+            "warum": "Teleskopsumme: In der Partialsumme heben sich fast alle Terme weg.",
+            "frage": "Berechne den Wert der Reihe (Grenzwert der Partialsummen).",
+            "wert": "3/4",
+            "nach_wert": "Die Partialsummen konvergieren ⇒ die Reihe konvergiert (Definition 2.7.3).",
+            "wert_tex": "\\frac{3}{4}"
+          },
+          "majorante": {
+            "passt": true,
+            "warum": "Gute Idee: $|a_n|$ verhält sich wie $\\frac{1}{n^{2}}$.",
+            "frage": "Gib ein passendes $p$ an: $|a_n| \\le \\frac{C}{n^p}$ mit **konvergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1",
+              "2",
+              true,
+              false
+            ],
+            "nach_wert": "Konvergente Majorante ⇒ $\\sum |a_n|$ konvergiert ⇒ **absolut konvergent**.",
+            "bereich_tex": "p \\in (1, 2]"
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": true,
+            "warum": "Vergleich mit $\\sum \\frac{1}{n^{2}}$: Die Vergleichsreihe konvergiert (p > 1).",
+            "frage": "Vergleiche mit $\\sum \\frac{1}{n^{2}}$: Berechne $L = \\lim\\limits_{n\\to\\infty} a_n \\cdot n^{2}$.",
+            "wert": "1",
+            "p": "2",
+            "nach_wert": "$0 < L < \\infty$ ⇒ beide Reihen haben dasselbe Konvergenzverhalten (Bemerkung 22).",
+            "wert_tex": "1"
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{1}{n(n+2)} = \\frac12\\left(\\frac1n - \\frac1{n+2}\\right)$ – Teleskop, Wert $\\frac12(1 + \\frac12) = \\frac34$. Oder Majorante $\\frac1{n^2}$.",
+        "start": 1,
+        "term": "1/(n**2 + 2*n)",
+        "betrag": "1/(n**2 + 2*n)"
+      },
+      "loesung": "$\\frac{1}{n(n+2)} = \\frac12\\left(\\frac1n - \\frac1{n+2}\\right)$ – Teleskop, Wert $\\frac12(1 + \\frac12) = \\frac34$. Oder Majorante $\\frac1{n^2}$.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-2b",
+      "titel": "2b) Noob",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(\\frac{2n+1}{3n+5}\\right)^n $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Bei $(\\ldots)^n$ ist das Quotientenkriterium unhandlich – nimm die Wurzel.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "2/3",
+            "nach_wert": "$\\frac{2}{3} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{2}{3}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "Wurzelkriterium: $\\frac{2n+1}{3n+5} \\to \\frac23 < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "((2*n + 1)/(3*n + 5))**n",
+        "betrag": "((2*n + 1)/(3*n + 5))**n"
+      },
+      "loesung": "Wurzelkriterium: $\\frac{2n+1}{3n+5} \\to \\frac23 < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-2c",
+      "titel": "2c) Noob",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{1}{(2n)!} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": true,
+            "warum": "Auch gut: $\\frac{1}{(2n)!} \\le \\frac{1}{n^2}$.",
+            "frage": "Gib ein passendes $p$ an: $|a_n| \\le \\frac{C}{n^p}$ mit **konvergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1",
+              "oo",
+              true,
+              false
+            ],
+            "bereich_tex": "p \\in (1, \\infty)"
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "0",
+            "nach_wert": "$0 < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "0"
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Wurzeln aus Fakultäten sind unhandlich – Quotientenkriterium!",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\frac{1}{(2n+1)(2n+2)} \\to 0 < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "1/factorial(2*n)",
+        "betrag": "1/factorial(2*n)"
+      },
+      "loesung": "$\\frac{a_{n+1}}{a_n} = \\frac{1}{(2n+1)(2n+2)} \\to 0 < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-2d",
+      "titel": "2d) Noob",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{n^3}{3^n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "1/3",
+            "nach_wert": "$\\frac{1}{3} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{1}{3}"
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "1/3",
+            "nach_wert": "$\\frac{1}{3} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{1}{3}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\frac{(n+1)^3}{3n^3} \\to \\frac13 < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "n**3/3**n",
+        "betrag": "n**3/3**n"
+      },
+      "loesung": "$\\frac{a_{n+1}}{a_n} = \\frac{(n+1)^3}{3n^3} \\to \\frac13 < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-3a",
+      "titel": "3a) Skilled",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=2}^{\\infty} \\frac{3n^2+2n+1}{4n^3-2n+2} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Eine konvergente Majorante kann es nicht geben – die Reihe divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": true,
+            "warum": "Gute Idee: $a_n$ verhält sich wie $\\frac{1}{n^{1}}$ – und $\\sum \\frac{1}{n^p}$ divergiert für $p \\le 1$.",
+            "frage": "Gib ein passendes $p$ an: $a_n \\ge \\frac{C}{n^p}$ mit **divergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1",
+              "1",
+              false,
+              false
+            ],
+            "nach_wert": "Divergente Minorante ⇒ **divergent**.",
+            "bereich_tex": "p = 1"
+          },
+          "grenzwert": {
+            "passt": true,
+            "warum": "Vergleich mit $\\sum \\frac{1}{n^{1}}$: Die Vergleichsreihe divergiert (p ≤ 1).",
+            "frage": "Vergleiche mit $\\sum \\frac{1}{n^{1}}$: Berechne $L = \\lim\\limits_{n\\to\\infty} a_n \\cdot n^{1}$.",
+            "wert": "3/4",
+            "p": "1",
+            "nach_wert": "$0 < L < \\infty$ ⇒ beide Reihen haben dasselbe Konvergenzverhalten (Bemerkung 22).",
+            "wert_tex": "\\frac{3}{4}"
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "divergent",
+        "erklaerung": "Gradunterschied 1: $a_n \\approx \\frac{3}{4n}$. $\\lim a_n \\cdot n = \\frac34 \\in (0,\\infty)$ ⇒ verhält sich wie $\\sum\\frac1n$ ⇒ divergent.",
+        "start": 2,
+        "term": "(3*n**2 + 2*n + 1)/(4*n**3 - 2*n + 2)",
+        "betrag": "(3*n**2 + 2*n + 1)/(4*n**3 - 2*n + 2)"
+      },
+      "loesung": "Gradunterschied 1: $a_n \\approx \\frac{3}{4n}$. $\\lim a_n \\cdot n = \\frac34 \\in (0,\\infty)$ ⇒ verhält sich wie $\\sum\\frac1n$ ⇒ divergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-3b",
+      "titel": "3b) Skilled",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{(-1)^n n}{n+1} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": true,
+            "warum": "Die Glieder gehen nicht gegen 0 – also divergiert die Reihe.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} |a_n|$.",
+            "wert": "1",
+            "nach_wert": "Grenzwert $1 \\ne 0$ ⇒ keine Nullfolge ⇒ **divergent** (Satz 2.8.2).",
+            "wert_tex": "1"
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Eine konvergente Majorante gibt es nicht – die Reihe divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Hier unpraktisch – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium ist hier unhandlich bzw. nicht sinnvoll.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht $|a_n| \\to 0$ – hier gilt aber $|a_n| \\to 1$.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "divergent",
+        "erklaerung": "$|a_n| = \\frac{n}{n+1} \\to 1 \\ne 0$ ⇒ divergent. Leibniz greift **nicht**.",
+        "start": 1,
+        "term": "(-1)**n*n/(n + 1)",
+        "betrag": "n/(n + 1)"
+      },
+      "loesung": "$|a_n| = \\frac{n}{n+1} \\to 1 \\ne 0$ ⇒ divergent. Leibniz greift **nicht**.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-3c",
+      "titel": "3c) Skilled",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(\\frac1n - \\frac1{n+2}\\right) $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": true,
+            "warum": "Teleskopsumme: In der Partialsumme heben sich fast alle Terme weg.",
+            "frage": "Berechne den Wert der Reihe (Grenzwert der Partialsummen).",
+            "wert": "3/2",
+            "nach_wert": "Die Partialsummen konvergieren ⇒ die Reihe konvergiert (Definition 2.7.3).",
+            "wert_tex": "\\frac{3}{2}"
+          },
+          "majorante": {
+            "passt": true,
+            "warum": "Gute Idee: $|a_n|$ verhält sich wie $\\frac{1}{n^{2}}$.",
+            "frage": "Gib ein passendes $p$ an: $|a_n| \\le \\frac{C}{n^p}$ mit **konvergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1",
+              "2",
+              true,
+              false
+            ],
+            "nach_wert": "Konvergente Majorante ⇒ $\\sum |a_n|$ konvergiert ⇒ **absolut konvergent**.",
+            "bereich_tex": "p \\in (1, 2]"
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": true,
+            "warum": "Vergleich mit $\\sum \\frac{1}{n^{2}}$: Die Vergleichsreihe konvergiert (p > 1).",
+            "frage": "Vergleiche mit $\\sum \\frac{1}{n^{2}}$: Berechne $L = \\lim\\limits_{n\\to\\infty} a_n \\cdot n^{2}$.",
+            "wert": "2",
+            "p": "2",
+            "nach_wert": "$0 < L < \\infty$ ⇒ beide Reihen haben dasselbe Konvergenzverhalten (Bemerkung 22).",
+            "wert_tex": "2"
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "Teleskop: $s_N = 1 + \\frac12 - \\frac{1}{N+1} - \\frac{1}{N+2} \\to \\frac32$.",
+        "start": 1,
+        "term": "-1/(n + 2) + 1/n",
+        "betrag": "-1/(n + 2) + 1/n"
+      },
+      "loesung": "Teleskop: $s_N = 1 + \\frac12 - \\frac{1}{N+1} - \\frac{1}{N+2} \\to \\frac32$.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-3d",
+      "titel": "3d) Skilled",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{2^n+3^n}{4^n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": true,
+            "warum": "Richtig erkannt: (Summe von) geometrischen Reihen.",
+            "frage": "Berechne den Wert der Reihe.",
+            "wert": "4",
+            "nach_wert": "Geometrische Reihen mit $|q| < 1$ konvergieren absolut; Wert $\\sum_{n=0}^\\infty q^n = \\frac{1}{1-q}$.",
+            "wert_tex": "4"
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "3/4",
+            "nach_wert": "$\\frac{3}{4} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{3}{4}"
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "3/4",
+            "nach_wert": "$\\frac{3}{4} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{3}{4}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\sum (\\frac12)^n + \\sum (\\frac34)^n = 1 + 3 = 4$ (ab $n = 1$: $\\frac{q}{1-q}$).",
+        "start": 1,
+        "term": "(2**n + 3**n)/4**n",
+        "betrag": "(2**n + 3**n)/4**n"
+      },
+      "loesung": "$\\sum (\\frac12)^n + \\sum (\\frac34)^n = 1 + 3 = 4$ (ab $n = 1$: $\\frac{q}{1-q}$).",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-4a",
+      "titel": "4a) Hardcore",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{n!}{n^n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "exp(-1)",
+            "nach_wert": "$e^{-1} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "e^{-1}"
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Wurzeln aus Fakultäten sind unhandlich – Quotientenkriterium!",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "factorial(n)/n**n",
+        "betrag": "factorial(n)/n**n"
+      },
+      "loesung": "$\\frac{a_{n+1}}{a_n} = \\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-4b",
+      "titel": "4b) Hardcore",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(\\frac{n}{n+1}\\right)^{n^2} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Bei $(\\ldots)^n$ ist das Quotientenkriterium unhandlich – nimm die Wurzel.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "exp(-1)",
+            "nach_wert": "$e^{-1} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "e^{-1}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\sqrt[n]{a_n} = \\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "(n/(n + 1))**(n**2)",
+        "betrag": "(n/(n + 1))**(n**2)"
+      },
+      "loesung": "$\\sqrt[n]{a_n} = \\left(\\frac{n}{n+1}\\right)^n \\to \\frac1e < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-4c",
+      "titel": "4c) Hardcore",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{n^2}{2^n+n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": true,
+            "warum": "Gut: $\\frac{n^2}{2^n + n} \\le \\frac{n^2}{2^n}$ – und $\\sum\\frac{n^2}{2^n}$ konvergiert (Quotient ½).",
+            "frage": "Die Majorante $\\sum\\frac{n^2}{2^n}$ konvergiert nach dem Quotientenkriterium mit $q = \\;?$",
+            "wert": "1/2",
+            "wert_tex": "\\frac{1}{2}"
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "1/2",
+            "nach_wert": "$\\frac{1}{2} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{1}{2}"
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "1/2",
+            "nach_wert": "$\\frac{1}{2} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{1}{2}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "Majorante $\\frac{n^2}{2^n}$ bzw. Quotientenkriterium mit $q = \\frac12$ ⇒ konvergent.",
+        "start": 1,
+        "term": "n**2/(2**n + n)",
+        "betrag": "n**2/(2**n + n)"
+      },
+      "loesung": "Majorante $\\frac{n^2}{2^n}$ bzw. Quotientenkriterium mit $q = \\frac12$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-4d",
+      "titel": "4d) Hardcore",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{(-1)^n n}{n^2+1} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "$|a_n| \\approx \\frac1n$ – $\\sum|a_n|$ divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Vergleichskriterien gelten für Reihen mit Gliedern ≥ 0 – hier wechselt das Vorzeichen.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Das Wurzelkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": true,
+            "warum": "Alternierende Reihe – Leibniz passt.",
+            "frage": "Leibniz braucht $|a_n|$ monoton fallend mit $\\lim |a_n| = \\;?$",
+            "wert": "0",
+            "nach_wert": "Monoton fallende Nullfolge mit wechselndem Vorzeichen ⇒ **konvergent** (Satz 2.8.16). Für *absolute* Konvergenz $\\sum |a_n|$ getrennt prüfen!",
+            "wert_tex": "0"
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "bedingt",
+        "erklaerung": "Leibniz: $\\frac{n}{n^2+1}$ monoton fallend (Ableitung $\\frac{1-n^2}{(n^2+1)^2} \\le 0$) gegen 0 ⇒ konvergent; $\\sum\\frac{n}{n^2+1}$ divergiert ⇒ bedingt konvergent.",
+        "start": 1,
+        "term": "(-1)**n*n/(n**2 + 1)",
+        "betrag": "n/(n**2 + 1)"
+      },
+      "loesung": "Leibniz: $\\frac{n}{n^2+1}$ monoton fallend (Ableitung $\\frac{1-n^2}{(n^2+1)^2} \\le 0$) gegen 0 ⇒ konvergent; $\\sum\\frac{n}{n^2+1}$ divergiert ⇒ bedingt konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-5a",
+      "titel": "5a) Kernel Meltdown",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{n^n}{n!\\cdot 3^n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "E/3",
+            "nach_wert": "$\\frac{e}{3} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{e}{3}"
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Wurzeln aus Fakultäten sind unhandlich – Quotientenkriterium!",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\frac{(1+\\frac1n)^n}{3} \\to \\frac e3 < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "n**n/(3**n*factorial(n))",
+        "betrag": "n**n/(3**n*factorial(n))"
+      },
+      "loesung": "$\\frac{a_{n+1}}{a_n} = \\frac{(1+\\frac1n)^n}{3} \\to \\frac e3 < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-5b",
+      "titel": "5b) Kernel Meltdown",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\left(1-\\frac1n\\right)^{n^2} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Bei $(\\ldots)^n$ ist das Quotientenkriterium unhandlich – nimm die Wurzel.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": true,
+            "warum": "Das Wurzelkriterium passt.",
+            "frage": "Berechne $\\lim\\limits_{n\\to\\infty} \\sqrt[n]{|a_n|}$.",
+            "wert": "exp(-1)",
+            "nach_wert": "$e^{-1} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "e^{-1}"
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\sqrt[n]{a_n} = (1 - \\frac1n)^n \\to \\frac1e < 1$ ⇒ konvergent (Blatt 6/2).",
+        "start": 1,
+        "term": "(1 - 1/n)**(n**2)",
+        "betrag": "(1 - 1/n)**(n**2)"
+      },
+      "loesung": "$\\sqrt[n]{a_n} = (1 - \\frac1n)^n \\to \\frac1e < 1$ ⇒ konvergent (Blatt 6/2).",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-5c",
+      "titel": "5c) Kernel Meltdown",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{(2n)!}{(n!)^2\\cdot 4^n} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Eine konvergente Majorante gibt es nicht – die Reihe divergiert.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": true,
+            "warum": "Per Induktion: $a_n \\ge \\frac{1}{2n}$ – divergente Minorante!",
+            "frage": "Gib ein passendes $p$ an: $a_n \\ge \\frac{C}{n^p}$ mit **divergenter** $\\sum \\frac{1}{n^p}$.",
+            "bereich": [
+              "1/2",
+              "1",
+              false,
+              false
+            ],
+            "nach_wert": "$a_n \\ge \\frac{1}{2n}$ und $\\sum\\frac1{2n}$ divergiert ⇒ **divergent**.",
+            "bereich_tex": "p \\in [\\frac{1}{2}, 1]"
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": false,
+            "warum": "Das Quotientenkriterium liefert hier den Grenzwert 1 – **keine Aussage** möglich.",
+            "frage": ""
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Wurzeln aus Fakultäten sind unhandlich – Quotientenkriterium!",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "divergent",
+        "erklaerung": "Quotientenkriterium: $\\frac{a_{n+1}}{a_n} = \\frac{2n+1}{2n+2} \\to 1$ – keine Aussage! Aber per Induktion $a_n \\ge \\frac{1}{2n}$ ($a_1 = \\frac12$; $a_{n+1} = a_n\\frac{2n+1}{2n+2} \\ge \\frac{1}{2n}\\cdot\\frac{2n+1}{2n+2} \\ge \\frac{1}{2(n+1)}$) ⇒ Minorante $\\frac12\\sum\\frac1n$ ⇒ divergent.",
+        "start": 1,
+        "term": "factorial(2*n)/(4**n*factorial(n)**2)",
+        "betrag": "factorial(2*n)/(4**n*factorial(n)**2)"
+      },
+      "loesung": "Quotientenkriterium: $\\frac{a_{n+1}}{a_n} = \\frac{2n+1}{2n+2} \\to 1$ – keine Aussage! Aber per Induktion $a_n \\ge \\frac{1}{2n}$ ($a_1 = \\frac12$; $a_{n+1} = a_n\\frac{2n+1}{2n+2} \\ge \\frac{1}{2n}\\cdot\\frac{2n+1}{2n+2} \\ge \\frac{1}{2(n+1)}$) ⇒ Minorante $\\frac12\\sum\\frac1n$ ⇒ divergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-5d",
+      "titel": "5d) Kernel Meltdown",
+      "thema": "Reihen",
+      "frage": "Untersuche die Reihe auf Konvergenz bzw. Divergenz:\n\n$$ \\sum_{n=1}^{\\infty} \\frac{n!}{1\\cdot 3\\cdot 5\\cdots(2n-1)} $$",
+      "eingabe": {
+        "typ": "konvergenz",
+        "kriterien": [
+          {
+            "id": "nullfolge",
+            "name": "Notwendiges Kriterium: Glieder sind keine Nullfolge (Satz 2.8.2)"
+          },
+          {
+            "id": "geometrisch",
+            "name": "Geometrische Reihe (Bemerkung 12)"
+          },
+          {
+            "id": "teleskop",
+            "name": "Teleskopsumme / Partialsummen direkt"
+          },
+          {
+            "id": "majorante",
+            "name": "Majorantenkriterium (Satz 2.8.6)"
+          },
+          {
+            "id": "minorante",
+            "name": "Minorantenkriterium (Satz 2.8.7)"
+          },
+          {
+            "id": "grenzwert",
+            "name": "Grenzwert-Vergleich lim bₙ/aₙ (Satz 2.8.12/2.8.13)"
+          },
+          {
+            "id": "quotient",
+            "name": "Quotientenkriterium (Satz 2.8.18)"
+          },
+          {
+            "id": "wurzel",
+            "name": "Wurzelkriterium (Satz 2.8.19)"
+          },
+          {
+            "id": "leibniz",
+            "name": "Leibniz-Kriterium (Satz 2.8.16)"
+          },
+          {
+            "id": "verdichtung",
+            "name": "Verdichtungssatz (Satz 2.8.8)"
+          }
+        ],
+        "ergebnisse": [
+          {
+            "id": "absolut",
+            "name": "absolut konvergent"
+          },
+          {
+            "id": "bedingt",
+            "name": "konvergent, aber nicht absolut (bedingt konvergent)"
+          },
+          {
+            "id": "divergent",
+            "name": "divergent"
+          }
+        ]
+      },
+      "check": {
+        "typ": "konvergenz",
+        "kriterien": {
+          "nullfolge": {
+            "passt": false,
+            "warum": "Die Glieder gehen gegen 0 – das notwendige Kriterium liefert dann **keine** Aussage (Achtung: Umkehrung von Satz 2.8.2 ist falsch!).",
+            "frage": ""
+          },
+          "geometrisch": {
+            "passt": false,
+            "warum": "Das ist keine geometrische Reihe $\\sum c\\,q^n$.",
+            "frage": ""
+          },
+          "teleskop": {
+            "passt": false,
+            "warum": "Hier heben sich keine Terme weg – eine geschlossene Formel für $s_N$ ist nicht in Sicht.",
+            "frage": ""
+          },
+          "majorante": {
+            "passt": false,
+            "warum": "Keine bequeme Majorante – ein anderes Kriterium ist direkter.",
+            "frage": ""
+          },
+          "minorante": {
+            "passt": false,
+            "warum": "Eine divergente Minorante zeigt Divergenz – diese Reihe konvergiert aber.",
+            "frage": ""
+          },
+          "grenzwert": {
+            "passt": false,
+            "warum": "Ein Vergleich mit $\\sum 1/n^p$ hilft hier nicht.",
+            "frage": ""
+          },
+          "quotient": {
+            "passt": true,
+            "warum": "Das Quotientenkriterium passt.",
+            "frage": "Berechne $q = \\lim\\limits_{n\\to\\infty} \\left|\\frac{a_{n+1}}{a_n}\\right|$ (für „unendlich“ `oo`).",
+            "wert": "1/2",
+            "nach_wert": "$\\frac{1}{2} < 1$ ⇒ **konvergent** (sogar absolut, Bemerkung 28).",
+            "wert_tex": "\\frac{1}{2}"
+          },
+          "wurzel": {
+            "passt": false,
+            "warum": "Wurzeln aus Fakultäten sind unhandlich – Quotientenkriterium!",
+            "frage": ""
+          },
+          "leibniz": {
+            "passt": false,
+            "warum": "Leibniz braucht wechselnde Vorzeichen $(-1)^n$ – die Glieder hier sind alle ≥ 0.",
+            "frage": ""
+          },
+          "verdichtung": {
+            "passt": false,
+            "warum": "Der Verdichtungssatz lohnt sich nur bei Reihen wie $\\sum 1/n^p$ – hier nicht nötig.",
+            "frage": ""
+          }
+        },
+        "ergebnis": "absolut",
+        "erklaerung": "$\\frac{a_{n+1}}{a_n} = \\frac{n+1}{2n+1} \\to \\frac12 < 1$ ⇒ konvergent.",
+        "start": 1,
+        "term": "2**n*factorial(n)**2/factorial(2*n)",
+        "betrag": "2**n*factorial(n)**2/factorial(2*n)"
+      },
+      "loesung": "$\\frac{a_{n+1}}{a_n} = \\frac{n+1}{2n+1} \\to \\frac12 < 1$ ⇒ konvergent.",
+      "tipps": [
+        "Erst: Gehen die Glieder gegen 0?",
+        "Dann das passende Kriterium: Fakultäten/Potenzen → Quotient, (…)ⁿ → Wurzel, Polynombrüche → Vergleich, (−1)ⁿ → Leibniz."
+      ]
+    },
+    {
+      "id": "ana-b7-bonus",
+      "titel": "Bonus: Harmonische Reihe ohne die Ziffer 9",
+      "thema": "Reihen",
+      "frage": "Die harmonische Reihe divergiert. Was passiert, wenn man alle $n$ weglässt, in deren Dezimaldarstellung eine 9 vorkommt?\n\n(a) Wie viele $k$-stellige Zahlen enthalten keine 9? (b) Beweise, dass die ausgedünnte Reihe konvergiert.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "(a) Erste Ziffer: 8 Möglichkeiten (1–8), jede weitere 9 (0–8): $8 \\cdot 9^{k-1}$.\n\n(b) Jede $k$-stellige Zahl ist $\\ge 10^{k-1}$. Also ist der Beitrag aller $k$-stelligen Zahlen höchstens $\\frac{8\\cdot 9^{k-1}}{10^{k-1}}$, und\n\n$$ \\sum \\le \\sum_{k=1}^\\infty 8\\left(\\frac{9}{10}\\right)^{k-1} = \\frac{8}{1 - \\frac9{10}} = 80. $$\n\nBeschränkte Partialsummen, Glieder ≥ 0 ⇒ konvergent (Satz 2.8.4).",
+      "tipps": [
+        "Gruppiere nach Stellenzahl.",
+        "Vergleiche mit einer geometrischen Reihe."
+      ]
+    }
+  ]
+}

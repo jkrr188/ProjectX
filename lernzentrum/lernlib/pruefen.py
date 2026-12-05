@@ -13,14 +13,25 @@
     {"typ": "regex", "referenz": {...}}
     {"typ": "c", "tests": "int main(void) { ... }"}
     {"typ": "selbst"}                                    kein Auto-Check (Selbstkontrolle / KI-Feedback)
+
+Analysis Kapitel 0–2:
+    {"typ": "terme", "felder": {"q": "x**2+1", "r": "3"}}          mehrere Terme (je mathematisch gleich)
+    {"typ": "intervall", "wert": "Union(Interval(-oo, -2), …)"}    Lösungsmenge in Intervall-Schreibweise
+    {"typ": "logik", "tafel": "WWFFWFWF", "variablen": ["A","B","C"]}   jede Formel mit dieser Wahrheitstafel
+    {"typ": "schranke", "term": "1/(n+1)", "form": "C/n"}           Konstante C mit |term| ≤ C/n für alle n ≥ 1
+    {"typ": "n_von_eps", "folge": "(3n-1)/(2n+5)", "grenzwert": "3/2"}   N(ε) mit |a_n - a| < ε für n > N(ε)
+    {"typ": "schritte", "teile": [check, check, …]}               geführte Aufgabe (z. B. Induktionsbeweis)
+    {"typ": "konvergenz", "kriterien": {…}, "ergebnis": "absolut"|"bedingt"|"divergent"}   Konvergenz-Trainer
 """
 
 from __future__ import annotations
 
+import math
+
 import sympy as sp
 
-from lernlib import analysis, automaten, c_lab
-from lernlib.form import EingabeFehler, ausdruck, zahl, zahlenliste
+from lernlib import analysis, automaten, c_lab, logik
+from lernlib.form import EPS, SYMBOLS, EingabeFehler, ausdruck, intervalle, zahl, zahlenliste
 
 
 def _gleich_zahl(a, b, tol=None) -> bool:
@@ -96,6 +107,9 @@ def pruefen(check: dict, antwort) -> dict:
 
         if typ == "auswahl":
             got = sorted(int(a) for a in (antwort if isinstance(antwort, list) else [antwort]))
+            if check.get("eine"):  # eine der richtigen Optionen genügt
+                ok = len(got) == 1 and got[0] in check["richtig"]
+                return _ergebnis(ok, "" if ok else "Das passt hier nicht.")
             ok = got == sorted(check["richtig"])
             return _ergebnis(ok, "" if ok else "Das ist nicht (ganz) richtig.")
 
@@ -142,7 +156,68 @@ def pruefen(check: dict, antwort) -> dict:
         if typ == "selbst":
             return _ergebnis(False, "Diese Aufgabe prüfst du selbst – vergleiche mit der Lösung oder frag die KI um Feedback.", selbst=True)
 
-    except EingabeFehler as exc:
+        if typ == "terme":
+            falsch = []
+            for name, soll in check["felder"].items():
+                ist = str((antwort or {}).get(name, "")).strip()
+                if not ist:
+                    falsch.append(name)
+                    continue
+                if not analysis.gleich(ausdruck(ist), sp.sympify(soll, locals=_LOCALS)):
+                    falsch.append(name)
+            return _ergebnis(not falsch, "" if not falsch else "Nicht richtig: " + ", ".join(falsch), falsch=falsch)
+
+        if typ == "intervall":
+            ist = intervalle(antwort)
+            soll = sp.sympify(check["wert"], locals=_LOCALS)
+            if ist == soll or (sp.Complement(ist, soll) == sp.S.EmptySet and sp.Complement(soll, ist) == sp.S.EmptySet):
+                return _ergebnis(True)
+            zu_viel, fehlt = sp.Complement(ist, soll), sp.Complement(soll, ist)
+            teile = []
+            if zu_viel != sp.S.EmptySet:
+                teile.append(f"$ {sp.latex(zu_viel)} $ gehört nicht zur Lösung")
+            if fehlt != sp.S.EmptySet:
+                teile.append(f"$ {sp.latex(fehlt)} $ fehlt")
+            return _ergebnis(False, (" und ".join(teile) + ".") if teile else "Nicht ganz.")
+
+        if typ == "logik":
+            vars_ = check["variablen"]
+            f = logik.parse(str(antwort))
+            fremd = set(logik.variablen(f)) - set(vars_)
+            if fremd:
+                return _ergebnis(False, f"Unbekannte Variable(n): {', '.join(sorted(fremd))}.", eingabefehler=True)
+            ist = logik.tafel(f, vars_)
+            soll = [c == "W" for c in check["tafel"]]
+            if ist == soll:
+                return _ergebnis(True, "Wahrheitstafel stimmt." + (" Geht es noch kürzer?" if logik.groesse(f) > logik.groesse(logik.minimal(soll, vars_)) + 2 else ""))
+            for b, i_, s_ in zip(logik.belegungen(vars_), ist, soll):
+                if i_ != s_:
+                    zeile = ", ".join(f"{v} = {'W' if b[v] else 'F'}" for v in vars_)
+                    return _ergebnis(False, f"Bei {zeile} liefert deine Formel {'W' if i_ else 'F'}, gewünscht ist {'W' if s_ else 'F'}.")
+
+        if typ == "schranke":
+            return _schranke(check, antwort)
+
+        if typ == "n_von_eps":
+            return _n_von_eps(check, antwort)
+
+        if typ == "schritte":
+            teile = check["teile"]
+            if isinstance(antwort, dict) and "alle" in antwort:  # Klausur: alle Teile auf einmal
+                ergebnisse = [pruefen(t, a) for t, a in zip(teile, antwort["alle"])]
+                ergebnisse += [_ergebnis(False, "Nicht beantwortet.")] * (len(teile) - len(ergebnisse))
+                richtig = sum(e["richtig"] for e in ergebnisse)
+                return _ergebnis(richtig == len(teile), f"{richtig} von {len(teile)} Teilen richtig.", teile=ergebnisse, anteil=richtig / len(teile))
+            i = int((antwort or {}).get("teil", 0))
+            if not 0 <= i < len(teile):
+                raise ValueError("Teil gibt es nicht")
+            r = pruefen(teile[i], (antwort or {}).get("antwort"))
+            return {**r, "teil": i, "letzter": i == len(teile) - 1}
+
+        if typ == "konvergenz":
+            return _konvergenz(check, antwort or {})
+
+    except (EingabeFehler, logik.LogikFehler) as exc:
         return _ergebnis(False, str(exc), eingabefehler=True)
     except automaten.RegexFehler as exc:
         return _ergebnis(False, f"Regulärer Ausdruck ungültig: {exc}", eingabefehler=True)
@@ -151,7 +226,112 @@ def pruefen(check: dict, antwort) -> dict:
     return _ergebnis(False, f"Unbekannter Prüftyp: {typ}")
 
 
-_LOCALS = {"x": analysis.x, "n": analysis.n, "E": sp.E}
+_LOCALS = {**SYMBOLS, "E": sp.E, "epsilon": EPS}
+
+ERGEBNISSE = {"absolut": "absolut konvergent", "bedingt": "konvergent, aber nicht absolut (bedingt konvergent)", "divergent": "divergent"}
+
+
+def _zahlfunktion(term):
+    """Term in n als schnelle float-Funktion (für numerische Kontrollen)."""
+    f = sp.lambdify(analysis.n, term, modules=["math", {"factorial": math.factorial}])
+
+    def g(k):
+        try:
+            return float(f(k))
+        except (OverflowError, ZeroDivisionError, ValueError):
+            return float(sp.N(term.subs(analysis.n, k)))
+    return g
+
+
+def _schranke(check: dict, antwort) -> dict:
+    """Ist |term(n)| ≤ C/n (bzw. C/n^k, C) für alle n ≥ ab? (Abschätzung beim ε-N-Beweis)"""
+    C = zahl(antwort)
+    if not C.is_real or C <= 0:
+        return _ergebnis(False, "C muss eine positive Zahl sein.")
+    term = sp.sympify(check["term"], locals=_LOCALS)
+    k = int(check.get("potenz", 1))
+    ab = int(check.get("ab", 1))
+    f = _zahlfunktion(term)
+    c = float(C)
+    for m in list(range(ab, ab + 3000)) + [10**4, 10**5, 10**6]:
+        if abs(f(m)) * m**k > c * (1 + 1e-12):
+            faktor = f" · n^{k}" if k != 1 else " · n"
+            return _ergebnis(False, f"Für n = {m} gilt das nicht: |…|{faktor if k else ''} ≈ {abs(f(m)) * m**k:.4g} > {c:.4g}. Nimm ein größeres C.")
+    try:  # bei oszillierenden Folgen gibt es keinen Grenzwert – dann reicht die Kontrolle oben
+        grenz = sp.limit(sp.Abs(term) * analysis.n**k, analysis.n, sp.oo)
+    except Exception:
+        grenz = None
+    if grenz is not None and grenz.is_real and grenz > C:
+        return _ergebnis(False, f"Für große n strebt |…| · n^{k} gegen {sp.latex(grenz)} > C.")
+    return _ergebnis(True, check.get("ok_text", "Passt – damit kannst du N(ε) wählen."))
+
+
+def _n_von_eps(check: dict, antwort) -> dict:
+    """Prüft N(ε) aus einem ε-N-Beweis: Für mehrere ε muss |a_n - a| < ε für alle n > N(ε) gelten."""
+    N_term = ausdruck(antwort)
+    fremd = N_term.free_symbols - {EPS}
+    if fremd:
+        return _ergebnis(False, f"N darf nur von ε abhängen (schreib eps), nicht von {', '.join(map(str, fremd))}.", eingabefehler=True)
+    folge = sp.sympify(check["folge"], locals=_LOCALS)
+    a = sp.sympify(check["grenzwert"], locals=_LOCALS)
+    f = _zahlfunktion(folge - a)
+    for eps in (1, 0.5, 0.1, 0.03, 0.01, 0.001, 1e-4):
+        try:
+            N = float(N_term.subs(EPS, eps))
+        except TypeError:
+            return _ergebnis(False, "N(ε) muss für jedes ε > 0 eine Zahl ergeben.")
+        if not math.isfinite(N):
+            return _ergebnis(False, f"Für ε = {eps} ist N(ε) nicht endlich.")
+        start = max(1, math.floor(N) + 1)
+        for m in list(range(start, start + 400)) + [start * 3, start * 10 + 7]:
+            if abs(f(m)) >= eps:
+                return _ergebnis(False, f"Für ε = {eps} liefert dein N(ε) ≈ {N:.4g}, aber für n = {m} ist |a_n − a| ≈ {abs(f(m)):.4g} ≥ ε.")
+    return _ergebnis(True, "Stimmt: Für alle n > N(ε) ist |a_n − a| < ε.")
+
+
+def _konvergenz(check: dict, antwort: dict) -> dict:
+    """Konvergenz-Trainer: Kriterium wählen → Kenngröße berechnen → Ergebnis."""
+    kriterien = check["kriterien"]
+
+    def kriterium(kid):
+        k = kriterien.get(kid)
+        if not k:
+            return _ergebnis(False, "Unbekanntes Kriterium.")
+        return _ergebnis(bool(k.get("passt")), k.get("warum", ""), frage=k.get("frage", "") if k.get("passt") else "")
+
+    def wert(kid, eingabe):
+        k = kriterien.get(kid) or {}
+        if not k.get("passt"):
+            return _ergebnis(False, "Mit diesem Kriterium geht es hier nicht.")
+        v = zahl(eingabe)
+        if "bereich" in k:
+            lo, hi = (sp.sympify(b) for b in k["bereich"][:2])
+            lo_offen, hi_offen = k["bereich"][2:4] if len(k["bereich"]) > 2 else (False, False)
+            ok = (v > lo if lo_offen else v >= lo) and (v < hi if hi_offen else v <= hi)
+        else:
+            ok = _gleich_zahl(v, k["wert"])
+        return _ergebnis(ok, k.get("nach_wert", "") if ok else "Nicht ganz – rechne nochmal nach.")
+
+    def ergebnis(e):
+        ok = e == check["ergebnis"]
+        return _ergebnis(ok, check.get("erklaerung", "") if ok else f"Nein – die Reihe ist {ERGEBNISSE[check['ergebnis']]}." if e in ERGEBNISSE else "Ungültig")
+
+    schritt = antwort.get("schritt")
+    if schritt == "kriterium":
+        return kriterium(antwort.get("kriterium"))
+    if schritt == "wert":
+        return wert(antwort.get("kriterium"), antwort.get("wert"))
+    if schritt == "ergebnis":
+        return ergebnis(antwort.get("ergebnis"))
+    # Klausur: alles auf einmal
+    teile = [kriterium(antwort.get("kriterium"))]
+    try:
+        teile.append(wert(antwort.get("kriterium"), antwort.get("wert")) if teile[0]["richtig"] else _ergebnis(False, "Kriterium passt nicht."))
+    except EingabeFehler as exc:
+        teile.append(_ergebnis(False, str(exc)))
+    teile.append(ergebnis(antwort.get("ergebnis")))
+    richtig = sum(t["richtig"] for t in teile)
+    return _ergebnis(richtig == 3, f"{richtig} von 3 Teilen richtig.", teile=teile, anteil=richtig / 3)
 
 
 def _matrix(werte, antwort) -> dict:

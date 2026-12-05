@@ -19,8 +19,8 @@ import urllib.request
 
 import sympy as sp
 
-from lernlib import aufgaben, automaten, c_lab, linalg, material
-from lernlib.form import EingabeFehler, ausdruck
+from lernlib import aufgaben, automaten, c_lab, linalg, logik, material
+from lernlib.form import SYMBOLS, EingabeFehler, ausdruck
 
 OLLAMA = os.environ.get("LERNZENTRUM_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
 MAX_RUNDEN = 6
@@ -74,8 +74,10 @@ def werkzeuge(fach: str) -> list[dict]:
               {"suchbegriffe": {"type": "string", "description": "Stichwörter, z. B. 'LU-Zerlegung Pivot'"}}, ["suchbegriffe"]),
         _tool("aufgabe_erzeugen", f"Erzeugt eine neue, garantiert korrekte Übungsaufgabe mit Lösung und Rechenweg. Verfügbare Generatoren: {gens or 'keine'}",
               {"generator": {"type": "string", "description": "ID des Generators"}}, ["generator"]),
-        _tool("rechnen", "Rechnet exakt mit sympy. operation: vereinfachen, ableiten, integrieren, grenzwert, gleichung_loesen, taylor, "
-              "faktorisieren, det, inverse, rref, eigenwerte, lgs. Terme in Python/sympy-Syntax (x**2, exp(x), sqrt(x)).",
+        _tool("rechnen", "Rechnet exakt mit sympy. operation: vereinfachen, ableiten, integrieren, grenzwert, gleichung_loesen, "
+              "ungleichung_loesen (z. B. 'Abs(x**2-1) <= Abs(x-1)', Lösungsmenge in ℝ), reihe (Term a_n in n: Grenzwert der Glieder, "
+              "Quotienten- und Wurzelkriterium), taylor, faktorisieren, det, inverse, rref, eigenwerte, lgs. "
+              "Terme in Python/sympy-Syntax (x**2, exp(x), sqrt(x), factorial(n)).",
               {"operation": {"type": "string"}, "ausdruck": {"type": "string", "description": "Term (für Analysis-Operationen)"},
                "variable": {"type": "string", "description": "Variable, Standard x"},
                "punkt": {"type": "string", "description": "Grenzwert-/Entwicklungspunkt, z. B. 0 oder oo"},
@@ -84,6 +86,10 @@ def werkzeuge(fach: str) -> list[dict]:
                "rechte_seite": {"type": "array", "items": {"type": "string"}, "description": "b für lgs"}}, ["operation"]),
         _tool("c_ausfuehren", "Kompiliert C-Code mit gcc und AddressSanitizer und führt ihn aus. Liefert Ausgabe und erklärte Speicherfehler.",
               {"code": {"type": "string"}, "stdin": {"type": "string"}}, ["code"]),
+        _tool("logik", "Aussagenlogik und Mengen: operation 'tafel' (Wahrheitstafel einer Formel), 'aequivalent' (formel vs. formel_b, "
+              "mit Gegenbeispiel-Belegung), 'normalform' (DNF, KNF und vereinfachte Formel zur Formel), 'mengen' (gilt die Mengengleichung "
+              "formel = formel_b für alle Mengen? z. B. '(A ∩ B) \\ C'). Formeln mit ¬ ∧ ∨ → ↔ oder ! & | -> <->.",
+              {"operation": {"type": "string"}, "formel": {"type": "string"}, "formel_b": {"type": "string"}}, ["operation", "formel"]),
         _tool("sprache_vergleichen", "Vergleicht zwei reguläre Ausdrücke (Syntax: | oder +, *, ?, Klammern, ε). Liefert, ob sie dieselbe Sprache "
               "beschreiben, sonst ein kürzestes Gegenbeispiel.",
               {"regex_a": {"type": "string"}, "regex_b": {"type": "string"}}, ["regex_a", "regex_b"]),
@@ -124,10 +130,63 @@ def _rechnen(args: dict):
         return {"ergebnis": str(sp.limit(f, sym, p))}
     if op == "gleichung_loesen":
         return {"ergebnis": [str(s) for s in sp.solve(f, var)]}
+    if op == "ungleichung_loesen":
+        x = SYMBOLS["x"]
+        return {"loesungsmenge": str(sp.solveset(f, x, sp.S.Reals))}
+    if op == "reihe":
+        n = SYMBOLS["n"]
+        betrag = sp.Abs(f)
+        out = {}
+        for name, term in (("lim_glieder", f), ("quotient", sp.combsimp(betrag.subs(n, n + 1) / betrag)), ("wurzel", betrag ** (1 / n))):
+            try:
+                grenz = sp.limit(term, n, sp.oo)
+            except Exception:
+                grenz = None
+            if name == "lim_glieder" and (grenz is None or not grenz.is_comparable and not grenz.is_infinite):
+                try:  # alternierende Folgen: |a_n| → 0 heißt a_n → 0
+                    grenz = sp.Integer(0) if sp.limit(betrag, n, sp.oo) == 0 else grenz
+                except Exception:
+                    pass
+            try:  # sympy irrt sich manchmal (z. B. bei Wurzeln aus Fakultäten) – numerisch gegenprüfen
+                naeherung = float(sp.N(term.subs(n, 400), 20))
+            except (TypeError, ValueError, OverflowError):
+                naeherung = None
+            if grenz is not None and (naeherung is None or (grenz.is_finite and abs(float(grenz) - naeherung) <= 0.05 * max(1.0, abs(float(grenz))))
+                                      or (not grenz.is_finite and abs(naeherung) > 50)):
+                out[name] = str(grenz)
+            elif naeherung is not None:
+                out[name] = f"≈ {naeherung:.4g} (numerisch bei n = 400 – exakten Wert selbst begründen)"
+            else:
+                out[name] = "nicht berechenbar"
+        try:
+            out["lim_betrag"] = str(sp.limit(betrag, n, sp.oo))
+        except Exception:
+            out["lim_betrag"] = "nicht berechenbar"
+        out["hinweis"] = ("Quotient/Wurzel < 1 ⇒ konvergent, > 1 ⇒ divergent, = 1 ⇒ keine Aussage; lim_betrag ≠ 0 ⇒ divergent "
+                          "(dann existiert lim_glieder evtl. gar nicht, z. B. bei (-1)^n).")
+        return out
     if op == "taylor":
         p = sp.nsimplify(str(args.get("punkt", 0)))
         return {"ergebnis": str(sp.series(f, var, p, int(args.get("grad", 3)) + 1).removeO())}
     return {"fehler": f"Unbekannte Operation {op}"}
+
+
+def _logik(args: dict) -> dict:
+    op = args.get("operation", "")
+    if op == "mengen":
+        f, g = logik.mengen_parse(args["formel"]), logik.mengen_parse(args.get("formel_b", ""))
+        gleich, b = logik.aequivalent(f, g)
+        return {"gilt_immer": gleich, "gegenbeispiel": None if gleich else "x liegt genau in: " + (", ".join(m for m, v in b.items() if v) or "keiner Menge")}
+    f = logik.parse(args["formel"])
+    if op == "aequivalent":
+        g = logik.parse(args.get("formel_b", ""))
+        gleich, b = logik.aequivalent(f, g)
+        return {"aequivalent": gleich, "gegenbeispiel": None if gleich else {k: "W" if v else "F" for k, v in b.items()}}
+    vars_ = logik.variablen(f)
+    werte = logik.tafel(f, vars_)
+    if op == "normalform":
+        return {"dnf": logik.text(logik.dnf(werte, vars_)), "knf": logik.text(logik.knf(werte, vars_)), "vereinfacht": logik.text(logik.minimal(werte, vars_))}
+    return {"tafel": logik.tafel_zeilen([("Formel", f)], vars_), "tautologie": all(werte), "erfuellbar": any(werte)}
 
 
 def werkzeug_ausfuehren(fach: str, name: str, args: dict) -> dict:
@@ -144,12 +203,14 @@ def werkzeug_ausfuehren(fach: str, name: str, args: dict) -> dict:
         if name == "c_ausfuehren":
             r = c_lab.ausfuehren(args.get("code", ""), stdin=args.get("stdin", ""))
             return {k: r.get(k) for k in ("ok", "phase", "ausgabe", "fehler", "erklaerungen")}
+        if name == "logik":
+            return _logik(args)
         if name == "sprache_vergleichen":
             a, b = automaten.regex_zu_nfa(args["regex_a"]), automaten.regex_zu_nfa(args["regex_b"])
             gleich, wort, wer = automaten.aequivalent(a, b)
             return {"gleich": gleich, "gegenbeispiel": wort, "akzeptiert_von": {"erster": "regex_a", "zweiter": "regex_b"}.get(wer)}
         return {"fehler": f"Unbekanntes Werkzeug {name}"}
-    except (EingabeFehler, ValueError, KeyError, TypeError, automaten.RegexFehler) as exc:
+    except (EingabeFehler, ValueError, KeyError, TypeError, automaten.RegexFehler, logik.LogikFehler) as exc:
         return {"fehler": str(exc)}
 
 
@@ -162,7 +223,7 @@ def system_prompt(fach_info: dict) -> str:
         f"Du bist ein geduldiger Tutor für das Uni-Fach „{fach_info['name']}“ ({fach_info.get('beschreibung', '')}). "
         "Antworte auf Deutsch. Fokus auf Üben und Verstehen, nicht auf lange Texte: kurze Erklärungen, dann konkrete Aufgaben "
         "oder Rückfragen. Schreibe Mathe in LaTeX mit $...$ bzw. $$...$$, Code in ```c Blöcken.\n"
-        "WICHTIG: Rechne nichts im Kopf, wenn ein Werkzeug es exakt kann – nutze 'rechnen', 'c_ausfuehren' und 'sprache_vergleichen'. "
+        "WICHTIG: Rechne nichts im Kopf, wenn ein Werkzeug es exakt kann – nutze 'rechnen', 'logik', 'c_ausfuehren' und 'sprache_vergleichen'. "
         "Wenn du dich auf die Vorlesung beziehst, suche zuerst mit 'material_suchen' und nenne Datei und Seite. "
         "Für Übungsaufgaben nimm bevorzugt 'aufgabe_erzeugen' (die Lösungen sind garantiert richtig) und verrate die Lösung erst, "
         "wenn der Lernende es möchte.\n\n"

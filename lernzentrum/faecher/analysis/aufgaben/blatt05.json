@@ -1,0 +1,324 @@
+{
+  "titel": "Blatt 5 – Häufungswerte, monotone und rekursive Folgen",
+  "quelle": "material/sheets/Analysis_1_Blatt5_2026.pdf",
+  "aufgaben": [
+    {
+      "id": "ana-b5-1",
+      "titel": "Grenzwerte: Fakultäten, Produkte, Potenzen",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Berechne:\n\n(a) $\\displaystyle\\lim_{n\\to\\infty}\\frac{(n+2)! - n!}{(n+2)! + n!}$ (b) $\\displaystyle\\lim_{n\\to\\infty}\\left(2 + \\frac2n\\right)\\left(4 + \\frac4n\\right)\\left(6 + \\frac6n\\right)$\n\n(c) $\\displaystyle\\lim_{n\\to\\infty}\\frac{5^n + 3\\cdot 4^{2n}}{4^{2n+1} - 3^n}$",
+      "eingabe": {
+        "typ": "felder",
+        "felder": [
+          {
+            "name": "a",
+            "label": "(a)"
+          },
+          {
+            "name": "b",
+            "label": "(b)"
+          },
+          {
+            "name": "c",
+            "label": "(c)"
+          }
+        ]
+      },
+      "check": {
+        "typ": "felder",
+        "felder": {
+          "a": "1",
+          "b": "48",
+          "c": "3/4"
+        }
+      },
+      "tipps": [
+        "(a) Durch $n!$ kürzen: $(n+2)! = (n+2)(n+1)\\,n!$.",
+        "(c) $4^{2n} = 16^n$ dominiert – durch $16^n$ kürzen."
+      ],
+      "loesung": "(a) $\\frac{(n+2)(n+1) - 1}{(n+2)(n+1) + 1} \\to 1$\n\n(b) $2 \\cdot 4 \\cdot 6 = 48$\n\n(c) $\\frac{(5/16)^n + 3}{4 - (3/16)^n} \\to \\frac34$"
+    },
+    {
+      "frage": "Gegeben ist $a_n = \\left(1 + \\frac1n\\right)\\left(2 + (-1)^n\\right)$, $n \\ge 1$.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "(a) Beschränktheit: Gib ein $M$ mit $|a_n| \\le M$ für alle $n \\ge 1$ an.",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$|a_n| \\le (1 + 1) \\cdot 3 = 6$.",
+          "loesung": "z. B. $M = 6$ (scharf: $\\frac92$ bei $n = 2$)"
+        },
+        {
+          "frage": "(b) Bestimme alle Häufungswerte.",
+          "eingabe": {
+            "typ": "menge"
+          },
+          "erklaerung": "",
+          "loesung": "$1$ und $3$"
+        },
+        {
+          "frage": "(c) Grenzwerte der Teilfolgen $(a_{2k})$ und $(a_{2k+1})$?",
+          "eingabe": {
+            "typ": "felder",
+            "felder": [
+              {
+                "name": "g",
+                "label": "lim a₂ₖ"
+              },
+              {
+                "name": "u",
+                "label": "lim a₂ₖ₊₁"
+              }
+            ]
+          },
+          "erklaerung": "",
+          "loesung": "$a_{2k} = 3(1 + \\frac{1}{2k}) \\to 3$, $a_{2k+1} = 1 + \\frac{1}{2k+1} \\to 1$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "schranke",
+            "term": "(1 + 1/n)*(2 + (-1)**n)",
+            "potenz": 0,
+            "beispiel": "6",
+            "ok_text": "Passt – die Folge ist beschränkt."
+          },
+          {
+            "typ": "menge",
+            "werte": [
+              "1",
+              "3"
+            ]
+          },
+          {
+            "typ": "felder",
+            "felder": {
+              "g": "3",
+              "u": "1"
+            }
+          }
+        ]
+      },
+      "id": "ana-b5-2",
+      "titel": "Häufungswerte und Teilfolgen",
+      "thema": "Folgen und Grenzwerte",
+      "tipps": [
+        "$2 + (-1)^n$ ist 3 für gerade und 1 für ungerade $n$."
+      ],
+      "loesung": "Beschränkt: $0 < a_n \\le 2 \\cdot 3 = 6$. Häufungswerte $1$ und $3$ über die Teilfolgen $a_{2k} \\to 3$, $a_{2k+1} \\to 1$."
+    },
+    {
+      "frage": "Sei $a_n = \\frac{2n - 1}{n+1}$, $n \\ge 1$. Zeige Konvergenz über **monoton und beschränkt** (Satz 2.6.18).",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Ist $(a_n)$ monoton wachsend oder fallend?",
+          "eingabe": {
+            "typ": "auswahl",
+            "optionen": [
+              "monoton wachsend",
+              "monoton fallend"
+            ]
+          },
+          "erklaerung": "$a_n = 2 - \\frac{3}{n+1}$ und $\\frac{3}{n+1}$ wird kleiner.",
+          "loesung": "wachsend"
+        },
+        {
+          "frage": "Kleinste obere Schranke (= Grenzwert)?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$a_n = 2 - \\frac{3}{n+1} < 2$ für alle $n$.",
+          "loesung": "$2$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "auswahl",
+            "richtig": [
+              0
+            ]
+          },
+          {
+            "typ": "zahl",
+            "wert": "2"
+          }
+        ]
+      },
+      "id": "ana-b5-3",
+      "titel": "Monoton und beschränkt",
+      "thema": "Folgen und Grenzwerte",
+      "tipps": [
+        "Polynomdivision: $\\frac{2n-1}{n+1} = 2 - \\frac{3}{n+1}$.",
+        "Alternativ: $a_{n+1} - a_n$ berechnen und Vorzeichen prüfen."
+      ],
+      "loesung": "$a_n = 2 - \\frac{3}{n+1}$. **Monoton wachsend**: $a_{n+1} - a_n = \\frac{3}{n+1} - \\frac{3}{n+2} > 0$. **Beschränkt**: $\\frac12 = a_1 \\le a_n < 2$. Nach Satz 2.6.18 konvergent (Grenzwert 2)."
+    },
+    {
+      "frage": "Die Folge ist rekursiv definiert durch $a_1 = 0$ und $a_{n+1} = \\frac{a_n + 3}{4}$. Beweise die Konvergenz über die **Cauchy-Eigenschaft**.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Berechne $a_2$ und $a_3$.",
+          "eingabe": {
+            "typ": "vektor",
+            "labels": [
+              "a₂",
+              "a₃"
+            ]
+          },
+          "erklaerung": "",
+          "loesung": "$a_2 = \\frac34$, $a_3 = \\frac{15}{16}$"
+        },
+        {
+          "frage": "Mit welchem $\\alpha$ gilt $|a_{n+1} - a_n| \\le \\alpha\\,|a_n - a_{n-1}|$?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "$a_{n+1} - a_n = \\frac{a_n + 3}{4} - \\frac{a_{n-1} + 3}{4} = \\frac14(a_n - a_{n-1})$ – sogar Gleichheit.",
+          "loesung": "$\\alpha = \\frac14$"
+        },
+        {
+          "frage": "Damit: $|a_{n+1} - a_n| \\le (\\tfrac14)^{n-1}|a_2 - a_1|$. Wogegen konvergiert die Folge?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "Fixpunkt: $a = \\frac{a + 3}{4} \\Leftrightarrow a = 1$.",
+          "loesung": "$1$"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "vektor",
+            "werte": [
+              "3/4",
+              "15/16"
+            ]
+          },
+          {
+            "typ": "zahl",
+            "wert": "1/4"
+          },
+          {
+            "typ": "zahl",
+            "wert": "1"
+          }
+        ]
+      },
+      "id": "ana-b5-4",
+      "titel": "Rekursive Folge: Cauchy",
+      "thema": "Folgen und Grenzwerte",
+      "tipps": [
+        "Wie Beispiel 16 im Skript.",
+        "Geometrische Summe: $\\sum_{j \\ge 0} (1/4)^j = 4/3$."
+      ],
+      "loesung": "$|a_{m+1} - a_m| = (\\frac14)^{m-1} \\cdot \\frac34$. Für $k \\ge 1$:\n\n$$ |a_{n+k} - a_n| \\le \\sum_{m=n}^{n+k-1} \\tfrac34 (\\tfrac14)^{m-1} \\le \\tfrac34 (\\tfrac14)^{n-1} \\cdot \\frac{1}{1 - \\frac14} = (\\tfrac14)^{n-1} \\to 0. $$\n\nZu $\\varepsilon > 0$ wähle $N$ mit $(\\frac14)^{N-1} < \\varepsilon$ – Cauchy-Folge, also konvergent (Satz 2.6.8). Grenzwert aus $a = \\frac{a+3}{4}$: $a = 1$."
+    },
+    {
+      "frage": "Gleiche Folge: $a_1 = 0$, $a_{n+1} = \\frac{a_n + 3}{4}$. Beweise die Konvergenz jetzt über **monoton und beschränkt**.",
+      "eingabe": {
+        "typ": "schritte"
+      },
+      "teile": [
+        {
+          "frage": "Welche obere Schranke zeigst du per Induktion?",
+          "eingabe": {
+            "typ": "zahl"
+          },
+          "erklaerung": "IS: $a_n \\le 1 \\Rightarrow a_{n+1} = \\frac{a_n + 3}{4} \\le \\frac{1 + 3}{4} = 1$.",
+          "loesung": "$a_n \\le 1$"
+        },
+        {
+          "frage": "Monotonie?",
+          "eingabe": {
+            "typ": "auswahl",
+            "optionen": [
+              "monoton wachsend",
+              "monoton fallend"
+            ]
+          },
+          "erklaerung": "$a_{n+1} - a_n = \\frac{3 - 3a_n}{4} = \\frac34(1 - a_n) \\ge 0$ wegen $a_n \\le 1$.",
+          "loesung": "wachsend"
+        }
+      ],
+      "check": {
+        "typ": "schritte",
+        "teile": [
+          {
+            "typ": "zahl",
+            "wert": "1"
+          },
+          {
+            "typ": "auswahl",
+            "richtig": [
+              0
+            ]
+          }
+        ]
+      },
+      "id": "ana-b5-5",
+      "titel": "Rekursive Folge: monoton + beschränkt",
+      "thema": "Folgen und Grenzwerte",
+      "tipps": [
+        "Wie Beispiel 17/18: Schranke = vermuteter Grenzwert."
+      ],
+      "loesung": "Per Induktion $0 \\le a_n \\le 1$ und $a_{n+1} - a_n = \\frac34(1 - a_n) \\ge 0$. Monoton wachsend und beschränkt ⇒ konvergent (Satz 2.6.18), Grenzwert 1."
+    },
+    {
+      "id": "ana-b5-6",
+      "titel": "Richtig oder falsch? (Monotonie, Häufungswerte)",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Richtig oder falsch? (Mehrfachauswahl: markiere alle **richtigen** Aussagen.)\n\n(a) Jede konvergente Folge ist monoton und beschränkt.\n\n(b) Jede monotone Folge ist beschränkt.\n\n(c) Jede beschränkte Folge besitzt genau einen Häufungswert.",
+      "eingabe": {
+        "typ": "auswahl",
+        "mehrfach": true,
+        "optionen": [
+          "(a)",
+          "(b)",
+          "(c)",
+          "Keine der Aussagen ist richtig"
+        ]
+      },
+      "check": {
+        "typ": "auswahl",
+        "richtig": [
+          3
+        ]
+      },
+      "tipps": [
+        "Suche je ein konkretes Gegenbeispiel."
+      ],
+      "loesung": "(a) **falsch**: $\\frac{(-1)^n}{n} \\to 0$, aber nicht monoton. (b) **falsch**: $a_n = n$. (c) **falsch**: $(-1)^n$ hat die Häufungswerte $1$ und $-1$ („mindestens einen“ wäre Bolzano-Weierstraß)."
+    },
+    {
+      "id": "ana-b5-bonus",
+      "titel": "Bonus: genau ein Häufungswert ⇒ konvergent",
+      "thema": "Folgen und Grenzwerte",
+      "frage": "Sei $(a_n)$ beschränkt mit genau einem Häufungswert $a$. Beweise $a_n \\to a$.",
+      "eingabe": {
+        "typ": "selbst"
+      },
+      "check": {
+        "typ": "selbst"
+      },
+      "loesung": "Angenommen nicht. Dann gibt es $\\varepsilon > 0$ und unendlich viele $n$ mit $|a_n - a| \\ge \\varepsilon$. Diese bilden eine beschränkte Teilfolge; nach Bolzano-Weierstraß hat sie einen Häufungswert $b$ mit $|b - a| \\ge \\varepsilon$ – das ist auch ein Häufungswert von $(a_n)$, Widerspruch.",
+      "tipps": [
+        "Verneine die Konvergenz-Definition und wende Bolzano-Weierstraß (Satz 2.6.16) auf die „schlechten“ Glieder an."
+      ]
+    }
+  ]
+}

@@ -29,10 +29,20 @@ SEEDS = 12
 def _richtige_antwort(a: dict):
     c = a["check"]
     t = c["typ"]
+    if "beispiel" in c:
+        return c["beispiel"]
+    if t == "schritte":
+        return {"alle": [_richtige_antwort({"check": tc, "loesung": ""}) for tc in c["teile"]]}
+    if t == "konvergenz":
+        kid, k = next((kid, k) for kid, k in c["kriterien"].items() if k["passt"])
+        wert = k.get("wert") or ("5" if k["bereich"][1] == "oo" else k["bereich"][1])
+        return {"kriterium": kid, "wert": wert, "ergebnis": c["ergebnis"]}
+    if t == "terme":
+        return c["felder"]
     if t == "zahl":
         return c["wert"]
     if t in ("vektor", "menge"):
-        return ", ".join(c["werte"])
+        return "; ".join(c["werte"])
     if t == "matrix":
         return c["werte"]
     if t == "matrizen":
@@ -60,11 +70,16 @@ def _falsche_antwort(a: dict):
     t = c["typ"]
     return {
         "zahl": "123457", "vektor": ", ".join(["99"] * len(c.get("werte", []))), "menge": ", ".join(["99"] * len(c.get("werte", []))),
-        "ausdruck": "x^7 + 13", "stammfunktion": "x^7 + 13", "regex": "a",
+        "ausdruck": "x^7 + 13", "stammfunktion": "x^7 + 13", "regex": "a", "intervall": "(-oo, 1234) ∪ {99999}",
+        "logik": "A ∧ ¬A", "schranke": "0.0001", "n_von_eps": "1",
     }.get(t) or {
+        "terme": lambda: {k: "x^7 + 13" for k in c["felder"]},
+        "schritte": lambda: {"alle": [_falsche_antwort({"check": tc, "eingabe": {"optionen": ["?"] * 6}}) for tc in c["teile"]]},
+        "konvergenz": lambda: {"kriterium": next(k for k, v in c["kriterien"].items() if not v["passt"]), "wert": "123",
+                               "ergebnis": "divergent" if c["ergebnis"] != "divergent" else "absolut"},
         "matrix": lambda: [["99"] * len(r) for r in c["werte"]],
         "matrizen": lambda: {k: [["99"] * len(r) for r in v] for k, v in c["matrizen"].items()},
-        "auswahl": lambda: [i for i in range(len(a["eingabe"]["optionen"])) if i not in c["richtig"]][:1] or [99],
+        "auswahl": lambda: [i for i in range(len(a.get("eingabe", {}).get("optionen", []) or range(6))) if i not in c["richtig"]][:1] or [99],
         "felder": lambda: {k: "zzz" for k in c["felder"]},
         "automat": lambda: {"start": "q", "akzeptierend": [], "uebergaenge": [], "alphabet": c["referenz"]["alphabet"]},
         "c": lambda: a.get("vorlage", "int main(void){return 1;}"),
@@ -97,6 +112,8 @@ def test_inhalte():
                 ids.append(a["id"])
                 if a["check"]["typ"] == "selbst" or a.get("quelle") == "ki":
                     continue
+                if a["check"]["typ"] == "schritte":
+                    assert len(a["teile"]) == len(a["check"]["teile"]), a["id"]
                 if a["check"]["typ"] == "c":
                     assert not pruefen.pruefen(a["check"], a["vorlage"])["richtig"], f"{a['id']}: Vorlage besteht schon"
                 if a["check"]["typ"] in ("automat",):
@@ -104,6 +121,54 @@ def test_inhalte():
                     continue
                 assert pruefen.pruefen(a["check"], _richtige_antwort(a))["richtig"], f"{fach.name}/{a['id']}: Musterlösung wird abgelehnt"
         assert len(ids) == len(set(ids)), f"{fach.name}: doppelte Aufgaben-IDs"
+
+
+def test_reihen():
+    """Konvergenz-Trainer: Kenngrößen stimmen numerisch (Quotient, Wurzel, Grenzwerte, Reihenwerte)."""
+    import math
+    import random
+
+    import mpmath
+
+    from lernlib import reihen
+    from lernlib.analysis import n
+
+    def f(expr):
+        e = sp.sympify(expr, locals={"n": n})
+        g = sp.lambdify(n, e, modules=["mpmath"])
+        return lambda k: sp.N(e.subs(n, k), 30) if e.has(sp.factorial) else g(mpmath.mpf(k))
+
+    for seed in range(120):
+        c = reihen.zufallsreihe(random.Random(seed))["check"]
+        b = f(c["betrag"])
+        assert any(k["passt"] for k in c["kriterien"].values()), c
+        for kid, k in c["kriterien"].items():
+            if not k["passt"] or "wert" not in k:
+                continue
+            w = sp.sympify(k["wert"])
+            if kid == "quotient":
+                num = b(601) / b(600)
+            elif kid == "wurzel":
+                num = b(800) ** (mpmath.mpf(1) / 800)
+            elif kid == "nullfolge":
+                num = b(20000)
+            elif kid in ("teleskop", "geometrisch") and c["ergebnis"] != "divergent":
+                t = f(c["term"])
+                num = sum(t(j) for j in range(c["start"], 3000))
+            else:
+                continue
+            num = float(num)
+            ok = (w == sp.oo and num > 50) or (w != sp.oo and math.isclose(num, float(w), rel_tol=0.06, abs_tol=0.06))
+            assert ok, (seed, kid, k["wert"], num)
+
+
+def test_logik():
+    from lernlib import logik
+    g = [ch == "W" for ch in "WWFFWFWF"]
+    assert logik.text(logik.minimal(g, ["A", "B", "C"])) == "(A ∧ B) ∨ (¬A ∧ C)"
+    assert logik.aequivalent(logik.parse("A -> B"), logik.parse("!B -> !A"))[0]
+    assert not logik.aequivalent(logik.parse("(A → B) → C"), logik.parse("(A ∧ B) → C"))[0]
+    assert logik.aequivalent(logik.mengen_parse("(A ∩ B) \\ C"), logik.mengen_parse("(A \\ C) ∩ (B \\ C)"))[0]
 
 
 def test_automaten():
