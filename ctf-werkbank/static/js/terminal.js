@@ -57,6 +57,10 @@ function anlegen(info) {
       if (nachricht.typ === "ende") beendet(eintrag, nachricht.code);
     } catch { /* unbekannte Nachricht */ }
   };
+  ws.onclose = () => {
+    const stand = (zustand.terminals || []).find((t) => t.id === info.id);
+    if (stand && !stand.laeuft) beendet(eintrag, stand.code);
+  };
   eintrag.ws = ws;
   offen.set(info.id, eintrag);
   return eintrag;
@@ -173,7 +177,8 @@ export async function terminalsAbgleichen(liste) {
   for (const info of liste) {
     const eintrag = offen.get(info.id);
     if (!eintrag) { anlegen({ ...info, laeuft: true }); geaendert = true; }  // „beendet“ meldet die Sitzung selbst, nach ihrem Verlauf
-    else if (!info.laeuft && eintrag.info.laeuft) beendet(eintrag, info.code);
+    // Ist die Leitung offen, meldet sie das Ende selbst – nach der letzten Ausgabe. Die Liste kann sie überholen.
+    else if (!info.laeuft && eintrag.info.laeuft && eintrag.ws.readyState > WebSocket.OPEN) beendet(eintrag, info.code);
   }
   if (geaendert) zeigen(aktiv, false); else reiterZeichnen();
 }

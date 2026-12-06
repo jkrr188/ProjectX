@@ -260,8 +260,8 @@ select.eingabe { padding-right: 6px; }
 
 /* -- Werkzeuge ------------------------------------------------------------ */
 
-.wz-reiter-leiste { display: flex; gap: 2px; border-bottom: 1px solid var(--kante); margin-bottom: 4px; }
-.wz-reiter { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 16px 10px; color: var(--staub); font-weight: 500; cursor: pointer; }
+.wz-reiter-leiste { display: flex; gap: 2px; border-bottom: 1px solid var(--kante); margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+.wz-reiter { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px 10px; white-space: nowrap; flex: none; color: var(--staub); font-weight: 500; cursor: pointer; }
 .wz-reiter:hover { color: var(--kreide); }
 .wz-reiter.aktiv { color: var(--kreide); border-bottom-color: var(--messing); }
 
@@ -323,6 +323,24 @@ select.eingabe { padding-right: 6px; }
 .wz-prog-name { font-size: 13.5px; color: var(--staub); white-space: nowrap; }
 .wz-prog-wozu { font-size: 13.5px; color: var(--staub-2); }
 .wz-prog-status { font-size: 12.5px; color: var(--flagge); }
+/* -- Knacken & Dateien (Werkzeugkasten) ---------------------------------- */
+
+.wz-k-gruppentitel { font: 600 15px/1.2 var(--eng); color: var(--staub); letter-spacing: .02em; }
+.wz-k-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.wz-k-karte { display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; background: var(--platte); border: 1px solid var(--kante); border-radius: var(--rund); text-align: left; color: var(--kreide); cursor: pointer; transition: border-color .12s, background-color .12s; }
+.wz-k-karte:hover { border-color: var(--messing); background: var(--platte-2); }
+.wz-k-karte.fehlt { opacity: .72; }
+.wz-k-karte.fehlt:hover { border-color: var(--kante-2); }
+.wz-k-karte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wz-k-name { font-weight: 600; }
+.wz-k-wozu { font-size: 13.5px; color: var(--staub); line-height: 1.45; }
+.wz-k-gruppe { padding: 1px 9px; border: 1px solid var(--kante-2); border-radius: 10px; font-size: 12.5px; color: var(--staub-2); white-space: nowrap; }
+.wz-k-formular { gap: 16px; }
+.wz-k-formular .feld .leise { margin-top: 2px; }
+.wz-k-datei { display: flex; flex-direction: column; gap: 6px; }
+.wz-k-vorschau { margin: 0; padding: 11px 13px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); font-size: 13.5px; color: var(--kreide); white-space: pre-wrap; overflow-wrap: anywhere; }
+.wz-k-vorschau::before { content: "$ "; color: var(--messing); }
+
 /* -- Claude (Chat und eigene Werkzeuge) ----------------------------------- */
 
 .claude-reiter-leiste { display: flex; gap: 2px; border-bottom: 1px solid var(--kante); margin-bottom: 4px; }

@@ -7,7 +7,7 @@ import { freieQuelle, scanBereichFuer } from "./scan.js";
 import { SPICK } from "./spick.js";
 import { oeffneShell, terminalStarten } from "./terminal.js";
 
-const BEREICHE = [["netzwerk", "Netzwerk"], ["web", "Web"], ["spick", "Spickzettel"], ["einrichtung", "Einrichtung"]];
+const BEREICHE = [["netzwerk", "Netzwerk"], ["web", "Web"], ["kasten", "Knacken & Dateien"], ["spick", "Spickzettel"], ["einrichtung", "Einrichtung"]];
 
 const stand = {
   bereich: localStorage.getItem("werkbank.werkzeug") || "netzwerk",
@@ -17,6 +17,8 @@ const stand = {
   gruppe: localStorage.getItem("werkbank.wz.gruppe") || SPICK[0].gruppe,
   wahl: new Set(),
   suche: "",
+  werkzeug: null,  // id des geöffneten Tools im Bereich „Knacken & Dateien"
+  werte: JSON.parse(localStorage.getItem("werkbank.wz.werte") || "{}"),  // Eingaben je Tool, bleiben erhalten
 };
 stand.ssh = { benutzer: "", host: "", port: "", ...stand.ssh };
 stand.web = { methode: "GET", adresse: "", kopf: "", koerper: "", benutzer: "", passwort: "", pruefen: false, ...stand.web };
@@ -28,6 +30,7 @@ function sichern() {
   localStorage.setItem("werkbank.wz.ssh", JSON.stringify(stand.ssh));
   localStorage.setItem("werkbank.wz.web", JSON.stringify(stand.web));
   localStorage.setItem("werkbank.wz.gruppe", stand.gruppe);
+  localStorage.setItem("werkbank.wz.werte", JSON.stringify(stand.werte));
 }
 
 let neu = () => {};
@@ -307,14 +310,184 @@ function paketBereich() {
     }, bild("laden"), "Als Geschenk verpacken"));
 }
 
+// -- Knacken & Dateien: installierte Tools mit Formular ----------------------
+
+/** Der Wert eines Feldes im geöffneten Tool, mit Vorbelegung. */
+function feldWert(werkzeug, feld) {
+  const werte = stand.werte[werkzeug.id] || {};
+  if (feld.schluessel in werte) return werte[feld.schluessel];
+  if (feld.art === "auswahl") return feld.standard ?? (feld.optionen[0]?.wert ?? "");
+  if (feld.art === "schalter") return Boolean(feld.an);
+  if (feld.art === "zahl") return feld.standard ?? "";
+  return "";
+}
+
+function feldSetzen(werkzeug, schluessel, wert) {
+  (stand.werte[werkzeug.id] ||= {})[schluessel] = wert;
+  sichern();
+}
+
+/** Die Argumente, die ein Feld zum Befehl beiträgt – nur für die Vorschau (der Server prüft echt). */
+function feldArgs(werkzeug, feld) {
+  const wert = feldWert(werkzeug, feld);
+  if (feld.art === "schalter") return wert ? feld.args : [];
+  if (feld.art === "auswahl") return (feld.optionen.find((o) => o.wert === wert) || {}).args || [];
+  if (feld.art === "zahl") return wert === "" ? [] : (feld.flagge ? [feld.flagge, String(wert)] : [String(wert)]);
+  const text = String(wert || "").trim();
+  return text ? [text] : [];
+}
+
+/** Baut die Vorschau des Befehls aus dem Bauplan nach – wie der Server, nur zum Anzeigen. */
+function vorschauBefehl(werkzeug) {
+  const felder = Object.fromEntries(werkzeug.felder.map((f) => [f.schluessel, f]));
+  const teile = [];
+  werkzeug.bauplan.forEach((b, n) => {
+    if (typeof b === "string") { teile.push(n === 0 ? werkzeug.prog : b); return; }
+    if (b.wahl) { teile.push(...feldArgs(werkzeug, felder[b.wahl])); return; }
+    if (b.wert) {
+      const token = feldArgs(werkzeug, felder[b.wert]);
+      if (!token.length) return;
+      if (b.praefix && b.trenne) teile.push(b.praefix, ...token);
+      else if (b.praefix) teile.push(b.praefix + token[0], ...token.slice(1));
+      else teile.push(...token);
+    }
+  });
+  return teile.map((t) => (/[\s"'$]/.test(t) ? `'${t.replace(/'/g, "'\\''")}'` : t)).join(" ");
+}
+
+function fehlendePflicht(werkzeug) {
+  return werkzeug.felder.filter((f) => f.pflicht && ["datei", "wortliste", "text"].includes(f.art)
+    && !String(feldWert(werkzeug, f) || "").trim());
+}
+
+function wortlistenAuswahl(werkzeug, feld, wert) {
+  const vorhanden = (zustand.wortlisten || []).some((w) => w.pfad === wert);
+  const sel = h("select", { class: "eingabe", "aria-label": feld.label,
+    onchange: (e) => { if (e.target.value !== "__eigene") { feldSetzen(werkzeug, feld.schluessel, e.target.value); neu(); } else feldSetzen(werkzeug, feld.schluessel, ""); neu(); } },
+    h("option", { value: "", selected: !wert }, "— wählen —"),
+    (zustand.wortlisten || []).map((w) => h("option", { value: w.pfad, selected: w.pfad === wert }, w.name)),
+    h("option", { value: "__eigene", selected: Boolean(wert) && !vorhanden }, "eigene Datei …"));
+  return sel;
+}
+
+function dateiKnopf(werkzeug, feld) {
+  if (!zustand.system.datei_waehlen) return null;
+  return h("button", { class: "btn", type: "button", onclick: versuchen(async () => {
+    const { pfad } = await api("POST", "/api/datei-oeffnen", { wortliste: feld.art === "wortliste" });
+    if (pfad) { feldSetzen(werkzeug, feld.schluessel, pfad); neu(); }
+  }) }, bild("laden", 14), "Datei wählen");
+}
+
+function feldEl(werkzeug, feld) {
+  const wert = feldWert(werkzeug, feld);
+  const id = `wz-k-${feld.schluessel}`;
+  let eingabe;
+  if (feld.art === "auswahl") {
+    eingabe = h("select", { class: "eingabe", id, onchange: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); neu(); } },
+      feld.optionen.map((o) => h("option", { value: o.wert, selected: o.wert === wert }, o.text)));
+  } else if (feld.art === "schalter") {
+    return h("label", { class: "haken" }, h("input", { type: "checkbox", checked: Boolean(wert),
+      onchange: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.checked); neu(); } }), feld.label);
+  } else if (feld.art === "zahl") {
+    eingabe = h("input", { class: "eingabe mono", id, type: "number", min: feld.min, max: feld.max, value: wert,
+      oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); neu(); } });
+  } else if (feld.art === "datei" || feld.art === "wortliste") {
+    const pfad = h("input", { class: "eingabe mono", id, value: wert, spellcheck: false, autocomplete: "off",
+      placeholder: feld.art === "wortliste" ? "/usr/share/wordlists/rockyou.txt" : "/pfad/zur/datei",
+      oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); vorschauAbgleichen(werkzeug); } });
+    eingabe = h("div", { class: "wz-k-datei" },
+      feld.art === "wortliste" && (zustand.wortlisten || []).length ? wortlistenAuswahl(werkzeug, feld, wert) : null,
+      h("div", { class: "mit-knoepfen" }, pfad, dateiKnopf(werkzeug, feld)));
+  } else {
+    eingabe = h("input", { class: "eingabe mono", id, type: "text", value: wert, spellcheck: false, autocomplete: "off",
+      maxLength: feld.max || 200, oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); vorschauAbgleichen(werkzeug); } });
+  }
+  return h("div", { class: "feld" }, h("label", { for: id }, feld.label), eingabe,
+    feld.hinweis ? h("p", { class: "leise" }, feld.hinweis) : null);
+}
+
+// Beim Tippen nur die Vorschau tauschen, damit der Fokus im Feld bleibt.
+function vorschauAbgleichen(werkzeug) {
+  const el = document.getElementById("wz-k-vorschau");
+  if (el) el.textContent = vorschauBefehl(werkzeug);
+  const knopf = document.getElementById("wz-k-los");
+  if (knopf) knopf.disabled = fehlendePflicht(werkzeug).length > 0;
+}
+
+function werkzeugFormular(werkzeug) {
+  const da = zustand.system.werkzeuge[werkzeug.prog]?.da;
+  const ausfuehren = versuchen(async () => {
+    const fehlt = fehlendePflicht(werkzeug);
+    if (fehlt.length) return melden(`Es fehlt noch: ${fehlt.map((f) => f.label).join(", ")}.`, "fehler");
+    await terminalStarten({ art: "werkzeug", werkzeug_id: werkzeug.id, werte: stand.werte[werkzeug.id] || {} });
+    melden(`${werkzeug.name} läuft im Terminal.`, "gut");
+  });
+  return [
+    h("section", { class: "abschnitt" },
+      h("button", { class: "btn leer", onclick: () => { stand.werkzeug = null; neu(); } }, bild("hoch", 14), "Zurück zu den Werkzeugen"),
+      h("div", { class: "ueber-zeile" }, h("h3", {}, werkzeug.name),
+        h("span", { class: "wz-k-gruppe" }, werkzeug.gruppe)),
+      h("p", { class: "leise" }, werkzeug.wozu)),
+    da ? null : h("section", { class: "abschnitt" }, h("p", { class: "hinweis" },
+      `${werkzeug.name} ist nicht installiert. Hol es im Bereich Einrichtung mit: `,
+      h("code", {}, zustand.system.werkzeuge[werkzeug.prog]?.installieren))),
+    h("section", { class: "abschnitt wz-k-formular" }, werkzeug.felder.map((f) => feldEl(werkzeug, f))),
+    h("section", { class: "abschnitt" },
+      h("label", { class: "leise", for: "wz-k-vorschau" }, "Dieser Befehl läuft im Terminal:"),
+      h("pre", { class: "wz-k-vorschau mono", id: "wz-k-vorschau" }, vorschauBefehl(werkzeug)),
+      h("div", { class: "knopfzeile" },
+        h("button", { class: "btn haupt", id: "wz-k-los", disabled: !da || fehlendePflicht(werkzeug).length > 0, onclick: ausfuehren },
+          bild("terminal"), "Ausführen"),
+        h("button", { class: "btn", onclick: () => kopieren(vorschauBefehl(werkzeug), "Befehl kopiert") }, "Befehl kopieren")),
+      h("p", { class: "leise" }, "Der Befehl läuft sichtbar in einem Terminal auf deinem Rechner, erst auf diesen Knopf.")),
+  ];
+}
+
+function werkzeugKarte(werkzeug) {
+  const info = zustand.system.werkzeuge[werkzeug.prog] || {};
+  return h("button", { class: `wz-k-karte${info.da ? "" : " fehlt"}`, onclick: () => { stand.werkzeug = werkzeug.id; neu(); } },
+    h("div", { class: "wz-k-karte-kopf" }, h("span", { class: "wz-k-name" }, werkzeug.name),
+      info.da ? null : h("span", { class: "wz-marke" }, "nicht installiert")),
+    h("p", { class: "wz-k-wozu" }, werkzeug.wozu));
+}
+
+function kasten() {
+  const katalog = zustand.werkzeugkasten || [];
+  if (!katalog.length) return [h("section", { class: "abschnitt" }, h("p", { class: "leise" }, "Keine Werkzeuge verfügbar."))];
+  const geoeffnet = katalog.find((w) => w.id === stand.werkzeug);
+  if (geoeffnet) return werkzeugFormular(geoeffnet);
+  const gruppen = [];
+  for (const w of katalog) {
+    let g = gruppen.find((x) => x.name === w.gruppe);
+    if (!g) gruppen.push((g = { name: w.gruppe, tools: [] }));
+    g.tools.push(w);
+  }
+  const fehlt = katalog.filter((w) => !zustand.system.werkzeuge[w.prog]?.da).length;
+  return [
+    h("section", { class: "abschnitt" }, h("h3", {}, "Knacken & Dateien"),
+      h("p", { class: "leise" }, "Installierte Tools mit Formular statt Kommandozeile – für Hashes, Dateien, Stego und Binaries. "
+        + (fehlt ? `${fehlt} Tool(s) sind noch nicht installiert; den Weg zeigt der Bereich Einrichtung.` : "Alle sind installiert."))),
+    ...gruppen.map((g) => h("section", { class: "abschnitt" },
+      h("h4", { class: "wz-k-gruppentitel" }, g.name),
+      h("div", { class: "wz-k-raster" }, g.tools.map(werkzeugKarte)))),
+  ];
+}
+
 // -- Rahmen -------------------------------------------------------------------
 
-const INHALT = { netzwerk, web, spick, einrichtung };
+const INHALT = { netzwerk, web, kasten, spick, einrichtung };
 
 /** Für die Schnellsuche: einen Bereich (und beim Spickzettel eine Gruppe) vorwählen. */
 export function werkzeugBereich(name, gruppe) {
   stand.bereich = name;
   if (gruppe) { stand.gruppe = gruppe; stand.suche = ""; }
+  sichern();
+}
+
+/** Für die Schnellsuche: ein Werkzeug aus „Knacken & Dateien“ mit seinem Formular öffnen. */
+export function werkzeugOeffnen(id) {
+  stand.bereich = "kasten";
+  stand.werkzeug = id;
   sichern();
 }
 

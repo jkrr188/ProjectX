@@ -46,6 +46,7 @@ werkbank/             der Server (wird nur beim Start geladen)
   websocket.py        eigenes WebSocket fürs Terminal
   scan.py             nmap und eingebauter Schnellscan, FREI = Scan ohne gespeichertes Ziel
   netz.py             Web-Abruf und DNS für den Reiter Werkzeuge
+  werkzeugkasten.py   Katalog „Knacken & Dateien“ (Felder + Bauplan je Tool), prüft Eingaben, baut argv
   system.py           PROGRAMME/PAKETE (was die App kennt und per apt installieren darf), VPN, Version
   assistent.py        Chat über lokales Claude Code, Fundorte, Anmeldestatus
   vorlagen.py         Vorlagen der Spiele (Bandit, Natas …)
@@ -57,7 +58,7 @@ static/               die Oberfläche (wird bei jedem Abruf frisch gelesen)
   js/kern.js          zustand, h() zum Bauen von Elementen, bild(), api(), melden(), versuchen()
   js/app.js           Einstieg: Reiter umschalten, Leiste, Ereignisse des Servers, Neustart-Band
   js/ziele.js         Reiter Ziele: Spiele, Maßband, Level-Ansicht, Flags, Notizen
-  js/werkzeuge.js     Reiter Werkzeuge: Netzwerk, Web, Spickzettel, Einrichtung
+  js/werkzeuge.js     Reiter Werkzeuge: Netzwerk, Web, Knacken & Dateien (Formulare), Spickzettel, Einrichtung
   js/spick.js         Daten der Spickzettel
   js/scan.js          Portscan-Bereich, für Ziele und für freie Adressen („Quelle“)
   js/kodierung.js     Reiter Kodierung, rechnet mit js/codec.js
@@ -66,11 +67,22 @@ static/               die Oberfläche (wird bei jedem Abruf frisch gelesen)
   js/palette.js       Schnellsuche (Strg+K) über Reiter, Ziele, Befehle, Aktionen
   vendor/, schrift/   xterm.js und IBM Plex, liegen bei
 tests/                test_werkbank.py (Server), test_codec.mjs (Kodierung)
+doku/                 Pläne für größere Ausbauten, z. B. plan-werkzeugkasten.md (nächste Schritte)
 ```
 
 So fließen die Daten: `GET /api/zustand` füllt `zustand` in `kern.js`. Jede Ansicht hat eine Funktion
 `…Zeichnen(zeichner)`, die `#mitte` komplett neu baut; `zeichner` ruft sie nach einer Änderung wieder auf.
 Der Server meldet Änderungen über `/api/ereignisse` (SSE: `system`, `terminals`, `scan`, `assistent`).
+
+## Werkzeugkasten („Knacken & Dateien“)
+
+Ein Tool ist ein Eintrag in `WERKZEUGE` in `werkbank/werkzeugkasten.py`: Felder (`auswahl`, `schalter`, `zahl`,
+`datei`, `wortliste`, `text`) und ein Bauplan, aus dem der Server die Argumentliste baut. Die Oberfläche bekommt den
+Katalog über `zustand.werkzeugkasten`, baut daraus das Formular und zeigt eine Vorschau des Befehls – ausgeführt
+wird aber nur, was der Server aus `werkzeug_id` und den Werten selbst baut (Terminal-Art `werkzeug`). Auswahlen
+sind feste Listen, Dateien müssen existieren, Text hat Länge und Muster. Neues Tool: Eintrag anlegen, Programm in
+`system.PROGRAMME` (und `PAKETE`), Test für Bau und Abweisung in `WerkzeugkastenTest`. Wie es weitergeht, steht in
+`doku/plan-werkzeugkasten.md`.
 
 ## Regeln, die nicht verhandelbar sind
 
@@ -124,5 +136,5 @@ ob die Werkbank einmal ganz beendet und neu gestartet wurde.
 
 ## Ideen, noch nicht zugesagt
 
-- Datei-Analyse direkt in der App (Dateityp, Strings, Hashes, Hexdump) statt nur als Spickzettel-Befehle.
+- Datei-Analyse mit eigener Ergebnis-Ansicht (Hashes, Hexdump) statt nur im Terminal – siehe Plan.
 - Mehr Vorlagen für Plattformen, die Joni nutzt.
