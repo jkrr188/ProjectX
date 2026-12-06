@@ -21,9 +21,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import starten  # noqa: E402
-from werkbank import netz, paket, scan, server, system, verbinden, vorlagen, websocket, writeup  # noqa: E402
+from werkbank import assistent, netz, paket, scan, server, system, verbinden, vorlagen, websocket, writeup  # noqa: E402
 from werkbank.speicher import Fehler, Speicher  # noqa: E402
 from werkbank.terminal import Sitzung, Verwaltung  # noqa: E402
+
+
+def claude_stub(ordner: Path, zeilen: list[str], code: int = 0, stderr: str = "") -> str:
+    """Ein gefälschtes „claude", das feste stream-json-Zeilen ausgibt (für die Tests)."""
+    datei = ordner / "claude-stub"
+    rumpf = "\n".join(f"print({z!r}, flush=True)" for z in zeilen)
+    datei.write_text("#!/usr/bin/env python3\nimport sys\n" + rumpf
+                     + (f"\nsys.stderr.write({stderr!r})" if stderr else "") + f"\nsys.exit({code})\n")
+    datei.chmod(0o755)
+    return str(datei)
 
 
 _schlafen = time.sleep  # der echte, auch wenn ein Test time.sleep ersetzt
@@ -378,6 +388,80 @@ class PaketTest(unittest.TestCase):
         self.assertEqual(system.PAKETE, {p for p, _, _ in system.PROGRAMME.values()})
 
 
+STROM = [
+    '{"type":"system","subtype":"init"}',
+    '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hallo "}}}',
+    '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Welt"}}}',
+    '{"type":"assistant","message":{"content":[{"type":"text","text":"Hallo Welt"}]}}',
+    '{"type":"result","subtype":"success","is_error":false,"result":"Hallo Welt"}',
+]
+
+
+class AssistentTest(MitOrdner):
+    def _sammeln(self, programm: str, frage: str = "Was ist ein Port?") -> list[dict]:
+        meldungen = []
+        a = assistent.Assistent(lambda name, daten: meldungen.append(daten), self.ordner / "arbeit")
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": programm}):
+            a.fragen(frage)
+            warten(lambda: meldungen and meldungen[-1].get("fertig"))
+        return meldungen
+
+    def test_argv_schraenkt_werkzeuge_ein(self):
+        argv = assistent.Assistent(lambda *a: None, self.ordner)._argv("claude", "frage")
+        self.assertEqual(argv[:4], ["claude", "-p", "frage", "--output-format"])
+        self.assertIn("stream-json", argv)
+        self.assertIn("--disallowed-tools", argv)
+        werkzeuge = argv[argv.index("--disallowed-tools") + 1]
+        for tabu in ("Bash", "Write", "Edit", "Read", "WebFetch"):
+            self.assertIn(tabu, werkzeuge)
+        self.assertIn("manual", argv)  # keine Berechtigungen zum Ausführen
+
+    def test_streamt_und_meldet_fertig(self):
+        meldungen = self._sammeln(claude_stub(self.ordner, STROM))
+        self.assertIn("Hallo ", "".join(m.get("delta", "") for m in meldungen if not m["fertig"]))
+        fertig = meldungen[-1]
+        self.assertEqual((fertig["text"], fertig["fehler"]), ("Hallo Welt", ""))
+
+    def test_nicht_angemeldet_wird_erklaert(self):
+        stub = claude_stub(self.ordner, ['{"type":"system"}'], code=1, stderr="Error: not logged in. Please run claude login")
+        fehler = self._sammeln(stub)[-1]["fehler"]
+        self.assertIn("nicht angemeldet", fehler)
+
+    def test_ohne_claude_kein_lauf(self):
+        a = assistent.Assistent(lambda *a: None, self.ordner)
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False), \
+                mock.patch("werkbank.assistent.shutil.which", return_value=None):
+            with self.assertRaises(Fehler):
+                a.fragen("hallo")
+
+
+class SkriptTest(MitOrdner):
+    def test_speichern_und_pruefen(self):
+        sp = Speicher(self.ordner)
+        liste = sp.skript_anlegen({"name": "Test", "interpreter": "bash", "code": "echo hi"})
+        self.assertEqual(liste[0]["name"], "Test")
+        sid = liste[0]["id"]
+        self.assertEqual(sp.skript_aendern(sid, {"code": "echo moin"})[0]["code"], "echo moin")
+        with self.assertRaises(Fehler):
+            sp.skript_aendern(sid, {"interpreter": "rm"})
+        self.assertEqual(sp.skript_loeschen(sid), [])
+        self.assertEqual(Speicher(self.ordner).skripte(), [])  # bleibt gespeichert
+
+    def test_lauf_baut_argv_und_schreibt_datei(self):
+        with mock.patch("werkbank.verbinden.shutil.which", return_value="/usr/bin/bash"):
+            plan = verbinden.skript({"id": "abcd0001", "interpreter": "bash", "code": "echo hi", "name": "T"}, self.ordner)
+        self.assertEqual(plan["argv"][0], "/usr/bin/bash")
+        datei = Path(plan["argv"][1])
+        self.assertTrue(datei.is_file())
+        self.assertEqual(datei.read_text(), "echo hi")
+        self.assertEqual(datei.stat().st_mode & 0o077, 0)  # nur für den Besitzer
+        with self.assertRaises(Fehler):
+            verbinden.skript({"id": "abcd0002", "interpreter": "rm", "code": ""}, self.ordner)
+        with mock.patch("werkbank.verbinden.shutil.which", return_value=None):
+            with self.assertRaises(Fehler):
+                verbinden.skript({"id": "abcd0003", "interpreter": "python3", "code": ""}, self.ordner)
+
+
 def maskiert(daten: bytes, opcode: int, fertig: bool = True) -> bytes:
     """Ein Rahmen, wie ihn ein Browser schickt."""
     maske = os.urandom(4)
@@ -632,6 +716,25 @@ class ServerTest(MitOrdner):
         self.assertEqual(antwort.status, 200)
         self.assertTrue(Path(inhalt["datei"]).is_file())
         self.assertGreater(inhalt["groesse"], 0)
+
+    def test_skripte_anlegen_aendern_und_ausfuehren(self):
+        liste = self.anfrage("POST", "/api/skripte", {"name": "Gruß", "interpreter": "bash", "code": "printf fertig-skript"})[1]["skripte"]
+        self.assertEqual(liste[0]["name"], "Gruß")
+        sid = liste[0]["id"]
+        self.assertEqual(self.anfrage("GET", "/api/zustand")[1]["skripte"][0]["id"], sid)
+        self.assertEqual(self.anfrage("PATCH", f"/api/skripte/{sid}", {"interpreter": "rm"})[0].status, 400)
+        term = self.anfrage("POST", "/api/terminals", {"art": "skript", "skript_id": sid})
+        self.assertEqual(term[0].status, 200)
+        self.assertEqual(len(self.z.terminals.liste()), 1)
+        self.anfrage("DELETE", f"/api/terminals/{term[1]['terminal']['id']}")
+        self.assertEqual(self.anfrage("DELETE", f"/api/skripte/{sid}")[1]["skripte"], [])
+
+    def test_assistent_braucht_claude(self):
+        with mock.patch("werkbank.assistent.shutil.which", return_value=None), \
+                mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False):
+            self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": "hallo"})[0].status, 400)
+        self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": ""})[0].status, 400)
+        self.assertFalse(self.anfrage("POST", "/api/assistent/00000000/abbrechen", {})[1]["ok"])
 
     def test_terminal_weist_gefaehrliche_ziele_ab(self):
         eigenes = self.anfrage("POST", "/api/spiele", {"vorlage": "eigenes"})[1]["spiel"]

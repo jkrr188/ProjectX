@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
-from . import APP, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
+from . import APP, assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
 from .speicher import Fehler, Speicher, daten_ordner, privat_schreiben
 from .terminal import Verwaltung
 
@@ -93,6 +93,7 @@ class Zentrale:
         self.ereignisse = Ereignisse()
         self.terminals = Verwaltung(bei_aenderung=lambda: self.ereignisse.senden("terminals", self.terminals.liste()))
         self.scanner = scan.Scanner(self._scan_ablegen, self.ereignisse.senden)
+        self.assistent = assistent.Assistent(self.ereignisse.senden, self.ordner / "assistent-arbeit")
         self.cookie = f"werkbank_{port}"
         self.erlaubte_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         self.erlaubte_herkunft = {f"http://{host}" for host in self.erlaubte_hosts}
@@ -125,7 +126,8 @@ class Zentrale:
         return self.speicher.scan_ablegen(ziel_id, ergebnis)
 
     def system(self) -> dict:
-        return {"werkzeuge": system.werkzeuge(), "vpn": system.vpn(), "datei_waehlen": system.kann_datei_waehlen()}
+        return {"werkzeuge": system.werkzeuge(), "vpn": system.vpn(), "datei_waehlen": system.kann_datei_waehlen(),
+                "assistent": assistent.zustand(), "interpreter": verbinden.interpreter_da()}
 
     def zustand(self) -> dict:
         daten = self.speicher.alles()
@@ -133,7 +135,7 @@ class Zentrale:
                 "profile": [{"kennung": k, "name": p["name"], "info": p["info"]} for k, p in scan.PROFILE.items()],
                 "freie_scans": daten.get("freie_scans", []),
                 "system": self.system(), "terminals": self.terminals.liste(), "scans": self.scanner.laufende(),
-                "version": self._version}
+                "skripte": self.speicher.skripte(), "version": self._version}
 
     def herunterfahren(self, neu: bool = False) -> None:
         self.neu_starten = neu
@@ -153,7 +155,7 @@ class Zentrale:
                     bekannt = jetzt
                     self.ereignisse.senden("system", jetzt)
                 continue
-            arbeit = self.terminals.laufende() or self.scanner.laufende()
+            arbeit = self.terminals.laufende() or self.scanner.laufende() or self.assistent.laeuft()
             if self.ereignisse.je_gesehen:
                 still, grenze = time.monotonic() - self.ereignisse.zuletzt, LEERLAUF_MIT_ARBEIT if arbeit else LEERLAUF
             else:
@@ -206,6 +208,8 @@ def _terminal_starten(z: Zentrale, m, daten):
         plan = verbinden.vpn(z.speicher.alles()["einstellungen"].get("vpn_datei", ""))
     elif art == "installieren":
         plan = verbinden.installieren(daten.get("pakete"), system.PAKETE)
+    elif art == "skript":
+        plan = verbinden.skript(z.speicher.skript(str(daten.get("skript_id", ""))), z.ordner)
     elif art in ("ssh", "nc") and not daten.get("ziel_id"):
         # Reiter „Werkzeuge“: frei eingetippte Adresse, nichts wird gemerkt
         ziel = verbinden.frei(daten)
@@ -290,6 +294,26 @@ def _oeffnen(z: Zentrale, m, daten):
     return {"ok": True, "adresse": adresse}
 
 
+def _skript_anlegen(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_anlegen(daten)}
+
+
+def _skript_aendern(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_aendern(m["skript"], daten)}
+
+
+def _skript_loeschen(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_loeschen(m["skript"])}
+
+
+def _assistent_fragen(z: Zentrale, m, daten):
+    return {"lauf": z.assistent.fragen(str(daten.get("frage", "")))}
+
+
+def _assistent_abbrechen(z: Zentrale, m, daten):
+    return {"ok": z.assistent.abbrechen(m["lauf"])}
+
+
 def _einstellungen(z: Zentrale, m, daten):
     return {"einstellungen": z.speicher.einstellungen_aendern(daten)}
 
@@ -308,6 +332,7 @@ def _aktualisieren(z: Zentrale, m, daten):
 def _neustart(z: Zentrale, m, daten):
     z.terminals.alle_schliessen()
     z.scanner.alle_abbrechen()
+    z.assistent.alle_abbrechen()
     z.herunterfahren(neu=True)
     return {"ok": True}
 
@@ -346,6 +371,11 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("POST", r"/api/neustart", _neustart),
     ("POST", r"/api/beenden", _beenden),
     ("POST", r"/api/einmalcode", _einmalcode),
+    ("POST", r"/api/skripte", _skript_anlegen),
+    ("PATCH", rf"/api/skripte/(?P<skript>{_ID})", _skript_aendern),
+    ("DELETE", rf"/api/skripte/(?P<skript>{_ID})", _skript_loeschen),
+    ("POST", r"/api/assistent", _assistent_fragen),
+    ("POST", rf"/api/assistent/(?P<lauf>{_ID})/abbrechen", _assistent_abbrechen),
 )]
 
 
@@ -607,6 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         z.terminals.alle_schliessen()
         z.scanner.alle_abbrechen()
+        z.assistent.alle_abbrechen()
         server.server_close()
         if not z.neu_starten:
             sitzung.unlink(missing_ok=True)

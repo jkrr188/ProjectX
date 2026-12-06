@@ -247,6 +247,61 @@ class Speicher:
             self._sichern()
             return copy.deepcopy(self.daten["freie_scans"])
 
+    # -- Eigene Skripte ------------------------------------------------------
+
+    def _skript(self, skript_id: str) -> dict:
+        for skript in self.daten.get("skripte", []):
+            if skript["id"] == skript_id:
+                return skript
+        raise Fehler("Dieses Werkzeug gibt es nicht mehr.")
+
+    def skripte(self) -> list[dict]:
+        with self._sperre:
+            return copy.deepcopy(self.daten.get("skripte", []))
+
+    def skript(self, skript_id: str) -> dict:
+        with self._sperre:
+            return copy.deepcopy(self._skript(skript_id))
+
+    def skript_anlegen(self, felder: dict) -> list[dict]:
+        with self._sperre:
+            liste = self.daten.setdefault("skripte", [])
+            if len(liste) >= 100:
+                raise Fehler("Mehr als hundert eigene Werkzeuge gehen nicht.")
+            skript = {"id": _kennung(), "name": "", "interpreter": "bash", "code": "", "beschreibung": ""}
+            self._skript_felder(skript, felder, neu=True)
+            liste.append(skript)
+            self._sichern()
+            return copy.deepcopy(liste)
+
+    def skript_aendern(self, skript_id: str, felder: dict) -> list[dict]:
+        with self._sperre:
+            self._skript_felder(self._skript(skript_id), felder)
+            self._sichern()
+            return copy.deepcopy(self.daten["skripte"])
+
+    def skript_loeschen(self, skript_id: str) -> list[dict]:
+        with self._sperre:
+            self.daten["skripte"] = [s for s in self.daten.get("skripte", []) if s["id"] != skript_id]
+            self._sichern()
+            return copy.deepcopy(self.daten["skripte"])
+
+    @staticmethod
+    def _skript_felder(skript: dict, felder: dict, neu: bool = False) -> None:
+        from .verbinden import INTERPRETER  # lokal, um einen Import-Ring zu vermeiden
+        if "name" in felder:
+            skript["name"] = _text(felder["name"], 80).strip()
+        if "beschreibung" in felder:
+            skript["beschreibung"] = _text(felder["beschreibung"], 200).strip()
+        if "code" in felder:
+            skript["code"] = _text(felder["code"], 200_000)
+        if "interpreter" in felder:
+            if felder["interpreter"] not in INTERPRETER:
+                raise Fehler("Diese Sprache steht nicht zur Auswahl.")
+            skript["interpreter"] = felder["interpreter"]
+        if neu and not skript["name"]:
+            skript["name"] = "Neues Werkzeug"
+
     # -- Einstellungen -------------------------------------------------------
 
     def einstellungen_aendern(self, felder: dict) -> dict:

@@ -77,8 +77,15 @@ und XOR mit einem Byte lassen sich durchprobieren.
 **VPN.** Die Leiste zeigt, ob ein Tunnel steht und welche Adresse du darin hast. „VPN verbinden“ startet
 OpenVPN mit deiner `.ovpn`-Datei in einem Terminal-Reiter.
 
-Als Nächstes geplant: ein Chat mit Claude über das lokal installierte Claude Code und ein Feld, in dem man
-Skripte ablegt und als eigene Werkzeuge im Werkkasten speichert und ausführt.
+**Claude.** Ein eigener Reiter mit zwei Teilen:
+
+- **Chat:** Fragen stellen und sich Befehle oder Skripte vorschlagen lassen, über das lokal installierte
+  Claude Code. Der Chat läuft bewusst eng: keine Werkzeuge, kein Zugriff auf deine Dateien – er antwortet
+  und schlägt vor, ausführen tust du selbst. Dafür muss Claude Code auf dem Rechner installiert und
+  angemeldet sein. Fehlt es, blendet die App den Chat aus.
+- **Eigene Werkzeuge:** Skripte (etwa aus dem Chat) einfügen, benennen und behalten. Ein Klick auf
+  „Als Werkzeug“ unter einem Code-Block übernimmt ihn. Ausgeführt wird erst auf Knopfdruck, sichtbar in
+  einem Terminal, mit Bash, Python, Node, Perl, Ruby oder PHP.
 
 ## Deine Daten
 

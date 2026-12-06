@@ -74,6 +74,11 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
   Befehle entstehen als Argumentliste aus geprüften Teilen (`verbinden.py`), gescannt wird nur ein einzelner Rechner. Neue Werkzeuge
   genauso bauen und in `tests/test_werkbank.py` auch die Abweisung prüfen.
 - Nutzerdaten liegen in `~/.local/share/ctf-werkbank/`, nie im Repo. Format von `daten.json` nur abwärtskompatibel ändern.
+- Reiter „Claude“ (`static/js/assistent.js`): Chat über lokales Claude Code (`werkbank/assistent.py`, `claude -p … --output-format stream-json`,
+  eng gehalten – `--disallowed-tools`, `--permission-mode manual`, leerer Arbeitsordner, Umgebung ohne `CTF_WERKBANK_*`) und eigene Skripte.
+  Schlüssel/Logins nie ins Repo; wer die App geschenkt bekommt, braucht eigenes Claude Code. Claude-Pfad überschreibbar mit `CTF_WERKBANK_CLAUDE`.
+- Eigene Skripte liegen in `daten.json` und laufen nur auf Knopfdruck im Terminal (`verbinden.skript`, Interpreter aus `verbinden.INTERPRETER`,
+  Aufruf als `[Interpreter, Datei]`). Neue ausführende Funktionen genauso streng bauen und die Abweisung testen.
 - Design „Werkbank“ (`static/style.css`, Tokens oben): stahlblauer Grund, Messing als einziger Akzent, Grün nur für „gelöst“, das Maßband
   für Level-Ketten. Ein Hauptknopf (`.btn.haupt`) pro Ansicht.
 - Neue Werkzeuge ohne Ziel laufen über eine freie Adresse (`verbinden.frei`, Scan-Kennung `scan.FREI`); frei

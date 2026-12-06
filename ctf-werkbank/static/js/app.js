@@ -6,6 +6,7 @@ import { scanEreignis, scanZeichnerSetzen } from "./scan.js";
 import { dockEinrichten, dockUmschalten, kodierungSetzen, terminalStarten, terminalsAbgleichen } from "./terminal.js";
 import { fragen, mitteZeichnen, spielErsetzen, spieleZeichnen, zeichnerSetzen } from "./ziele.js";
 import { werkzeugeZeichnen } from "./werkzeuge.js";
+import { assistentEreignis, assistentZeichnen } from "./assistent.js";
 
 /** Zeigt die Auswahl noch auf etwas, das es gibt? Sonst das erste Spiel und dort das nächste offene Ziel. */
 function auswahlPruefen() {
@@ -21,6 +22,7 @@ function zeichnen() {
   spieleZeichnen();
   if (zustand.ansicht === "kodierung") kodierungZeichnen(zeichnen);
   else if (zustand.ansicht === "werkzeuge") werkzeugeZeichnen(zeichnen);
+  else if (zustand.ansicht === "assistent") assistentZeichnen(zeichnen);
   else mitteZeichnen();
 }
 
@@ -88,7 +90,7 @@ function leisteZeichnen() {
   }, text);
   document.getElementById("leiste").replaceChildren(
     h("div", { class: "marke-app" }, h("img", { src: "symbol.svg", alt: "", width: 26, height: 26 }), h("span", {}, "CTF-Werkbank")),
-    h("div", { class: "ansichten", role: "tablist", "aria-label": "Ansicht" }, reiter("ziele", "Ziele"), reiter("werkzeuge", "Werkzeuge"), reiter("kodierung", "Kodierung")),
+    h("div", { class: "ansichten", role: "tablist", "aria-label": "Ansicht" }, reiter("ziele", "Ziele"), reiter("werkzeuge", "Werkzeuge"), reiter("kodierung", "Kodierung"), reiter("assistent", "Claude")),
     h("div", { class: "leiste-rechts" },
       fehlend.map((name) => h("button", {
         class: "anzeige warn", title: `Installieren: ${werkzeuge[name].installieren}`,
@@ -109,6 +111,7 @@ function ereignisse() {
   quelle.addEventListener("system", (e) => { zustand.system = JSON.parse(e.data); zeichnenOhneMitte(); });
   quelle.addEventListener("terminals", (e) => terminalsAbgleichen(JSON.parse(e.data)));
   quelle.addEventListener("scan", (e) => { scanEreignis(JSON.parse(e.data)); spieleZeichnen(); });
+  quelle.addEventListener("assistent", (e) => assistentEreignis(JSON.parse(e.data)));
   quelle.onopen = () => {
     clearTimeout(getrennt);
     if (warnung) { warnung.remove(); warnung = null; }

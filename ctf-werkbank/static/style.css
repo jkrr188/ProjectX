@@ -306,6 +306,44 @@ select.eingabe { padding-right: 6px; }
 .wz-prog-name { font-size: 13.5px; color: var(--staub); white-space: nowrap; }
 .wz-prog-wozu { font-size: 13.5px; color: var(--staub-2); }
 .wz-prog-status { font-size: 12.5px; color: var(--flagge); }
+/* -- Claude (Chat und eigene Werkzeuge) ----------------------------------- */
+
+.claude-reiter-leiste { display: flex; gap: 2px; border-bottom: 1px solid var(--kante); margin-bottom: 4px; }
+.claude-reiter { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 16px 10px; color: var(--staub); font-weight: 500; cursor: pointer; }
+.claude-reiter:hover { color: var(--kreide); }
+.claude-reiter.aktiv { color: var(--kreide); border-bottom-color: var(--messing); }
+
+.claude-verlauf { display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 360px); min-height: 220px; overflow-y: auto; padding: 4px 2px; }
+.claude-nachricht { display: flex; flex-direction: column; gap: 5px; }
+.claude-nachricht.du { align-items: flex-end; }
+.claude-wer { font: 600 12.5px var(--eng); letter-spacing: .03em; color: var(--staub-2); }
+.claude-nachricht.du .claude-wer { color: var(--messing); }
+.claude-text { max-width: 92%; display: flex; flex-direction: column; gap: 8px; }
+.claude-nachricht.du .claude-text { background: var(--platte-2); border: 1px solid var(--kante); border-radius: var(--rund); padding: 9px 13px; }
+pre.claude-text { max-width: 92%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 15px/1.55 var(--sans); }
+pre.claude-text.laeuft::after { content: "▍"; color: var(--messing); animation: claudeblink 1s steps(2) infinite; }
+@keyframes claudeblink { 50% { opacity: 0; } }
+.claude-absatz { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.claude-fehler { color: var(--rot); font-size: 14px; }
+.claude-code { background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); overflow: hidden; }
+.claude-code pre { margin: 0; padding: 11px 13px; font-size: 13px; overflow-x: auto; white-space: pre; }
+.claude-code-knoepfe { display: flex; gap: 6px; padding: 7px 10px; border-top: 1px solid var(--kante); background: var(--platte); }
+.claude-leer { display: flex; flex-direction: column; gap: 10px; padding: 26px; border: 1px dashed var(--kante-2); border-radius: var(--rund); color: var(--staub); }
+.claude-leer-titel { font: 600 20px/1.2 var(--eng); color: var(--kreide); }
+.claude-eingabezeile { display: flex; flex-direction: column; gap: 8px; }
+.claude-eingabe { min-height: 70px; }
+.claude-eingabe-knoepfe { display: flex; gap: 8px; }
+
+.claude-editor-kopf { display: flex; gap: 14px; }
+.claude-editor-kopf .feld.weit { flex: 1; }
+.claude-code-feld { font-size: 13.5px; min-height: 220px; }
+.claude-werkzeug-liste { display: flex; flex-direction: column; gap: 6px; }
+.claude-werkzeug { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 13px; background: var(--platte); border: 1px solid var(--kante); border-radius: var(--rund); }
+.claude-werkzeug-text { min-width: 0; }
+.claude-werkzeug-kopf { display: flex; align-items: baseline; gap: 10px; }
+.claude-werkzeug-name { font-weight: 600; }
+.claude-werkzeug-sprache { font: 12.5px var(--mono); color: var(--staub-2); }
+.claude-werkzeug-knoepfe { display: flex; gap: 6px; flex: none; }
 
 /* -- Terminal-Dock -------------------------------------------------------- */
 
