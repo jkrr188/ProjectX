@@ -286,6 +286,13 @@ function werkzeuge() {
 const BEREICHE = [["chat", "Chat"], ["werkzeuge", "Eigene Werkzeuge"]];
 const INHALT = { chat, werkzeuge };
 
+/** Für die Schnellsuche: Chat oder eigene Werkzeuge vorwählen. */
+export function claudeBereich(name) {
+  stand.bereich = name;
+  if (name === "chat") stand.entwurf = null;
+  sichern();
+}
+
 export function assistentZeichnen(zeichner) {
   neu = zeichner;
   const mitte = document.getElementById("mitte");

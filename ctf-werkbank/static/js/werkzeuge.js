@@ -16,6 +16,7 @@ const stand = {
   web: JSON.parse(localStorage.getItem("werkbank.wz.web") || "{}"),
   gruppe: localStorage.getItem("werkbank.wz.gruppe") || SPICK[0].gruppe,
   wahl: new Set(),
+  suche: "",
 };
 stand.ssh = { benutzer: "", host: "", port: "", ...stand.ssh };
 stand.web = { methode: "GET", adresse: "", kopf: "", koerper: "", benutzer: "", passwort: "", pruefen: false, ...stand.web };
@@ -179,36 +180,70 @@ function antwortBereich() {
 
 // -- Spickzettel --------------------------------------------------------------
 
-function einsetzen(befehl) {
+export function einsetzen(befehl) {
   return befehl.replace(/\{ziel\}/g, stand.host || "ZIEL").replace(/\{datei\}/g, "datei");
 }
 
+function spickTreffer() {
+  const worte = stand.suche.toLowerCase().split(/\s+/).filter(Boolean);
+  const treffer = [];
+  for (const g of SPICK) {
+    for (const e of g.eintraege) {
+      const text = `${e.text} ${e.befehl} ${e.prog} ${g.gruppe}`.toLowerCase();
+      if (worte.every((w) => text.includes(w))) treffer.push({ ...e, gruppe: g.gruppe });
+    }
+  }
+  return treffer;
+}
+
+function spickListe() {
+  if (!stand.suche.trim()) {
+    const gruppe = SPICK.find((g) => g.gruppe === stand.gruppe) || SPICK[0];
+    return [h("p", { class: "leise" }, gruppe.einleitung), h("div", { class: "wz-spick-liste" }, gruppe.eintraege.map((e) => spickZeile(e)))];
+  }
+  const treffer = spickTreffer();
+  return treffer.length
+    ? [h("p", { class: "leise" }, `${treffer.length} Befehle aus allen Kategorien.`), h("div", { class: "wz-spick-liste" }, treffer.map((e) => spickZeile(e, e.gruppe)))]
+    : [h("p", { class: "leise" }, "Dazu steht nichts im Spickzettel. Versuch ein anderes Wort, etwa den Namen des Programms.")];
+}
+
 function spick() {
-  const gruppe = SPICK.find((g) => g.gruppe === stand.gruppe) || SPICK[0];
   const fund = aktuellesZiel();
+  const sucht = Boolean(stand.suche.trim());
   const wahl = h("div", { class: "wz-spick-wahl", role: "tablist" },
     SPICK.map((g) => h("button", {
-      class: `wz-chip${g.gruppe === stand.gruppe ? " aktiv" : ""}`, role: "tab", "aria-selected": String(g.gruppe === stand.gruppe),
-      onclick: () => { stand.gruppe = g.gruppe; sichern(); neu(); },
+      class: `wz-chip${!sucht && g.gruppe === stand.gruppe ? " aktiv" : ""}`, role: "tab", "aria-selected": String(!sucht && g.gruppe === stand.gruppe),
+      onclick: () => { stand.gruppe = g.gruppe; stand.suche = ""; sichern(); neu(); },
     }, g.gruppe)));
+  const liste = h("section", { class: "abschnitt", id: "wz-spick-ergebnis" }, spickListe());
+  const suche = h("input", {
+    class: "eingabe", id: "wz-spick-suche", type: "search", value: stand.suche, spellcheck: false, autocomplete: "off",
+    placeholder: "In allen Befehlen suchen, z. B. base64, nmap, Passwort", "aria-label": "Spickzettel durchsuchen",
+    // Nur die Liste tauschen, damit das Feld den Fokus behält
+    oninput: (e) => {
+      const vorher = Boolean(stand.suche.trim());
+      stand.suche = e.target.value;
+      if (vorher !== Boolean(stand.suche.trim())) return neu();
+      liste.replaceChildren(...spickListe());
+    },
+  });
   return [
     h("section", { class: "abschnitt" }, h("h3", {}, "Spickzettel"),
       h("p", { class: "leise" }, stand.host
         ? h("span", {}, "{ziel} steht für ", h("code", {}, stand.host), ". Ändern kannst du das im Bereich Netzwerk oben.")
         : (fund ? h("span", {}, "Noch kein Ziel gesetzt. Übernimm oben im Bereich Netzwerk den Host von „", fund.ziel.name, "“, dann steht er hier überall.")
           : "Trag im Bereich Netzwerk einen Host ein, dann wird er hier überall eingesetzt.")),
-      wahl),
-    h("section", { class: "abschnitt" }, h("p", { class: "leise" }, gruppe.einleitung),
-      h("div", { class: "wz-spick-liste" }, gruppe.eintraege.map(spickZeile))),
+      suche, wahl),
+    liste,
   ];
 }
 
-function spickZeile(eintrag) {
+function spickZeile(eintrag, gruppe = "") {
   const da = zustand.system.werkzeuge[eintrag.prog]?.da;
   const befehl = einsetzen(eintrag.befehl);
   return h("div", { class: `wz-spick${da ? "" : " fehlt"}` },
     h("div", { class: "wz-spick-text" },
-      h("span", {}, eintrag.text),
+      h("span", {}, eintrag.text, gruppe ? h("span", { class: "wz-spick-gruppe" }, gruppe) : null),
       h("code", { class: "mono" }, befehl)),
     h("div", { class: "wz-spick-knoepfe" },
       da ? null : h("span", { class: "wz-marke", title: `${eintrag.prog} ist nicht installiert – im Bereich Einrichtung nachholen` }, `${eintrag.prog} fehlt`),
@@ -276,6 +311,13 @@ function paketBereich() {
 
 const INHALT = { netzwerk, web, spick, einrichtung };
 
+/** Für die Schnellsuche: einen Bereich (und beim Spickzettel eine Gruppe) vorwählen. */
+export function werkzeugBereich(name, gruppe) {
+  stand.bereich = name;
+  if (gruppe) { stand.gruppe = gruppe; stand.suche = ""; }
+  sichern();
+}
+
 export function werkzeugeZeichnen(zeichner) {
   neu = zeichner;
   const mitte = document.getElementById("mitte");
@@ -291,5 +333,10 @@ export function werkzeugeZeichnen(zeichner) {
     h("div", { class: "wz-reiter-leiste", role: "tablist", "aria-label": "Werkzeug-Bereiche" }, reiter),
     ...(INHALT[stand.bereich] || netzwerk)());
   mitte.replaceChildren(blatt);
-  if (fokus) document.getElementById(fokus)?.focus({ preventScroll: true });
+  const feld = fokus ? document.getElementById(fokus) : null;
+  if (feld) {
+    feld.focus({ preventScroll: true });
+    // Beim Tippen im Suchfeld soll die Schreibmarke am Ende bleiben
+    if (feld.type === "search") feld.setSelectionRange(feld.value.length, feld.value.length);
+  }
 }

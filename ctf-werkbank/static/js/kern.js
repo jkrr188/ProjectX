@@ -43,6 +43,7 @@ const BILDER = {
   stopp: "M7 7h10v10H7z",
   rad: "M4 12a8 8 0 0114-5l2-2v6h-6l2-2a5 5 0 10 1 5",
   seite: "M4 5h16v14H4zM14 5v14",
+  lupe: "M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4",
 };
 
 /** Kleines Liniensymbol (24er Raster). Rein dekorativ – der Knopf trägt den Namen. */

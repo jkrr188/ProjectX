@@ -44,7 +44,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 code, pre, .mono { font-family: var(--mono); }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--messing); outline-offset: 2px; }
-::selection { background: #3b4d63; }
+::selection { background: color-mix(in srgb, var(--messing) 38%, var(--bank)); color: var(--kreide); }
+* { scrollbar-width: thin; scrollbar-color: var(--kante-2) transparent; }
+kbd { font: 500 11.5px/1 var(--mono); padding: 3px 5px; border: 1px solid var(--kante-2); border-bottom-width: 2px; border-radius: 4px; color: var(--staub); background: var(--bank); white-space: nowrap; }
 .bild { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .leise { color: var(--staub-2); font-size: 13.5px; }
 
@@ -55,13 +57,20 @@ code, pre, .mono { font-family: var(--mono); }
 .app.dock-zu .griff, .app.dock-zu .dock { display: none; }
 .app.zieht { user-select: none; cursor: col-resize; }
 
-.leiste { grid-column: 1 / -1; display: flex; align-items: center; gap: 28px; padding: 0 16px; border-bottom: 1px solid var(--kante); background: var(--platte); }
+.leiste { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 28px; padding: 0 16px; border-bottom: 1px solid var(--kante); background: linear-gradient(var(--platte-2), var(--platte)); }
+/* Die Kante der Werkbank: Teilstriche wie auf einem Zollstock, jeder fünfte länger */
+.leiste::after { content: ""; position: absolute; inset: auto 0 -6px 0; height: 5px; pointer-events: none; opacity: .5; z-index: 2; background:
+  repeating-linear-gradient(90deg, var(--kante-2) 0 1px, transparent 1px 50px) left top / 100% 5px no-repeat,
+  repeating-linear-gradient(90deg, var(--kante-2) 0 1px, transparent 1px 10px) left top / 100% 3px no-repeat; }
 .marke-app { display: flex; align-items: center; gap: 10px; font: 600 19px/1 var(--eng); letter-spacing: .01em; width: 196px; }
 .ansichten { display: flex; gap: 2px; align-self: stretch; }
-.ansicht { background: none; border: 0; border-bottom: 2px solid transparent; border-top: 2px solid transparent; padding: 0 14px; color: var(--staub); font-weight: 500; cursor: pointer; }
+.ansicht { background: none; border: 0; border-bottom: 2px solid transparent; border-top: 2px solid transparent; padding: 0 14px; color: var(--staub); font-weight: 500; cursor: pointer; transition: color .12s, border-color .12s; }
 .ansicht:hover { color: var(--kreide); }
 .ansicht.aktiv { color: var(--kreide); border-bottom-color: var(--messing); }
-.leiste-rechts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.suchknopf { display: inline-flex; align-items: center; gap: 8px; height: 32px; min-width: 220px; margin-left: auto; padding: 0 8px 0 11px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); color: var(--staub-2); font-size: 14px; cursor: pointer; transition: border-color .12s, color .12s; }
+.suchknopf span { flex: 1; text-align: left; }
+.suchknopf:hover { border-color: var(--kante-2); color: var(--kreide); }
+.leiste-rechts { display: flex; align-items: center; gap: 8px; }
 .anzeige { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; background: none; border: 1px solid var(--kante); border-radius: 15px; color: var(--staub); font-size: 13.5px; cursor: pointer; white-space: nowrap; }
 .anzeige:hover { color: var(--kreide); border-color: var(--kante-2); }
 .anzeige.warn { color: var(--messing); border-color: color-mix(in srgb, var(--messing) 45%, transparent); }
@@ -75,7 +84,7 @@ code, pre, .mono { font-family: var(--mono); }
 .spiele-liste { display: flex; flex-direction: column; gap: 2px; }
 .spiel { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 1px; align-items: baseline; padding: 9px 10px 10px; background: none; border: 0; border-radius: var(--rund); text-align: left; cursor: pointer; color: var(--staub); }
 .spiel:hover { background: var(--platte); color: var(--kreide); }
-.spiel.aktiv { background: var(--platte-2); color: var(--kreide); }
+.spiel.aktiv { background: var(--platte-2); color: var(--kreide); box-shadow: inset 3px 0 0 var(--messing); }
 .spiel-name { font: 600 17px/1.2 var(--eng); letter-spacing: .01em; }
 .spiel-stand { font: 400 12.5px var(--mono); color: var(--staub-2); }
 .spiel-art { grid-column: 1 / -1; font-size: 12.5px; color: var(--staub-2); }
@@ -84,10 +93,11 @@ code, pre, .mono { font-family: var(--mono); }
 
 /* -- Knöpfe und Eingaben -------------------------------------------------- */
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; background: var(--platte); border: 1px solid var(--kante-2); border-radius: var(--rund); color: var(--kreide); font-weight: 500; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; background: var(--platte); border: 1px solid var(--kante-2); border-radius: var(--rund); color: var(--kreide); font-weight: 500; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background-color .12s, border-color .12s, color .12s, transform .06s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:hover:not(:disabled) { background: var(--platte-2); border-color: var(--staub-2); }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn.haupt { background: var(--messing); border-color: var(--messing); color: var(--auf-messing); font-weight: 600; }
+.btn.haupt { background: var(--messing); border-color: var(--messing); color: var(--auf-messing); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .35); }
 .btn.haupt:hover:not(:disabled) { background: var(--messing-hell); border-color: var(--messing-hell); }
 .btn.gefahr { background: var(--rot); border-color: var(--rot); color: #2a0b07; font-weight: 600; }
 .btn.leer { background: none; border-color: transparent; color: var(--staub); padding: 0 8px; }
@@ -98,9 +108,9 @@ code, pre, .mono { font-family: var(--mono); }
 .btn.klein.nur-bild { width: 27px; }
 .btn.nur-bild:hover:not(:disabled) { color: var(--kreide); }
 
-.eingabe { width: 100%; height: 36px; padding: 0 10px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); color: var(--kreide); }
+.eingabe { width: 100%; height: 36px; padding: 0 10px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); color: var(--kreide); transition: border-color .12s, box-shadow .12s; }
 .eingabe:hover { border-color: var(--kante-2); }
-.eingabe:focus { outline: none; border-color: var(--messing); }
+.eingabe:focus { outline: none; border-color: var(--messing); box-shadow: 0 0 0 3px color-mix(in srgb, var(--messing) 18%, transparent); }
 .eingabe::placeholder { color: #5e7085; }
 .eingabe.mono { font-size: 14px; }
 textarea.eingabe { height: auto; padding: 10px 12px; line-height: 1.55; resize: vertical; display: block; }
@@ -117,7 +127,10 @@ select.eingabe { padding-right: 6px; }
 /* -- Mitte ---------------------------------------------------------------- */
 
 .mitte { overflow-y: auto; scrollbar-gutter: stable; }
-.blatt { max-width: calc(var(--lese) + 72px); padding: 30px 36px 80px; display: flex; flex-direction: column; gap: 22px; }
+.blatt { max-width: calc(var(--lese) + 72px); padding: 34px 36px 80px; display: flex; flex-direction: column; gap: 22px; }
+.blatt.frisch { animation: auftritt .18s ease-out; }
+@keyframes auftritt { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .blatt.frisch { animation: none; } * { transition: none !important; } }
 .spiel-kopf { display: flex; flex-direction: column; gap: 8px; }
 .spiel-zeile { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .spiel-zeile > :first-child { min-width: 0; flex: 1; }
@@ -143,6 +156,7 @@ select.eingabe { padding-right: 6px; }
 .marke.bereit { color: var(--kreide); }
 .marke.geloest { background: var(--messing); color: var(--auf-messing); }
 .marke.geloest:hover { background: var(--messing-hell); }
+.marke { transition: background-color .12s, color .12s; }
 .marke.aktiv { box-shadow: inset 0 0 0 2px var(--kreide); z-index: 1; }
 .marke.geloest.aktiv { box-shadow: inset 0 0 0 2px var(--auf-messing); }
 .marke.neu { display: grid; place-items: center; padding: 0; }
@@ -284,7 +298,10 @@ select.eingabe { padding-right: 6px; }
 .wz-chip:hover { color: var(--kreide); border-color: var(--kante-2); }
 .wz-chip.aktiv { background: var(--messing); border-color: var(--messing); color: var(--auf-messing); font-weight: 600; }
 .wz-spick-liste { display: flex; flex-direction: column; gap: 6px; }
-.wz-spick { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; background: var(--platte); border: 1px solid var(--kante); border-radius: var(--rund); }
+.wz-spick { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; background: var(--platte); border: 1px solid var(--kante); border-radius: var(--rund); transition: border-color .12s, background-color .12s; }
+.wz-spick:hover { border-color: var(--kante-2); background: var(--platte-2); }
+.wz-spick-text code::before { content: "$ "; color: var(--messing); }
+.wz-spick-gruppe { margin-left: 9px; padding: 1px 8px; border: 1px solid var(--kante-2); border-radius: 10px; font-size: 12px; color: var(--staub-2); white-space: nowrap; }
 .wz-spick.fehlt { opacity: .78; }
 .wz-spick-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .wz-spick-text > span { font-size: 14px; }
@@ -404,6 +421,28 @@ pre.claude-text.laeuft::after { content: "▍"; color: var(--messing); animation
 .meldung { max-width: 460px; padding: 10px 14px; background: var(--platte-2); border: 1px solid var(--kante-2); border-left: 3px solid var(--staub-2); border-radius: var(--rund); font-size: 14px; box-shadow: 0 8px 30px rgba(3, 8, 14, .5); }
 .meldung.gut { border-left-color: var(--flagge); }
 .meldung.fehler { border-left-color: var(--rot); }
+/* -- Schnellsuche (Strg+K) ------------------------------------------------- */
+
+.palette { width: min(640px, calc(100vw - 40px)); max-height: min(560px, calc(100vh - 140px)); margin: 11vh auto auto; padding: 0; background: var(--platte); border: 1px solid var(--kante-2); border-radius: 10px; color: var(--kreide); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); overflow: hidden; }
+.palette[open] { display: flex; flex-direction: column; animation: auftritt .14s ease-out; }
+.palette::backdrop { background: rgba(8, 12, 18, .6); }
+.palette-kopf { display: flex; align-items: center; gap: 11px; padding: 0 16px; border-bottom: 1px solid var(--kante); color: var(--staub); flex: none; }
+.palette-feld { flex: 1; height: 54px; background: none; border: 0; outline: none; font-size: 17px; color: var(--kreide); }
+.palette-feld::placeholder { color: #5e7085; }
+.palette-liste { overflow-y: auto; padding: 6px 8px 8px; }
+.palette-gruppe { padding: 10px 10px 4px; font: 600 13px/1.2 var(--eng); letter-spacing: .03em; color: var(--staub-2); }
+.palette-eintrag { display: flex; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: var(--rund); cursor: pointer; }
+.palette-eintrag.gewaehlt { background: var(--platte-2); box-shadow: inset 3px 0 0 var(--messing); }
+.palette-titel { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.palette-eintrag.geloest .palette-titel::after { content: "gelöst"; margin-left: 9px; font-size: 12px; font-weight: 400; color: var(--flagge); }
+.palette-zusatz { flex: 1 1 0; min-width: 0; font-size: 13.5px; color: var(--staub-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.palette-zusatz.mono { font-size: 12.5px; color: var(--staub); }
+.palette-eintrag kbd { flex: none; align-self: center; }
+.palette-leer { padding: 22px 12px; color: var(--staub); }
+.palette-fuss { display: flex; gap: 18px; padding: 9px 16px; border-top: 1px solid var(--kante); background: var(--bank); font-size: 12.5px; color: var(--staub-2); flex: none; }
+.palette-fuss span { display: inline-flex; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .palette[open] { animation: none; } }
+
 /* Das Band schiebt die App nach unten, statt die Leiste zu verdecken. */
 body.mit-band .app { height: calc(100vh - 44px); margin-top: 44px; }
 .band { position: fixed; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 18px; background: var(--messing); color: var(--auf-messing); font-weight: 600; z-index: 55; }
@@ -420,6 +459,8 @@ body.mit-band .app { height: calc(100vh - 44px); margin-top: 44px; }
   .griff { grid-column: 2; cursor: default; border: 0; height: 1px; align-self: center; }
   .dock { grid-column: 2; }
   .marke-app { width: 164px; }
+  .suchknopf { min-width: 0; }
+  .suchknopf span { display: none; }
   .blatt { padding: 22px 22px 60px; }
 }
 @media (max-width: 760px) {
