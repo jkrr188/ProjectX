@@ -234,6 +234,19 @@ class Speicher:
             self._sichern()
             return copy.deepcopy(spiel)
 
+    def freien_scan_ablegen(self, scan: dict) -> list[dict]:
+        """Scans aus dem Reiter „Werkzeuge“, die zu keinem Ziel gehören (neueste zuerst)."""
+        with self._sperre:
+            self.daten["freie_scans"] = [scan, *self.daten.get("freie_scans", [])][:SCANS_JE_ZIEL]
+            self._sichern()
+            return copy.deepcopy(self.daten["freie_scans"])
+
+    def freien_scan_loeschen(self, scan_id: str) -> list[dict]:
+        with self._sperre:
+            self.daten["freie_scans"] = [s for s in self.daten.get("freie_scans", []) if s.get("id") != scan_id]
+            self._sichern()
+            return copy.deepcopy(self.daten["freie_scans"])
+
     # -- Einstellungen -------------------------------------------------------
 
     def einstellungen_aendern(self, felder: dict) -> dict:

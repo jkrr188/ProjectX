@@ -64,15 +64,20 @@ Flask-App mit Ollama. Starten: `cd app-generator && python app.py`.
 
 ## CTF-Werkbank (`ctf-werkbank/`)
 
-Desktop-App für CTFs (OverTheWire, TryHackMe …): Ziele mit Notizen, Terminal (SSH, Netcat), Portscan, Kodier-Werkzeuge.
+Desktop-App für CTFs (OverTheWire, TryHackMe …): Ziele mit Notizen, Terminal (SSH, Netcat), Portscan, Kodier-Werkzeuge
+und ein Reiter „Werkzeuge“ (frei: Scan, SSH, Netcat, DNS, Web-Abruf; Spickzettel je Kategorie; Einrichtung mit
+Installieren fehlender Programme und „Als Geschenk verpacken“).
 Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Standardbibliothek, keine `requirements.txt`, kein Build-Schritt.
 
-- Server in `werkbank/` (HTTP, eigenes WebSocket, PTY-Terminals, nmap), Oberfläche in `static/` (ES-Module, xterm.js und IBM Plex liegen bei).
+- Server in `werkbank/` (HTTP, eigenes WebSocket, PTY-Terminals, nmap, `netz.py` für Web/DNS, `paket.py` fürs ZIP), Oberfläche in `static/` (ES-Module, xterm.js und IBM Plex liegen bei).
 - Der Server startet Programme. Deshalb gilt: nur `127.0.0.1`, jede Anfrage braucht den Sitzungsschlüssel, Host und Origin werden geprüft,
   Befehle entstehen als Argumentliste aus geprüften Teilen (`verbinden.py`), gescannt wird nur ein einzelner Rechner. Neue Werkzeuge
   genauso bauen und in `tests/test_werkbank.py` auch die Abweisung prüfen.
 - Nutzerdaten liegen in `~/.local/share/ctf-werkbank/`, nie im Repo. Format von `daten.json` nur abwärtskompatibel ändern.
 - Design „Werkbank“ (`static/style.css`, Tokens oben): stahlblauer Grund, Messing als einziger Akzent, Grün nur für „gelöst“, das Maßband
   für Level-Ketten. Ein Hauptknopf (`.btn.haupt`) pro Ansicht.
+- Neue Werkzeuge ohne Ziel laufen über eine freie Adresse (`verbinden.frei`, Scan-Kennung `scan.FREI`); frei
+  eingegebene Programmlisten nur gegen `system.PAKETE` erlauben. Spickzettel-Befehle stehen in `static/js/spick.js`
+  (Platzhalter `{ziel}`, `{datei}`), jeder Eintrag nennt sein Programm aus `system.PROGRAMME`.
 - Tests: `python3 ctf-werkbank/tests/test_werkbank.py` und `node ctf-werkbank/tests/test_codec.mjs` – beide müssen grün sein.
-- Geplant: Web-Werkzeuge, Datei-Analyse, Spickzettel.
+- Geplant: Chat mit Claude über lokales Claude Code, Skript-Feld für eigene Werkzeuge.

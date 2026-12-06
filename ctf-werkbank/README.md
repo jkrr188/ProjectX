@@ -18,13 +18,15 @@ Danach steht die **CTF-Werkbank** im App-Menü und auf dem Schreibtisch und star
 ohne Terminal. Mit Chrome oder Chromium öffnet sie sich als eigenes Fenster, sonst als Tab im normalen Browser.
 
 Die Werkbank braucht nur Python 3.9 oder neuer, keine zusätzlichen Pakete. Die Werkzeuge selbst kommen
-von Ubuntu:
+von Ubuntu. Der Reiter **Werkzeuge → Einrichtung** zeigt, welche fehlen, und installiert sie auf Wunsch per
+Klick. Von Hand geht es auch:
 
 ```bash
-sudo apt install nmap openssh-client netcat-openbsd openvpn
+sudo apt install nmap openssh-client netcat-openbsd openvpn curl dnsutils whois \
+  file binutils xxd binwalk exiftool p7zip-full steghide john openssl
 ```
 
-Fehlt eines davon, zeigt die Leiste oben das an. Ohne nmap läuft ein eingebauter Schnellscan.
+Fehlt eines, sagt die App Bescheid. Ohne nmap läuft ein eingebauter Schnellscan.
 
 ## Aktualisieren
 
@@ -54,6 +56,19 @@ bietet einen Neustart an. Dasselbe geht per Rechtsklick aufs Symbol: „Neueste 
 Dienst und Version; aus jeder Zeile heraus geht es per Klick weiter mit Netcat, SSH oder Browser.
 Gescannt wird immer genau ein Rechner, keine Bereiche.
 
+**Werkzeuge.** Ein eigener Reiter, der alles für viele CTF-Arten an einem Ort sammelt – ohne vorher ein Ziel
+anzulegen. Vier Bereiche:
+
+- **Netzwerk:** Portscan, SSH, Netcat und DNS-Auflösung für eine frei eingetippte Adresse. Den Host eines
+  gewählten Ziels übernimmt ein Knopf.
+- **Web:** eine HTTP-Anfrage von Hand stellen (Methode, Kopfzeilen, Inhalt, Basic Auth) und die ganze Antwort
+  sehen – Status, Kopfzeilen, Inhalt. Selbstsignierte Zertifikate der Übungsmaschinen werden akzeptiert.
+- **Spickzettel:** die gängigen Befehle je Kategorie (Aufklärung, Web, Dateien, Stego, Krypto, Reversing) mit
+  eingesetztem Ziel, zum Kopieren oder direkt in eine Shell. Jeder Eintrag zeigt, ob sein Programm da ist.
+- **Einrichtung:** welche Programme fehlen, nach Gruppen. Fehlende lassen sich auswählen und mit einem Klick per
+  `apt` installieren. „Als Geschenk verpacken“ schreibt die Werkbank als ZIP in den Download-Ordner – nur das
+  Programm, ohne Notizen, Passwörter oder Flags.
+
 **Kodierung.** Ein Rezept aus Schritten, die nacheinander laufen: Base64, Base32, Hex, Binär, Dezimal,
 URL, JWT, ROT/Caesar, ROT47, Atbash, Vigenère, XOR, MD5 und SHA. Die Erkennung sagt, wonach eine
 Zeichenkette aussieht (auch welcher Hash), und hängt den passenden Schritt an. Alle ROT-Verschiebungen
@@ -62,8 +77,8 @@ und XOR mit einem Byte lassen sich durchprobieren.
 **VPN.** Die Leiste zeigt, ob ein Tunnel steht und welche Adresse du darin hast. „VPN verbinden“ startet
 OpenVPN mit deiner `.ovpn`-Datei in einem Terminal-Reiter.
 
-Als Nächstes geplant: Web-Werkzeuge (Verzeichnisse durchsuchen, Requests wiederholen), Datei-Analyse
-(strings, Dateityp, Metadaten, Hexansicht) und Spickzettel mit eingesetztem Ziel.
+Als Nächstes geplant: ein Chat mit Claude über das lokal installierte Claude Code und ein Feld, in dem man
+Skripte ablegt und als eigene Werkzeuge im Werkkasten speichert und ausführt.
 
 ## Deine Daten
 
@@ -83,7 +98,7 @@ bitten außerdem darum, Lösungen und Passwörter nicht zu veröffentlichen.
   (`--aktualisieren`) und beendet die Werkbank (`--beenden`).
 - `werkbank/` ist der Server, nur Standardbibliothek: HTTP und API (`server.py`), WebSocket (`websocket.py`),
   Terminals am Pseudo-Terminal (`terminal.py`), Befehle bauen und prüfen (`verbinden.py`), nmap (`scan.py`),
-  Daten (`speicher.py`), Vorlagen (`vorlagen.py`).
+  Web-Abruf und DNS (`netz.py`), Geschenk-Paket (`paket.py`), Daten (`speicher.py`), Vorlagen (`vorlagen.py`).
 - `static/` ist die Oberfläche ohne Build-Schritt. Das Terminal ist [xterm.js](https://xtermjs.org) (MIT),
   die Schrift IBM Plex (OFL); beides liegt bei, die App lädt nichts aus dem Netz.
 - Port 8200 (oder der nächste freie), einstellbar mit `CTF_WERKBANK_PORT`.

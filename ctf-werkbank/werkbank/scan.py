@@ -34,6 +34,8 @@ UEBLICHE_PORTS = (21, 22, 23, 25, 53, 79, 80, 81, 88, 110, 111, 113, 119, 135, 1
                   3128, 3306, 3389, 4444, 5000, 5432, 5601, 5900, 5985, 6379, 6667, 7001, 8000, 8008, 8080, 8081, 8443,
                   8888, 9000, 9001, 9090, 9200, 9999, 10000, 11211, 27017, 31337)
 
+FREI = "frei"  # Kennung für Scans ohne gespeichertes Ziel (Reiter „Werkzeuge“)
+
 _FORTSCHRITT = re.compile(r"About ([0-9.]+)% done")
 
 

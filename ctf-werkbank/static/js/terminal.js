@@ -143,13 +143,24 @@ function werkzeugeZeichnen() {
   leiste.replaceChildren(...knoepfe);
 }
 
-/** Neues Terminal über den Server starten und zeigen. daten: { art, ziel_id?, port? } */
+/** Neues Terminal über den Server starten und zeigen. daten: { art, ziel_id?, host?, port?, benutzer?, pakete? } */
 export async function terminalStarten(daten) {
   const { terminal } = await api("POST", "/api/terminals", daten);
   dockOeffnen();
   await schriftBereit;
   if (!offen.has(terminal.id)) anlegen(terminal);
   zeigen(terminal.id);
+  return terminal;
+}
+
+/** Lokale Shell öffnen und optional einen Befehl hineintippen (ohne Enter – zum Lesen vor dem Ausführen). */
+export async function oeffneShell(befehl = "") {
+  const terminal = await terminalStarten({ art: "shell" });
+  if (!befehl) return terminal;
+  const eintrag = offen.get(terminal.id);
+  // Kurz warten, bis die Shell ihre Eingabeaufforderung gezeigt hat, dann den Befehl tippen.
+  setTimeout(() => { if (eintrag) { senden(eintrag, befehl); eintrag.term.focus(); } }, 350);
+  return terminal;
 }
 
 /** Abgleich mit der Liste des Servers (beim Start und wenn sich dort etwas ändert). */

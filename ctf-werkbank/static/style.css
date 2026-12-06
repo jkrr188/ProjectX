@@ -244,6 +244,69 @@ select.eingabe { padding-right: 6px; }
 .probe:hover { background: var(--platte); }
 .probe-n { color: var(--staub-2); }
 
+/* -- Werkzeuge ------------------------------------------------------------ */
+
+.wz-reiter-leiste { display: flex; gap: 2px; border-bottom: 1px solid var(--kante); margin-bottom: 4px; }
+.wz-reiter { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 16px 10px; color: var(--staub); font-weight: 500; cursor: pointer; }
+.wz-reiter:hover { color: var(--kreide); }
+.wz-reiter.aktiv { color: var(--kreide); border-bottom-color: var(--messing); }
+
+.wz-host { display: flex; align-items: flex-end; gap: 10px; }
+.wz-host .feld { flex: 1; }
+.wz-verbinden { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.wz-verbinden .feld { flex: 1 1 150px; }
+.wz-verbinden .feld.schmal { flex: 0 0 84px; }
+.wz-verbinden-knoepfe { display: flex; gap: 6px; }
+.wz-weiter { display: flex; gap: 8px; flex-wrap: wrap; }
+.wz-dns-ergebnis { display: flex; flex-direction: column; gap: 4px; }
+.wz-dns-ergebnis .mono { font-size: 14px; }
+
+.wz-web-zeile { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
+.wz-web-zeile select.eingabe { width: auto; }
+.wz-mehr { border-top: 1px solid var(--kante); padding-top: 10px; }
+.wz-mehr summary { cursor: pointer; color: var(--staub); font-size: 14px; margin-bottom: 10px; }
+.wz-mehr .feld { margin-bottom: 10px; }
+.wz-web-anmeldung { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.wz-antwort { display: flex; flex-direction: column; gap: 10px; }
+.wz-antwort-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wz-status { font-weight: 600; padding: 2px 10px; border-radius: 12px; border: 1px solid var(--kante-2); }
+.wz-status.gut { color: var(--flagge); border-color: color-mix(in srgb, var(--flagge) 55%, transparent); }
+.wz-status.um { color: var(--messing); border-color: color-mix(in srgb, var(--messing) 55%, transparent); }
+.wz-status.fehler { color: var(--rot); border-color: color-mix(in srgb, var(--rot) 55%, transparent); }
+.wz-kopfzeilen summary { cursor: pointer; color: var(--staub); font-size: 14px; }
+.wz-kopftabelle { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.wz-kopftabelle td { padding: 3px 10px 3px 0; vertical-align: top; border-bottom: 1px solid var(--kante); overflow-wrap: anywhere; }
+.wz-kopftabelle td:first-child { color: var(--staub); white-space: nowrap; width: 1%; }
+.wz-koerper { max-height: 420px; overflow: auto; margin: 0; padding: 12px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.wz-spick-wahl { display: flex; flex-wrap: wrap; gap: 6px; }
+.wz-chip { background: var(--platte); border: 1px solid var(--kante); border-radius: 15px; padding: 5px 13px; color: var(--staub); font-size: 13.5px; cursor: pointer; }
+.wz-chip:hover { color: var(--kreide); border-color: var(--kante-2); }
+.wz-chip.aktiv { background: var(--messing); border-color: var(--messing); color: var(--auf-messing); font-weight: 600; }
+.wz-spick-liste { display: flex; flex-direction: column; gap: 6px; }
+.wz-spick { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; background: var(--platte); border: 1px solid var(--kante); border-radius: var(--rund); }
+.wz-spick.fehlt { opacity: .78; }
+.wz-spick-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.wz-spick-text > span { font-size: 14px; }
+.wz-spick-text code { font-size: 13px; color: var(--kreide); overflow-wrap: anywhere; }
+.wz-spick-knoepfe { display: flex; align-items: center; gap: 6px; flex: none; }
+.wz-marke { font-size: 12px; color: var(--messing); white-space: nowrap; }
+
+.wz-install { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--kante-2); border-radius: var(--rund); background: var(--platte); }
+.wz-install-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+.wz-prog-gruppe { margin-top: 6px; }
+.wz-prog-gruppe h4 { font: 600 15px/1.2 var(--eng); color: var(--staub); margin: 14px 0 6px; letter-spacing: .02em; }
+.wz-prog-liste { display: flex; flex-direction: column; gap: 2px; }
+.wz-prog { display: grid; grid-template-columns: 18px 130px 1fr auto; gap: 12px; align-items: center; padding: 7px 10px; border-radius: var(--rund); cursor: pointer; }
+.wz-prog:hover { background: var(--platte); }
+.wz-prog.da { cursor: default; }
+.wz-prog input { accent-color: var(--messing); width: 15px; height: 15px; margin: 0; }
+.wz-prog-haken { color: var(--flagge); display: inline-flex; }
+.wz-prog.da .wz-prog-name { color: var(--kreide); }
+.wz-prog-name { font-size: 13.5px; color: var(--staub); white-space: nowrap; }
+.wz-prog-wozu { font-size: 13.5px; color: var(--staub-2); }
+.wz-prog-status { font-size: 12.5px; color: var(--flagge); }
+
 /* -- Terminal-Dock -------------------------------------------------------- */
 
 .griff { background: var(--kante); cursor: col-resize; border-left: 3px solid var(--bank); border-right: 3px solid var(--schirm); }

@@ -122,3 +122,24 @@ def vpn(datei: str) -> dict:
     if not datei or pfad.suffix.lower() not in (".ovpn", ".conf") or not pfad.is_file():
         raise Fehler("Wähle erst deine VPN-Datei aus (die .ovpn-Datei von der Plattform).")
     return {"argv": ["sudo", "openvpn", "--config", str(pfad.resolve())], "titel": "VPN"}
+
+
+def frei(daten: dict) -> dict:
+    """Ein Ziel aus frei eingetippten Angaben (Reiter „Werkzeuge“), geprüft wie ein gespeichertes."""
+    ziel = {"host": host_pruefen(str(daten.get("host") or "")), "port": None, "benutzer": "", "passwort": ""}
+    if daten.get("port") not in (None, ""):
+        ziel["port"] = port_pruefen(daten["port"])
+    if daten.get("benutzer"):
+        ziel["benutzer"] = benutzer_pruefen(str(daten["benutzer"]))
+    return ziel
+
+
+def installieren(pakete, bekannt: set[str]) -> dict:
+    """`sudo apt install …` für Pakete aus der festen Liste der Werkbank. Fragt im Terminal nach dem sudo-Passwort."""
+    if not isinstance(pakete, list) or not pakete or len(pakete) > 40:
+        raise Fehler("Wähle erst aus, was installiert werden soll.")
+    if any(not isinstance(paket, str) or paket not in bekannt for paket in pakete):
+        raise Fehler("Die Werkbank installiert nur Programme aus ihrer eigenen Liste.")
+    if not (shutil.which("apt") and shutil.which("sudo")):
+        raise Fehler("Hier gibt es kein apt. Installiere die Programme mit der Paketverwaltung deines Systems.")
+    return {"argv": ["sudo", "apt", "install", *sorted(set(pakete))], "titel": "Installieren"}
