@@ -72,8 +72,8 @@ def zustand() -> dict:
 
 
 def _umgebung() -> dict:
-    """Eine schlanke Umgebung: kein Sitzungsschlüssel, keine CTF-Werkbank-Variablen."""
-    return {k: v for k, v in os.environ.items() if not k.startswith("CTF_WERKBANK_")}
+    """Die Umgebung des Nutzers ohne Sitzungsschlüssel und CTF-Werkbank-Variablen, und ohne den Minimal-Modus."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("CTF_WERKBANK_") and k != "CLAUDE_CODE_SIMPLE"}
 
 
 def anmeldung(arbeitsordner: Path) -> dict:
@@ -178,8 +178,9 @@ class Assistent:
 
     def _ausfuehren(self, lauf: Lauf, programm: str) -> None:
         self._ordner.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # Nicht CLAUDE_CODE_SIMPLE setzen: in dem Modus liest Claude Code die gespeicherte Anmeldung nicht
+        # und meldet "Not logged in", obwohl man angemeldet ist.
         umgebung = _umgebung()
-        umgebung["CLAUDE_CODE_SIMPLE"] = "1"
         text, fehlertext, voll = "", "", ""
         try:
             lauf.proc = subprocess.Popen(self._argv(programm, lauf.frage), cwd=str(self._ordner), env=umgebung,
@@ -208,7 +209,7 @@ class Assistent:
                     voll = _text_voll(daten) or voll
                 elif art == "result":
                     if daten.get("is_error") or daten.get("subtype") not in (None, "success"):
-                        fehlertext = str(daten.get("result") or "Claude hat die Anfrage nicht beenden können.")
+                        fehlertext = _verstaendlich(str(daten.get("result") or "Claude hat die Anfrage nicht beenden können."))
                     else:
                         voll = str(daten.get("result") or voll or text)
             rest = lauf.proc.stderr.read() if lauf.proc.stderr else ""
@@ -239,9 +240,21 @@ class Assistent:
                                    "dauer": round(time.time() - lauf.beginn, 1)})
 
 
+NICHT_ANGEMELDET = "Claude Code ist nicht angemeldet. Melde dich oben über den Knopf Anmelden an, dann klappt der Chat."
+
+
+def _ist_anmeldefehler(text: str) -> bool:
+    klein = text.lower()
+    return any(wort in klein for wort in ("not logged in", "/login", "logged in", "api key", "authentication", "unauthorized"))
+
+
+def _verstaendlich(text: str) -> str:
+    return NICHT_ANGEMELDET if _ist_anmeldefehler(text) else text
+
+
 def _startfehler(stderr: str) -> str:
     zeilen = [z for z in (stderr or "").strip().splitlines() if z.strip()]
     hinweis = zeilen[-1][:300] if zeilen else "Claude Code hat nichts zurückgegeben."
-    if "logged in" in hinweis.lower() or "auth" in hinweis.lower() or "api key" in hinweis.lower():
-        return "Claude Code ist nicht angemeldet. Melde dich oben über den Knopf Anmelden an, dann klappt der Chat."
+    if _ist_anmeldefehler(hinweis):
+        return NICHT_ANGEMELDET
     return f"Claude Code meldet einen Fehler: {hinweis}"

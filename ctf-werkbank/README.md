@@ -39,6 +39,10 @@ neuen Stand. Bis dahin läuft im Hintergrund noch der alte Server, der neue Reit
 
 ## Was drin ist
 
+**Schnellsuche.** `Strg+K` (oder das Suchfeld oben) findet jeden Reiter, jedes Level, jeden Befehl aus dem
+Spickzettel und deine eigenen Werkzeuge. Enter öffnet den Treffer, bei Befehlen tippt es ihn in eine Shell
+(ohne ihn auszuführen), Umschalt+Enter kopiert. `Alt+1` bis `Alt+4` wechseln die Reiter.
+
 **Ziele.** Jedes Spiel hat seine Levels, Räume oder Aufgaben mit Host, Port, Zugangsdaten, Flags und Notizen.
 
 - OverTheWire ist fertig eingetragen: Bandit, Natas, Leviathan, Krypton, Narnia, Behemoth, Utumno, Maze,

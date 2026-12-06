@@ -438,6 +438,26 @@ class AssistentTest(MitOrdner):
         fehler = self._sammeln(stub)[-1]["fehler"]
         self.assertIn("nicht angemeldet", fehler)
 
+    def test_anmeldefehler_im_ergebnis_wird_erklaert(self):
+        # So meldet es Claude Code selbst, wenn die Anmeldung fehlt: als Ergebnis, nicht auf stderr.
+        zeile = json.dumps({"type": "result", "subtype": "success", "is_error": True, "result": "Not logged in · Please run /login"})
+        fehler = self._sammeln(claude_stub(self.ordner, [zeile], code=1))[-1]["fehler"]
+        self.assertIn("nicht angemeldet", fehler)
+        self.assertNotIn("/login", fehler)  # /login gibt es in der App nicht
+
+    def test_chat_nutzt_die_gespeicherte_anmeldung(self):
+        # CLAUDE_CODE_SIMPLE schaltet das Lesen der Anmeldung ab – der Chat darf es nie setzen oder weiterreichen.
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_SIMPLE": "1", "CTF_WERKBANK_SCHLUESSEL": "geheim", "HOME": "/home/x"}):
+            umgebung = assistent._umgebung()
+        self.assertNotIn("CLAUDE_CODE_SIMPLE", umgebung)
+        self.assertNotIn("CTF_WERKBANK_SCHLUESSEL", umgebung)
+        self.assertEqual(umgebung["HOME"], "/home/x")
+        stub = self.ordner / "umgebung-stub"
+        stub.write_text("#!/usr/bin/env python3\nimport json, os\n"
+                        "print(json.dumps({'type': 'result', 'subtype': 'success', 'result': os.environ.get('CLAUDE_CODE_SIMPLE', 'fehlt')}))\n")
+        stub.chmod(0o755)
+        self.assertEqual(self._sammeln(str(stub))[-1]["text"], "fehlt")
+
     def test_ohne_claude_kein_lauf(self):
         a = assistent.Assistent(lambda *a: None, self.ordner)
         with ohne_claude():

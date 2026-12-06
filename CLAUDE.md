@@ -67,6 +67,7 @@ Flask-App mit Ollama. Starten: `cd app-generator && python app.py`.
 Desktop-App für CTFs (OverTheWire, TryHackMe …): Ziele mit Notizen, Terminal (SSH, Netcat), Portscan, Kodier-Werkzeuge
 und ein Reiter „Werkzeuge“ (frei: Scan, SSH, Netcat, DNS, Web-Abruf; Spickzettel je Kategorie; Einrichtung mit
 Installieren fehlender Programme und „Als Geschenk verpacken“).
+**Zuerst `ctf-werkbank/CLAUDE.md` lesen** – dort stehen Aufbau, Dateien, Regeln und Stolperfallen ausführlich.
 Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Standardbibliothek, keine `requirements.txt`, kein Build-Schritt.
 
 - Server in `werkbank/` (HTTP, eigenes WebSocket, PTY-Terminals, nmap, `netz.py` für Web/DNS, `paket.py` fürs ZIP), Oberfläche in `static/` (ES-Module, xterm.js und IBM Plex liegen bei).

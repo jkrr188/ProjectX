@@ -7,6 +7,7 @@ import { dockEinrichten, dockUmschalten, kodierungSetzen, terminalStarten, termi
 import { fragen, mitteZeichnen, spielErsetzen, spieleZeichnen, zeichnerSetzen } from "./ziele.js";
 import { werkzeugeZeichnen } from "./werkzeuge.js";
 import { assistentEreignis, assistentZeichnen } from "./assistent.js";
+import { paletteEinrichten, paletteOeffnen } from "./palette.js";
 
 /** Zeigt die Auswahl noch auf etwas, das es gibt? Sonst das erste Spiel und dort das nächste offene Ziel. */
 function auswahlPruefen() {
@@ -73,9 +74,13 @@ function veraltetZeigen() {
 }
 
 function ansicht(name) {
+  const gewechselt = zustand.ansicht !== name;
   zustand.ansicht = name;
   zeichnen();
-  document.getElementById("mitte").scrollTop = 0;
+  const mitte = document.getElementById("mitte");
+  mitte.scrollTop = 0;
+  // Kurzer Auftritt nur beim Wechsel des Reiters, nicht bei jedem Neuzeichnen
+  if (gewechselt) mitte.firstElementChild?.classList.add("frisch");
 }
 
 // -- Leiste -------------------------------------------------------------------
@@ -132,6 +137,8 @@ function leisteZeichnen() {
   document.getElementById("leiste").replaceChildren(
     h("div", { class: "marke-app" }, h("img", { src: "symbol.svg", alt: "", width: 26, height: 26 }), h("span", {}, "CTF-Werkbank")),
     h("div", { class: "ansichten", role: "tablist", "aria-label": "Ansicht" }, reiter("ziele", "Ziele"), reiter("werkzeuge", "Werkzeuge"), reiter("kodierung", "Kodierung"), reiter("assistent", "Claude")),
+    h("button", { class: "suchknopf", onclick: paletteOeffnen, title: "Schnellsuche über Reiter, Levels, Befehle und Werkzeuge" },
+      bild("lupe", 15), h("span", {}, "Suchen"), h("kbd", {}, "Strg K")),
     h("div", { class: "leiste-rechts" },
       fehlend.map((name) => h("button", {
         class: "anzeige warn", title: `Installieren: ${werkzeuge[name].installieren}`,
@@ -194,6 +201,7 @@ async function start() {
   scanZeichnerSetzen(spielErsetzen);
   kodierungSetzen((text) => { eingabeSetzen(text); ansicht("kodierung"); });
   dockEinrichten();
+  paletteEinrichten(ansicht);
   zeichnen();
   await terminalsAbgleichen(zustand.terminals);
   ereignisse();
