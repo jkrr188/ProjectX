@@ -71,10 +71,14 @@ anzulegen. Fünf Bereiche:
   gewählten Ziels übernimmt ein Knopf.
 - **Web:** eine HTTP-Anfrage von Hand stellen (Methode, Kopfzeilen, Inhalt, Basic Auth) und die ganze Antwort
   sehen – Status, Kopfzeilen, Inhalt. Selbstsignierte Zertifikate der Übungsmaschinen werden akzeptiert.
-- **Knacken & Dateien:** installierte Programme wie John the Ripper, Hashcat, file, strings, binwalk, exiftool,
-  7z, steghide, pngcheck und checksec mit einem Formular statt Befehlszeile: Datei wählen, Hash-Art oder Wortliste
-  aussuchen, Schalter setzen. Darunter steht der fertige Befehl, „Ausführen“ startet ihn sichtbar im Terminal.
-  Fehlt ein Programm, zeigt die Karte den Installationsweg. Jedes Werkzeug findet auch die Schnellsuche (Strg+K).
+- **Knacken & Dateien:** installierte Programme mit einem Formular statt Befehlszeile. Dabei sind John the Ripper,
+  Hashcat, file, strings, binwalk, exiftool, 7z, steghide, pngcheck, checksec, ein Hexdump (xxd) und eine Prüfsumme
+  (openssl) für lokale Dateien, dazu für eigene oder Übungs-Webserver gobuster (versteckte Verzeichnisse finden) und
+  whatweb (Technik erkennen). Du wählst Datei, Hash-Art, Wortliste oder Ziel, siehst darunter den fertigen Befehl,
+  und „Ausführen“ startet ihn sichtbar im Terminal. Bei John und Hashcat kannst du einen Hash auch direkt einfügen –
+  er wird als Datei abgelegt und eingetragen. Oben filterst du die Liste mit einem Suchfeld. Fehlt ein Programm,
+  zeigt die Karte den Installationsweg. Jedes Werkzeug findet auch die Schnellsuche (Strg+K). Die Web-Werkzeuge sind
+  für deine eigenen Übungsziele gedacht, nicht für fremde Server.
 - **Spickzettel:** die gängigen Befehle je Kategorie (Aufklärung, Web, Dateien, Stego, Krypto, Reversing) mit
   eingesetztem Ziel, zum Kopieren oder direkt in eine Shell. Jeder Eintrag zeigt, ob sein Programm da ist.
 - **Einrichtung:** welche Programme fehlen, nach Gruppen. Fehlende lassen sich auswählen und mit einem Klick per

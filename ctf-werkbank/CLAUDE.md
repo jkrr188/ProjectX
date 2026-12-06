@@ -77,11 +77,16 @@ Der Server meldet Änderungen über `/api/ereignisse` (SSE: `system`, `terminals
 ## Werkzeugkasten („Knacken & Dateien“)
 
 Ein Tool ist ein Eintrag in `WERKZEUGE` in `werkbank/werkzeugkasten.py`: Felder (`auswahl`, `schalter`, `zahl`,
-`datei`, `wortliste`, `text`) und ein Bauplan, aus dem der Server die Argumentliste baut. Die Oberfläche bekommt den
-Katalog über `zustand.werkzeugkasten`, baut daraus das Formular und zeigt eine Vorschau des Befehls – ausgeführt
-wird aber nur, was der Server aus `werkzeug_id` und den Werten selbst baut (Terminal-Art `werkzeug`). Auswahlen
-sind feste Listen, Dateien müssen existieren, Text hat Länge und Muster. Neues Tool: Eintrag anlegen, Programm in
-`system.PROGRAMME` (und `PAKETE`), Test für Bau und Abweisung in `WerkzeugkastenTest`. Wie es weitergeht, steht in
+`datei`, `wortliste`, `text`, `host`) und ein Bauplan, aus dem der Server die Argumentliste baut. Die Oberfläche
+bekommt den Katalog über `zustand.werkzeugkasten`, baut daraus das Formular und zeigt eine Vorschau des Befehls –
+ausgeführt wird aber nur, was der Server aus `werkzeug_id` und den Werten selbst baut (Terminal-Art `werkzeug`).
+Auswahlen sind feste Listen, Dateien müssen existieren, Text hat Länge und Muster, `host` geht durch
+`verbinden.host_pruefen` (genau ein Rechner). Der Bauplan-Baustein `{"url": {"schema","host","port"}}` baut in
+`_url()` eine Adresse `schema://host:port/` für die Web-Tools (gobuster, whatweb) – nur eigene/Übungsziele. Das
+Hash-Feld von John/hashcat hat `hash_einfuegen=True`: ein eingefügter Hash wird über `/api/hash-datei`
+(`hash_speichern`) als Datei im Datenordner abgelegt, nie ausgeführt. Neues Tool: Eintrag anlegen, Programm in
+`system.PROGRAMME` (und `PAKETE`), Test für Bau und Abweisung in `WerkzeugkastenTest`. Für ein Web-Tool die
+Abweisung von Bereichen, Netzen und Optionen im Host mitprüfen. Wie es weitergeht, steht in
 `doku/plan-werkzeugkasten.md`.
 
 ## Regeln, die nicht verhandelbar sind

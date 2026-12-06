@@ -346,6 +346,11 @@ def _datei_oeffnen(z: Zentrale, m, daten):
     return {"pfad": pfad}
 
 
+def _hash_datei(z: Zentrale, m, daten):
+    """Eingefügten Hash als Datei im Datenordner ablegen (für John/hashcat)."""
+    return {"pfad": werkzeugkasten.hash_speichern(daten.get("text"), z.ordner)}
+
+
 def _aktualisieren(z: Zentrale, m, daten):
     return system.aktualisieren()
 
@@ -389,6 +394,7 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("POST", r"/api/einstellungen", _einstellungen),
     ("POST", r"/api/datei-waehlen", _datei_waehlen),
     ("POST", r"/api/datei-oeffnen", _datei_oeffnen),
+    ("POST", r"/api/hash-datei", _hash_datei),
     ("POST", r"/api/aktualisieren", _aktualisieren),
     ("POST", r"/api/neustart", _neustart),
     ("POST", r"/api/beenden", _beenden),

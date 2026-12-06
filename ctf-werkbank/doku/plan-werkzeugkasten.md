@@ -79,19 +79,29 @@ Endpunkt `/api/datei-oeffnen`, Katalog in `zustand()`. Oberfläche: Bereich `kas
 Schnellsuche (`werkzeugOeffnen(id)`). Tests dazu. Nebenbei behoben: „[beendet]“ kam bei schnellen Programmen vor
 der Ausgabe, weil die Terminal-Liste (SSE) das WebSocket überholte – jetzt meldet nur die Leitung das Ende.
 
-## Nächste Schritte (für dich, Opus)
+## Was in Batch 2 dazukam
 
-1. **Mehr Datei-/Stego-/Forensik-Tools** (gleicher Bauplan, risikoarm): `foremost`, `sox` (Spektrogramm,
-   Ausgabedatei), `xxd` (Hexdump), `openssl dgst` (Prüfsumme), `zsteg`/`stegseek` (erst zu `PROGRAMME`
-   hinzufügen und Installationsweg klären – oft nicht in apt).
-2. **Web-Inhalte** (zielbasiert, mit `host_pruefen`): `gobuster dir`/`ffuf` gegen `http(s)://<ziel>:<port>/`
-   mit Wortlisten-Auswahl und Endungen. Schema/Port als `auswahl`. Klar als „eigene/Übungsziele" labeln.
-   Das überschneidet sich mit dem Web-Bereich – entweder dort einbetten oder hier als eigene Gruppe.
-3. **Hash-Typ erkennen**: kleine Hilfe, die aus dem eingefügten Hash den wahrscheinlichen `john`/`hashcat`-Typ
-   vorschlägt (Länge/Form), rein lokal gerechnet. Verbindet gut mit dem Reiter Kodierung.
-4. **Ergebnisse aufgreifen**: nach `john`/`hashcat` den geknackten Wert anbieten (z. B. „in Kodierung" oder
-   als Flag). Vorsichtig: nur anzeigen, nichts automatisch tun.
-5. **Dateidialog allgemein**: `/api/datei-oeffnen` nimmt Titel/Filter; bei weiteren Feldern wiederverwenden.
+- **Datei/Krypto:** `xxd` (Hexdump mit Längenbegrenzung), `openssl dgst` (Prüfsumme, Verfahren als `auswahl`).
+- **Web (Gruppe „Web (Übungsziele)"):** `gobuster dir` und `whatweb` gegen ein einzelnes Ziel. Neu dafür:
+  Feldart `host` (geht durch `verbinden.host_pruefen`, genau ein Rechner) und der Baustein
+  `{"url": {"schema", "host", "port"}}`, der in `_url()` die Adresse `schema://host:port/` baut. Das Host-Feld
+  ist klar als „nur eigene/Übungsziele" beschriftet und kann den Host des gewählten Ziels übernehmen.
+- **Bonus „Hash einfügen":** am Hash-Feld von John/hashcat (`hash_einfuegen=True`). Der eingefügte Text wird über
+  `/api/hash-datei` (→ `werkzeugkasten.hash_speichern`) als Datei im Datenordner (`hashes/`) abgelegt und der Pfad
+  eingetragen. Nichts wird ausgeführt.
+- **UI:** Suchfeld über den Werkzeugen (`stand.kastenSuche`, tauscht nur die Liste), Anzahl-Abzeichen, mehr
+  Hash-Arten in den Auswahllisten von John/hashcat.
+- Felder können jetzt ein eigenes `muster` haben (z. B. die Endungen bei gobuster: nur `[A-Za-z0-9,._-]`).
+
+## Noch offen (für die nächste Runde)
+
+1. **Mehr Forensik** (gleicher Bauplan, risikoarm): `foremost`, `sox`-Spektrogramm (brauchen eine Ausgabedatei –
+   erst einen sicheren Zielpfad im Datenordner klären, wie `hash_speichern` es vormacht).
+2. **Ergebnisse aufgreifen**: nach `john`/`hashcat` den geknackten Wert anzeigen (z. B. „in Kodierung öffnen").
+   Vorsichtig: nur anzeigen, nichts automatisch tun.
+3. **Hash-Typ-Hinweis**: Der Reiter Kodierung erkennt schon Hash-Arten (`codec.erkennen`). Das ließe sich am
+   Hash-Feld als sanfter Hinweis einblenden, ohne eine neue Zuordnungstabelle.
 
 Pro Schritt: Tool(s) ergänzen, Abweisung testen, im Browser ansehen, kleiner Commit, PR gleich auf „bereit".
-Joni mergt selbst und sofort.
+Joni mergt selbst und sofort. Inhaltlich beim Rahmen bleiben: erlaubte Übungsziele, keine Massen-Scans oder
+Angriffe auf fremde Systeme.

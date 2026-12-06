@@ -26,6 +26,7 @@ PROGRAMME = {
     "whois": ("whois", "Netzwerk", "Wem gehört eine Domain"),
     "tshark": ("tshark", "Netzwerk", "Mitschnitte (pcap) lesen und filtern"),
     "gobuster": ("gobuster", "Web", "Versteckte Verzeichnisse und Dateien einer Übungsseite finden"),
+    "whatweb": ("whatweb", "Web", "Technik hinter einer Webseite erkennen (Server, Framework, CMS)"),
     "file": ("file", "Dateien", "Dateityp am Inhalt erkennen"),
     "xxd": ("xxd", "Dateien", "Hexdump und zurück"),
     "binwalk": ("binwalk", "Dateien", "Eingebettete Dateien finden und auspacken"),
