@@ -112,6 +112,38 @@ def shell() -> dict:
     return {"argv": [programm, "-i"], "titel": "Shell"}
 
 
+# Erlaubte Sprachen für eigene Skripte: Programm -> (Endung, angezeigter Name).
+INTERPRETER = {
+    "bash": (".sh", "Bash"), "sh": (".sh", "sh"), "python3": (".py", "Python"),
+    "node": (".js", "Node.js"), "perl": (".pl", "Perl"), "ruby": (".rb", "Ruby"), "php": (".php", "PHP"),
+}
+
+
+def interpreter_da() -> dict:
+    """Welche der erlaubten Sprachen auf diesem Rechner installiert sind."""
+    return {name: {"name": anzeige, "da": bool(shutil.which(name))} for name, (_, anzeige) in INTERPRETER.items()}
+
+
+def skript(skript: dict, daten_ordner: Path) -> dict:
+    """Ein eigenes Skript in einem Terminal ausführen. Der Code landet in einer Datei, der Aufruf ist
+    eine feste Argumentliste [Interpreter, Datei] – keine Shell-Zeile, keine Argumente von außen."""
+    name = skript.get("interpreter")
+    if name not in INTERPRETER:
+        raise Fehler("Diese Sprache steht nicht zur Auswahl.")
+    programm = shutil.which(name)
+    if not programm:
+        raise Fehler(f"{INTERPRETER[name][1]} ist nicht installiert. Hol es dir über die Paketverwaltung deines Systems.")
+    endung = INTERPRETER[name][0]
+    ordner = Path(daten_ordner) / "skripte"
+    ordner.mkdir(parents=True, exist_ok=True, mode=0o700)
+    datei = ordner / f"{skript['id']}{endung}"
+    fd = os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(skript.get("code") or "")
+    titel = skript.get("name") or "Skript"
+    return {"argv": [programm, str(datei)], "titel": titel[:40]}
+
+
 def vpn(datei: str) -> dict:
     """OpenVPN mit der Konfigurationsdatei der Plattform. Fragt im Terminal nach dem sudo-Passwort."""
     if not shutil.which("openvpn"):
@@ -122,3 +154,24 @@ def vpn(datei: str) -> dict:
     if not datei or pfad.suffix.lower() not in (".ovpn", ".conf") or not pfad.is_file():
         raise Fehler("Wähle erst deine VPN-Datei aus (die .ovpn-Datei von der Plattform).")
     return {"argv": ["sudo", "openvpn", "--config", str(pfad.resolve())], "titel": "VPN"}
+
+
+def frei(daten: dict) -> dict:
+    """Ein Ziel aus frei eingetippten Angaben (Reiter „Werkzeuge“), geprüft wie ein gespeichertes."""
+    ziel = {"host": host_pruefen(str(daten.get("host") or "")), "port": None, "benutzer": "", "passwort": ""}
+    if daten.get("port") not in (None, ""):
+        ziel["port"] = port_pruefen(daten["port"])
+    if daten.get("benutzer"):
+        ziel["benutzer"] = benutzer_pruefen(str(daten["benutzer"]))
+    return ziel
+
+
+def installieren(pakete, bekannt: set[str]) -> dict:
+    """`sudo apt install …` für Pakete aus der festen Liste der Werkbank. Fragt im Terminal nach dem sudo-Passwort."""
+    if not isinstance(pakete, list) or not pakete or len(pakete) > 40:
+        raise Fehler("Wähle erst aus, was installiert werden soll.")
+    if any(not isinstance(paket, str) or paket not in bekannt for paket in pakete):
+        raise Fehler("Die Werkbank installiert nur Programme aus ihrer eigenen Liste.")
+    if not (shutil.which("apt") and shutil.which("sudo")):
+        raise Fehler("Hier gibt es kein apt. Installiere die Programme mit der Paketverwaltung deines Systems.")
+    return {"argv": ["sudo", "apt", "install", *sorted(set(pakete))], "titel": "Installieren"}

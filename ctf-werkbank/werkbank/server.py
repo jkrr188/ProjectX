@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
-from . import APP, scan, system, verbinden, vorlagen, websocket, writeup
+from . import APP, assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
 from .speicher import Fehler, Speicher, daten_ordner, privat_schreiben
 from .terminal import Verwaltung
 
@@ -92,7 +92,8 @@ class Zentrale:
         self.speicher = Speicher(self.ordner)
         self.ereignisse = Ereignisse()
         self.terminals = Verwaltung(bei_aenderung=lambda: self.ereignisse.senden("terminals", self.terminals.liste()))
-        self.scanner = scan.Scanner(self.speicher.scan_ablegen, self.ereignisse.senden)
+        self.scanner = scan.Scanner(self._scan_ablegen, self.ereignisse.senden)
+        self.assistent = assistent.Assistent(self.ereignisse.senden, self.ordner / "assistent-arbeit")
         self.cookie = f"werkbank_{port}"
         self.erlaubte_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         self.erlaubte_herkunft = {f"http://{host}" for host in self.erlaubte_hosts}
@@ -117,15 +118,24 @@ class Zentrale:
             bis = self._einmal.pop(code, None)
         return bis is not None and bis > time.monotonic()
 
+    def _scan_ablegen(self, ziel_id: str, ergebnis: dict):
+        """Scans aus dem Reiter „Werkzeuge“ gehören zu keinem Ziel und liegen in einer eigenen Liste."""
+        if ziel_id == scan.FREI:
+            self.speicher.freien_scan_ablegen(ergebnis)
+            return None
+        return self.speicher.scan_ablegen(ziel_id, ergebnis)
+
     def system(self) -> dict:
-        return {"werkzeuge": system.werkzeuge(), "vpn": system.vpn(), "datei_waehlen": system.kann_datei_waehlen()}
+        return {"werkzeuge": system.werkzeuge(), "vpn": system.vpn(), "datei_waehlen": system.kann_datei_waehlen(),
+                "assistent": assistent.zustand(), "interpreter": verbinden.interpreter_da()}
 
     def zustand(self) -> dict:
         daten = self.speicher.alles()
         return {"spiele": daten["spiele"], "einstellungen": daten["einstellungen"], "vorlagen": vorlagen.liste(),
                 "profile": [{"kennung": k, "name": p["name"], "info": p["info"]} for k, p in scan.PROFILE.items()],
+                "freie_scans": daten.get("freie_scans", []),
                 "system": self.system(), "terminals": self.terminals.liste(), "scans": self.scanner.laufende(),
-                "version": self._version}
+                "skripte": self.speicher.skripte(), "version": self._version}
 
     def herunterfahren(self, neu: bool = False) -> None:
         self.neu_starten = neu
@@ -145,7 +155,7 @@ class Zentrale:
                     bekannt = jetzt
                     self.ereignisse.senden("system", jetzt)
                 continue
-            arbeit = self.terminals.laufende() or self.scanner.laufende()
+            arbeit = self.terminals.laufende() or self.scanner.laufende() or self.assistent.laeuft()
             if self.ereignisse.je_gesehen:
                 still, grenze = time.monotonic() - self.ereignisse.zuletzt, LEERLAUF_MIT_ARBEIT if arbeit else LEERLAUF
             else:
@@ -196,6 +206,18 @@ def _terminal_starten(z: Zentrale, m, daten):
         plan = verbinden.shell()
     elif art == "vpn":
         plan = verbinden.vpn(z.speicher.alles()["einstellungen"].get("vpn_datei", ""))
+    elif art == "installieren":
+        plan = verbinden.installieren(daten.get("pakete"), system.PAKETE)
+    elif art == "skript":
+        plan = verbinden.skript(z.speicher.skript(str(daten.get("skript_id", ""))), z.ordner)
+    elif art in ("ssh", "nc") and not daten.get("ziel_id"):
+        # Reiter „Werkzeuge“: frei eingetippte Adresse, nichts wird gemerkt
+        ziel = verbinden.frei(daten)
+        if art == "ssh":
+            plan = verbinden.ssh(ziel, z.ordner, wechselnd=True)
+            plan["titel"] = f"{ziel['benutzer']}@{ziel['host']}"
+        else:
+            plan = verbinden.nc(ziel)
     elif art in ("ssh", "nc"):
         spiel, ziel = z.speicher.ziel(str(daten.get("ziel_id", "")))
         mehr["ziel_id"] = ziel["id"]
@@ -220,11 +242,13 @@ def _terminal_schliessen(z: Zentrale, m, daten):
 
 
 def _scan_starten(z: Zentrale, m, daten):
+    profil, ohne_ping = str(daten.get("profil", "standard")), bool(daten.get("ohne_ping"))
+    if not daten.get("ziel_id"):
+        return {"lauf": z.scanner.starten(scan.FREI, str(daten.get("host") or ""), profil, ohne_ping)}
     spiel, ziel = z.speicher.ziel(str(daten.get("ziel_id", "")))
     if not spiel.get("scan", True):
         raise Fehler("Bei diesem Spiel sind Host und Port vorgegeben, ein Scan von außen ist nicht vorgesehen.")
-    return {"lauf": z.scanner.starten(ziel["id"], ziel.get("host", ""), str(daten.get("profil", "standard")),
-                                      bool(daten.get("ohne_ping")))}
+    return {"lauf": z.scanner.starten(ziel["id"], ziel.get("host", ""), profil, ohne_ping)}
 
 
 def _scan_abbrechen(z: Zentrale, m, daten):
@@ -235,15 +259,59 @@ def _scan_loeschen(z: Zentrale, m, daten):
     return {"spiel": z.speicher.scan_loeschen(m["ziel"], m["scan"])}
 
 
+def _freien_scan_loeschen(z: Zentrale, m, daten):
+    return {"freie_scans": z.speicher.freien_scan_loeschen(m["scan"])}
+
+
+def _aufloesen(z: Zentrale, m, daten):
+    return netz.aufloesen(str(daten.get("host") or ""))
+
+
+def _abrufen(z: Zentrale, m, daten):
+    return netz.abrufen(daten, z.port)
+
+
+def _paket(z: Zentrale, m, daten):
+    try:
+        datei = paket.bauen()
+    except OSError as fehler:
+        raise Fehler(f"Das Paket ließ sich nicht schreiben: {fehler}") from None
+    return {"datei": str(datei), "groesse": datei.stat().st_size}
+
+
 def _oeffnen(z: Zentrale, m, daten):
     if daten.get("spiel_id"):
         adresse = z.speicher.spiel(str(daten["spiel_id"])).get("link", "")
+    elif daten.get("adresse"):
+        adresse = netz.anfrage_pruefen({"adresse": daten["adresse"]})["adresse"]
+    elif not daten.get("ziel_id"):
+        adresse = verbinden.adresse(verbinden.frei(daten), daten.get("port"), daten.get("https"))
     else:
         _, ziel = z.speicher.ziel(str(daten.get("ziel_id", "")))
         adresse = verbinden.adresse(ziel, daten.get("port"), daten.get("https"))
     if not system.im_browser_oeffnen(adresse):
         raise Fehler(f"Der Browser ließ sich nicht öffnen. Die Adresse ist {adresse}")
     return {"ok": True, "adresse": adresse}
+
+
+def _skript_anlegen(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_anlegen(daten)}
+
+
+def _skript_aendern(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_aendern(m["skript"], daten)}
+
+
+def _skript_loeschen(z: Zentrale, m, daten):
+    return {"skripte": z.speicher.skript_loeschen(m["skript"])}
+
+
+def _assistent_fragen(z: Zentrale, m, daten):
+    return {"lauf": z.assistent.fragen(str(daten.get("frage", "")))}
+
+
+def _assistent_abbrechen(z: Zentrale, m, daten):
+    return {"ok": z.assistent.abbrechen(m["lauf"])}
 
 
 def _einstellungen(z: Zentrale, m, daten):
@@ -264,6 +332,7 @@ def _aktualisieren(z: Zentrale, m, daten):
 def _neustart(z: Zentrale, m, daten):
     z.terminals.alle_schliessen()
     z.scanner.alle_abbrechen()
+    z.assistent.alle_abbrechen()
     z.herunterfahren(neu=True)
     return {"ok": True}
 
@@ -291,6 +360,10 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("DELETE", rf"/api/terminals/(?P<terminal>{_ID})", _terminal_schliessen),
     ("POST", r"/api/scans", _scan_starten),
     ("POST", rf"/api/scans/(?P<lauf>{_ID})/abbrechen", _scan_abbrechen),
+    ("DELETE", rf"/api/scans/frei/(?P<scan>{_ID})", _freien_scan_loeschen),
+    ("POST", r"/api/aufloesen", _aufloesen),
+    ("POST", r"/api/abrufen", _abrufen),
+    ("POST", r"/api/paket", _paket),
     ("POST", r"/api/oeffnen", _oeffnen),
     ("POST", r"/api/einstellungen", _einstellungen),
     ("POST", r"/api/datei-waehlen", _datei_waehlen),
@@ -298,6 +371,11 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("POST", r"/api/neustart", _neustart),
     ("POST", r"/api/beenden", _beenden),
     ("POST", r"/api/einmalcode", _einmalcode),
+    ("POST", r"/api/skripte", _skript_anlegen),
+    ("PATCH", rf"/api/skripte/(?P<skript>{_ID})", _skript_aendern),
+    ("DELETE", rf"/api/skripte/(?P<skript>{_ID})", _skript_loeschen),
+    ("POST", r"/api/assistent", _assistent_fragen),
+    ("POST", rf"/api/assistent/(?P<lauf>{_ID})/abbrechen", _assistent_abbrechen),
 )]
 
 
@@ -559,6 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         z.terminals.alle_schliessen()
         z.scanner.alle_abbrechen()
+        z.assistent.alle_abbrechen()
         server.server_close()
         if not z.neu_starten:
             sitzung.unlink(missing_ok=True)

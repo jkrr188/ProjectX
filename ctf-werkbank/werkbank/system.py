@@ -15,18 +15,48 @@ from .verbinden import netcat
 ORDNER = Path(__file__).resolve().parent.parent  # ctf-werkbank/
 _GIT_UMGEBUNG = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 
-INSTALLIEREN = {
-    "nmap": "sudo apt install nmap",
-    "ssh": "sudo apt install openssh-client",
-    "nc": "sudo apt install netcat-openbsd",
-    "openvpn": "sudo apt install openvpn",
+# Programm -> (Paket bei Ubuntu/Debian, Gruppe, wofür). Die ersten vier braucht die Werkbank selbst.
+PROGRAMME = {
+    "ssh": ("openssh-client", "Netzwerk", "Verbinden mit Levels und Maschinen"),
+    "nc": ("netcat-openbsd", "Netzwerk", "Rohe Verbindung zu einem Port"),
+    "nmap": ("nmap", "Netzwerk", "Portscan mit Diensten und Versionen"),
+    "openvpn": ("openvpn", "Netzwerk", "VPN zu TryHackMe und HackTheBox"),
+    "curl": ("curl", "Web", "Webseiten und APIs von der Kommandozeile abrufen"),
+    "dig": ("dnsutils", "Netzwerk", "DNS-Einträge abfragen"),
+    "whois": ("whois", "Netzwerk", "Wem gehört eine Domain"),
+    "tshark": ("tshark", "Netzwerk", "Mitschnitte (pcap) lesen und filtern"),
+    "gobuster": ("gobuster", "Web", "Versteckte Verzeichnisse und Dateien einer Übungsseite finden"),
+    "file": ("file", "Dateien", "Dateityp am Inhalt erkennen"),
+    "xxd": ("xxd", "Dateien", "Hexdump und zurück"),
+    "binwalk": ("binwalk", "Dateien", "Eingebettete Dateien finden und auspacken"),
+    "foremost": ("foremost", "Dateien", "Gelöschte und eingebettete Dateien herausschneiden"),
+    "exiftool": ("libimage-exiftool-perl", "Dateien", "Metadaten von Bildern und Dokumenten"),
+    "7z": ("p7zip-full", "Dateien", "Archive aller Art auspacken"),
+    "steghide": ("steghide", "Stego", "Versteckte Daten in JPEG und WAV"),
+    "pngcheck": ("pngcheck", "Stego", "PNG-Aufbau prüfen"),
+    "sox": ("sox", "Stego", "Audio umwandeln und Spektrogramme zeichnen"),
+    "strings": ("binutils", "Binär", "Lesbare Zeichenketten, objdump, readelf"),
+    "gdb": ("gdb", "Binär", "Programme Schritt für Schritt ausführen"),
+    "ltrace": ("ltrace", "Binär", "Bibliotheksaufrufe mitlesen"),
+    "strace": ("strace", "Binär", "Systemaufrufe mitlesen"),
+    "radare2": ("radare2", "Binär", "Disassembler für die Kommandozeile"),
+    "checksec": ("checksec", "Binär", "Schutzmechanismen eines Programms anzeigen"),
+    "openssl": ("openssl", "Krypto", "Schlüssel, Zertifikate, Ver- und Entschlüsseln"),
+    "john": ("john", "Krypto", "Hashes aus Aufgaben gegen Wortlisten prüfen"),
+    "hashcat": ("hashcat", "Krypto", "Dasselbe mit der Grafikkarte"),
+    "python3": ("python3", "Skripte", "Eigene Lösungsskripte"),
+    "git": ("git", "Skripte", "Aktualisieren der Werkbank"),
 }
+PAKETE = {paket for paket, _, _ in PROGRAMME.values()}
+INSTALLIEREN = {name: f"sudo apt install {paket}" for name, (paket, _, _) in PROGRAMME.items()}
 
 
 def werkzeuge() -> dict:
-    gefunden = {"nmap": shutil.which("nmap"), "ssh": shutil.which("ssh"), "nc": netcat(),
-                "openvpn": shutil.which("openvpn")}
-    return {name: {"da": bool(pfad), "installieren": INSTALLIEREN[name]} for name, pfad in gefunden.items()}
+    ergebnis = {}
+    for name, (paket, gruppe, wozu) in PROGRAMME.items():
+        pfad = netcat() if name == "nc" else shutil.which(name) or (shutil.which("r2") if name == "radare2" else None)
+        ergebnis[name] = {"da": bool(pfad), "installieren": INSTALLIEREN[name], "paket": paket, "gruppe": gruppe, "wozu": wozu}
+    return ergebnis
 
 
 def _adresse(schnittstelle: str) -> str:

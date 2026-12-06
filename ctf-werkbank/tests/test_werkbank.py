@@ -21,9 +21,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import starten  # noqa: E402
-from werkbank import scan, server, verbinden, vorlagen, websocket, writeup  # noqa: E402
+from werkbank import assistent, netz, paket, scan, server, system, verbinden, vorlagen, websocket, writeup  # noqa: E402
 from werkbank.speicher import Fehler, Speicher  # noqa: E402
 from werkbank.terminal import Sitzung, Verwaltung  # noqa: E402
+
+
+def claude_stub(ordner: Path, zeilen: list[str], code: int = 0, stderr: str = "") -> str:
+    """Ein gefälschtes „claude", das feste stream-json-Zeilen ausgibt (für die Tests)."""
+    datei = ordner / "claude-stub"
+    rumpf = "\n".join(f"print({z!r}, flush=True)" for z in zeilen)
+    datei.write_text("#!/usr/bin/env python3\nimport sys\n" + rumpf
+                     + (f"\nsys.stderr.write({stderr!r})" if stderr else "") + f"\nsys.exit({code})\n")
+    datei.chmod(0o755)
+    return str(datei)
 
 
 _schlafen = time.sleep  # der echte, auch wenn ein Test time.sleep ersetzt
@@ -153,6 +163,17 @@ class SpeicherTest(MitOrdner):
         self.assertEqual(len(s.scan_loeschen(ziel["id"], "00000007")["ziele"][0]["scans"]), 4)
 
 
+    def test_freie_scans_bleiben_begrenzt(self):
+        sp = Speicher(self.ordner)
+        for n in range(7):
+            liste = sp.freien_scan_ablegen({"id": f"{n:08x}", "host": "127.0.0.1"})
+        self.assertEqual(len(liste), 5)
+        self.assertEqual(liste[0]["id"], "00000006")  # neueste zuerst
+        rest = sp.freien_scan_loeschen("00000006")
+        self.assertEqual(len(rest), 4)
+        self.assertEqual(Speicher(self.ordner).alles().get("freie_scans", []), rest)  # bleibt gespeichert
+
+
 class VerbindenTest(MitOrdner):
     def test_host_muss_ein_einzelner_rechner_sein(self):
         for gut in ("10.10.34.7", "bandit.labs.overthewire.org", "localhost", "::1", "saturn.picoctf.net", "mein_host"):
@@ -191,6 +212,23 @@ class VerbindenTest(MitOrdner):
         self.assertEqual(verbinden.adresse({"host": "10.10.1.2"}, 8080), "http://10.10.1.2:8080/")
         self.assertEqual(verbinden.adresse({"host": "10.10.1.2"}, 443), "https://10.10.1.2/")
         self.assertEqual(verbinden.adresse({"host": "::1"}, 8443), "https://[::1]:8443/")
+
+    def test_frei_prueft_wie_ein_gespeichertes_ziel(self):
+        ziel = verbinden.frei({"host": "10.10.1.2", "benutzer": "root", "port": "2222"})
+        self.assertEqual((ziel["host"], ziel["benutzer"], ziel["port"]), ("10.10.1.2", "root", 2222))
+        self.assertIsNone(verbinden.frei({"host": "10.10.1.2"})["port"])
+        for schlecht in ({"host": "10.0.0.0/8"}, {"host": "a;b", "benutzer": "x"}, {"host": "10.0.0.1", "benutzer": "-o x"},
+                         {"host": "10.0.0.1", "port": "99999"}, {"host": ""}):
+            with self.assertRaises(Fehler, msg=str(schlecht)):
+                verbinden.frei(schlecht)
+
+    def test_installieren_nur_aus_der_eigenen_liste(self):
+        with mock.patch("werkbank.verbinden.shutil.which", return_value="/usr/bin/x"):
+            plan = verbinden.installieren(["nmap", "nmap", "steghide"], {"nmap", "steghide", "john"})
+            self.assertEqual(plan["argv"], ["sudo", "apt", "install", "nmap", "steghide"])
+            for schlecht in ([], ["nmap", "rm"], ["python3; rm -rf"], "nmap"):
+                with self.assertRaises(Fehler, msg=str(schlecht)):
+                    verbinden.installieren(schlecht, {"nmap", "steghide"})
 
     def test_vpn_braucht_eine_echte_datei(self):
         with mock.patch("werkbank.verbinden.shutil.which", return_value="/usr/bin/x"):
@@ -274,6 +312,154 @@ class ScanTest(MitOrdner):
         scanner = scan.Scanner(lambda *a: None, lambda *a: None)
         with self.assertRaises(Fehler):
             scanner.starten("abcd0123", "10.10.0.0/16", "schnell")
+
+
+class NetzTest(unittest.TestCase):
+    def _server(self):
+        import http.server
+
+        class Griff(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("X-Flagge", "HTB{test}")
+                self.end_headers()
+                self.wfile.write(f"hallo {self.headers.get('X-Eigen', '-')} {self.headers.get('Authorization', '-')}".encode())
+
+            do_POST = do_GET
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Griff)
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(lambda: (srv.shutdown(), srv.server_close()))
+        return srv.server_address[1]
+
+    def test_abrufen_zeigt_status_kopf_und_text(self):
+        port = self._server()
+        antwort = netz.abrufen({"adresse": f"http://127.0.0.1:{port}/pfad", "kopf": [{"name": "X-Eigen", "wert": "ja"}],
+                                "benutzer": "u", "passwort": "p"})
+        self.assertEqual(antwort["status"], 200)
+        self.assertIn("hallo ja Basic ", antwort["text"])
+        self.assertTrue(any(k["name"] == "X-Flagge" and k["wert"] == "HTB{test}" for k in antwort["kopf"]))
+        self.assertFalse(antwort["binaer"])
+        self.assertGreaterEqual(antwort["dauer"], 0)
+
+    def test_anfrage_wird_geprueft(self):
+        for schlecht in ({"adresse": ""}, {"adresse": "ftp://x/"}, {"adresse": "http://a b/"},
+                         {"adresse": "http://u:p@host/"}, {"adresse": "http://host/", "methode": "TRACE"},
+                         {"adresse": "http://host/", "kopf": [{"name": "Böse Zeile", "wert": "x"}]},
+                         {"adresse": "http://host/", "kopf": [{"name": "X", "wert": "zeile\r\nInjection: 1"}]},
+                         {"adresse": "http://host/", "kopf": [{"name": "Content-Length", "wert": "0"}]}):
+            with self.assertRaises(Fehler, msg=str(schlecht)):
+                netz.anfrage_pruefen(schlecht)
+        plan = netz.anfrage_pruefen({"adresse": "example.com/x y".replace(" ", "%20")})
+        self.assertEqual((plan["https"], plan["port"], plan["methode"]), (False, 80, "GET"))
+
+    def test_eigenen_port_nicht_abrufen(self):
+        with self.assertRaises(Fehler):
+            netz.anfrage_pruefen({"adresse": "http://127.0.0.1:8200/"}, eigener_port=8200)
+
+    def test_aufloesen(self):
+        ergebnis = netz.aufloesen("127.0.0.1")
+        self.assertEqual(ergebnis["adressen"], ["127.0.0.1"])
+        with self.assertRaises(Fehler):
+            netz.aufloesen("10.0.0.0/8")
+
+
+class PaketTest(unittest.TestCase):
+    def test_zip_enthaelt_nur_das_programm(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            datei = paket.bauen(Path(tmp))
+            self.assertTrue(datei.is_file())
+            with zipfile.ZipFile(datei) as archiv:
+                namen = archiv.namelist()
+        self.assertIn("ctf-werkbank/starten.py", namen)
+        self.assertIn("ctf-werkbank/werkbank/server.py", namen)
+        self.assertIn("ctf-werkbank/LIESMICH.txt", namen)
+        self.assertFalse(any("daten.json" in n for n in namen))
+        self.assertFalse(any("/tests/" in n or "/doku/" in n or n.endswith(".pyc") for n in namen), namen)
+
+    def test_programme_und_pakete_passen_zusammen(self):
+        for name, (paket_name, gruppe, wozu) in system.PROGRAMME.items():
+            self.assertTrue(paket_name and gruppe and wozu, name)
+        self.assertEqual(system.PAKETE, {p for p, _, _ in system.PROGRAMME.values()})
+
+
+STROM = [
+    '{"type":"system","subtype":"init"}',
+    '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hallo "}}}',
+    '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Welt"}}}',
+    '{"type":"assistant","message":{"content":[{"type":"text","text":"Hallo Welt"}]}}',
+    '{"type":"result","subtype":"success","is_error":false,"result":"Hallo Welt"}',
+]
+
+
+class AssistentTest(MitOrdner):
+    def _sammeln(self, programm: str, frage: str = "Was ist ein Port?") -> list[dict]:
+        meldungen = []
+        a = assistent.Assistent(lambda name, daten: meldungen.append(daten), self.ordner / "arbeit")
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": programm}):
+            a.fragen(frage)
+            warten(lambda: meldungen and meldungen[-1].get("fertig"))
+        return meldungen
+
+    def test_argv_schraenkt_werkzeuge_ein(self):
+        argv = assistent.Assistent(lambda *a: None, self.ordner)._argv("claude", "frage")
+        self.assertEqual(argv[:4], ["claude", "-p", "frage", "--output-format"])
+        self.assertIn("stream-json", argv)
+        self.assertIn("--disallowed-tools", argv)
+        werkzeuge = argv[argv.index("--disallowed-tools") + 1]
+        for tabu in ("Bash", "Write", "Edit", "Read", "WebFetch"):
+            self.assertIn(tabu, werkzeuge)
+        self.assertIn("manual", argv)  # keine Berechtigungen zum Ausführen
+
+    def test_streamt_und_meldet_fertig(self):
+        meldungen = self._sammeln(claude_stub(self.ordner, STROM))
+        self.assertIn("Hallo ", "".join(m.get("delta", "") for m in meldungen if not m["fertig"]))
+        fertig = meldungen[-1]
+        self.assertEqual((fertig["text"], fertig["fehler"]), ("Hallo Welt", ""))
+
+    def test_nicht_angemeldet_wird_erklaert(self):
+        stub = claude_stub(self.ordner, ['{"type":"system"}'], code=1, stderr="Error: not logged in. Please run claude login")
+        fehler = self._sammeln(stub)[-1]["fehler"]
+        self.assertIn("nicht angemeldet", fehler)
+
+    def test_ohne_claude_kein_lauf(self):
+        a = assistent.Assistent(lambda *a: None, self.ordner)
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False), \
+                mock.patch("werkbank.assistent.shutil.which", return_value=None):
+            with self.assertRaises(Fehler):
+                a.fragen("hallo")
+
+
+class SkriptTest(MitOrdner):
+    def test_speichern_und_pruefen(self):
+        sp = Speicher(self.ordner)
+        liste = sp.skript_anlegen({"name": "Test", "interpreter": "bash", "code": "echo hi"})
+        self.assertEqual(liste[0]["name"], "Test")
+        sid = liste[0]["id"]
+        self.assertEqual(sp.skript_aendern(sid, {"code": "echo moin"})[0]["code"], "echo moin")
+        with self.assertRaises(Fehler):
+            sp.skript_aendern(sid, {"interpreter": "rm"})
+        self.assertEqual(sp.skript_loeschen(sid), [])
+        self.assertEqual(Speicher(self.ordner).skripte(), [])  # bleibt gespeichert
+
+    def test_lauf_baut_argv_und_schreibt_datei(self):
+        with mock.patch("werkbank.verbinden.shutil.which", return_value="/usr/bin/bash"):
+            plan = verbinden.skript({"id": "abcd0001", "interpreter": "bash", "code": "echo hi", "name": "T"}, self.ordner)
+        self.assertEqual(plan["argv"][0], "/usr/bin/bash")
+        datei = Path(plan["argv"][1])
+        self.assertTrue(datei.is_file())
+        self.assertEqual(datei.read_text(), "echo hi")
+        self.assertEqual(datei.stat().st_mode & 0o077, 0)  # nur für den Besitzer
+        with self.assertRaises(Fehler):
+            verbinden.skript({"id": "abcd0002", "interpreter": "rm", "code": ""}, self.ordner)
+        with mock.patch("werkbank.verbinden.shutil.which", return_value=None):
+            with self.assertRaises(Fehler):
+                verbinden.skript({"id": "abcd0003", "interpreter": "python3", "code": ""}, self.ordner)
 
 
 def maskiert(daten: bytes, opcode: int, fertig: bool = True) -> bytes:
@@ -496,6 +682,59 @@ class ServerTest(MitOrdner):
         antwort, inhalt = self.anfrage("POST", "/api/scans", {"ziel_id": ziel_id, "profil": "schnell"})
         self.assertEqual(antwort.status, 400)
         self.assertIn("einzelner Rechnername", inhalt["fehler"])
+
+    def test_werkzeuge_ohne_ziel(self):
+        # Portscan einer frei eingetippten Adresse (ohne nmap: eingebauter Schnellscan auf 127.0.0.1)
+        with mock.patch("werkbank.scan.shutil.which", return_value=None), mock.patch("werkbank.scan.UEBLICHE_PORTS", (self.port,)):
+            antwort, inhalt = self.anfrage("POST", "/api/scans", {"host": "127.0.0.1", "profil": "schnell"})
+            self.assertEqual(antwort.status, 200)
+            self.assertEqual(inhalt["lauf"]["ziel_id"], "frei")
+            self.assertTrue(warten(lambda: self.anfrage("GET", "/api/zustand")[1]["freie_scans"]))
+        scans = self.anfrage("GET", "/api/zustand")[1]["freie_scans"]
+        self.assertEqual(scans[0]["host"], "127.0.0.1")
+        self.assertEqual(self.anfrage("DELETE", f"/api/scans/frei/{scans[0]['id']}")[1]["freie_scans"], [])
+        # Bereiche und Optionen werden auch frei abgewiesen
+        self.assertEqual(self.anfrage("POST", "/api/scans", {"host": "10.0.0.0/8"})[0].status, 400)
+        # Freies SSH/Netcat: schlechter Host und fehlender Benutzer werden abgewiesen, nichts wird gestartet
+        self.assertEqual(self.anfrage("POST", "/api/terminals", {"art": "nc", "host": "-F/tmp/x"})[0].status, 400)
+        self.assertEqual(self.anfrage("POST", "/api/terminals", {"art": "ssh", "host": "10.0.0.1", "benutzer": ""})[0].status, 400)
+        self.assertEqual(self.z.terminals.liste(), [])
+
+    def test_installieren_nur_bekannte_pakete(self):
+        self.assertEqual(self.anfrage("POST", "/api/terminals", {"art": "installieren", "pakete": ["rm"]})[0].status, 400)
+        self.assertEqual(self.anfrage("POST", "/api/terminals", {"art": "installieren", "pakete": []})[0].status, 400)
+
+    def test_web_abrufen_und_aufloesen(self):
+        self.assertEqual(self.anfrage("POST", "/api/abrufen", {"adresse": "ftp://x/"})[0].status, 400)
+        aufgeloest = self.anfrage("POST", "/api/aufloesen", {"host": "127.0.0.1"})
+        self.assertEqual(aufgeloest[1]["adressen"], ["127.0.0.1"])
+        self.assertEqual(self.anfrage("POST", "/api/aufloesen", {"host": "a b"})[0].status, 400)
+
+    def test_paket_bauen(self):
+        with mock.patch("werkbank.paket.downloads", return_value=self.ordner):
+            antwort, inhalt = self.anfrage("POST", "/api/paket", {})
+        self.assertEqual(antwort.status, 200)
+        self.assertTrue(Path(inhalt["datei"]).is_file())
+        self.assertGreater(inhalt["groesse"], 0)
+
+    def test_skripte_anlegen_aendern_und_ausfuehren(self):
+        liste = self.anfrage("POST", "/api/skripte", {"name": "Gruß", "interpreter": "bash", "code": "printf fertig-skript"})[1]["skripte"]
+        self.assertEqual(liste[0]["name"], "Gruß")
+        sid = liste[0]["id"]
+        self.assertEqual(self.anfrage("GET", "/api/zustand")[1]["skripte"][0]["id"], sid)
+        self.assertEqual(self.anfrage("PATCH", f"/api/skripte/{sid}", {"interpreter": "rm"})[0].status, 400)
+        term = self.anfrage("POST", "/api/terminals", {"art": "skript", "skript_id": sid})
+        self.assertEqual(term[0].status, 200)
+        self.assertEqual(len(self.z.terminals.liste()), 1)
+        self.anfrage("DELETE", f"/api/terminals/{term[1]['terminal']['id']}")
+        self.assertEqual(self.anfrage("DELETE", f"/api/skripte/{sid}")[1]["skripte"], [])
+
+    def test_assistent_braucht_claude(self):
+        with mock.patch("werkbank.assistent.shutil.which", return_value=None), \
+                mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False):
+            self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": "hallo"})[0].status, 400)
+        self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": ""})[0].status, 400)
+        self.assertFalse(self.anfrage("POST", "/api/assistent/00000000/abbrechen", {})[1]["ok"])
 
     def test_terminal_weist_gefaehrliche_ziele_ab(self):
         eigenes = self.anfrage("POST", "/api/spiele", {"vorlage": "eigenes"})[1]["spiel"]
