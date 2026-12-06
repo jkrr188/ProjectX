@@ -31,7 +31,7 @@ export function scanEreignis(daten) {
   if (!daten.fertig) zustand.scans.push(lauf);
   if (daten.fertig) {
     if (daten.spiel) ersetzen(daten.spiel);
-    else if (lauf.ziel_id === "frei" && daten.scan) zustand.freie_scans = [daten.scan, ...zustand.freie_scans].slice(0, 5);
+    else if (lauf.ziel_id === "frei" && daten.scan) zustand.freie_scans = [daten.scan, ...(zustand.freie_scans || [])].slice(0, 5);
     const { scan } = daten;
     if (scan?.fehler) melden(`Scan von ${scan.host}: ${scan.fehler}`, scan.fehler === "Abgebrochen." ? "info" : "fehler");
     else if (scan) melden(`Scan von ${scan.host} fertig: ${scan.ports.filter((p) => p.zustand === "open").length} offene Ports.`, "gut");
@@ -63,7 +63,7 @@ export function freieQuelle(hostGeben) {
     schluessel: "frei",
     host: hostGeben,
     darf: true,
-    scans: zustand.freie_scans,
+    scans: zustand.freie_scans || [],
     vorbereiten: () => {},
     starten: () => api("POST", "/api/scans", { host: hostGeben(), profil, ohne_ping: ohnePing }),
     loeschen: (scanId) => api("DELETE", `/api/scans/frei/${scanId}`).then((a) => { zustand.freie_scans = a.freie_scans; }),

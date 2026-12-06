@@ -30,12 +30,77 @@ SYSTEM = ("Du hilfst bei CTF- und Wargame-Übungsaufgaben (OverTheWire, TryHackM
 FRAGE_GRENZE = 16000
 
 
+# So installiert man Claude Code laut Anleitung (code.claude.com/docs/en/setup). Der Befehl wird nur
+# angezeigt und auf Wunsch ins Terminal getippt – die Werkbank führt ihn nie von selbst aus.
+INSTALLIEREN = "curl -fsSL https://claude.ai/install.sh | bash"
+ANLEITUNG = "https://code.claude.com/docs/en/setup"
+
+
+def _orte() -> list[Path]:
+    """Wo Claude Code üblicherweise liegt. Über das App-Menü gestartet fehlt ~/.local/bin oft im Pfad."""
+    heim = Path.home()
+    orte = [heim / ".local/bin/claude",        # offizielles Installationsskript
+            heim / ".claude/local/claude",     # ältere Installationen
+            heim / ".npm-global/bin/claude", heim / ".volta/bin/claude", heim / ".bun/bin/claude",
+            Path("/usr/local/bin/claude"), Path("/usr/bin/claude"), Path("/snap/bin/claude")]
+    try:
+        orte += sorted((heim / ".nvm/versions/node").glob("*/bin/claude"), reverse=True)
+    except OSError:
+        pass
+    return orte
+
+
 def pfad() -> str | None:
-    return os.environ.get("CTF_WERKBANK_CLAUDE") or shutil.which("claude")
+    eigener = os.environ.get("CTF_WERKBANK_CLAUDE")
+    if eigener:
+        return eigener
+    gefunden = shutil.which("claude")
+    if gefunden:
+        return gefunden
+    for ort in _orte():
+        try:
+            if ort.is_file() and os.access(ort, os.X_OK):
+                return str(ort)
+        except OSError:
+            continue
+    return None
 
 
 def zustand() -> dict:
-    return {"da": bool(pfad())}
+    programm = pfad()
+    return {"da": bool(programm), "pfad": programm, "installieren": INSTALLIEREN, "anleitung": ANLEITUNG}
+
+
+def _umgebung() -> dict:
+    """Eine schlanke Umgebung: kein Sitzungsschlüssel, keine CTF-Werkbank-Variablen."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("CTF_WERKBANK_")}
+
+
+def anmeldung(arbeitsordner: Path) -> dict:
+    """Wie `zustand()`, dazu `angemeldet`: True, False oder None (ließ sich nicht feststellen)."""
+    stand = zustand()
+    stand["angemeldet"] = None
+    if not stand["da"]:
+        return stand
+    arbeitsordner = Path(arbeitsordner)
+    arbeitsordner.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        lauf = subprocess.run([stand["pfad"], "auth", "status", "--json"], cwd=str(arbeitsordner), env=_umgebung(),
+                              capture_output=True, text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL)
+        antwort = json.loads(lauf.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return stand
+    if isinstance(antwort, dict) and isinstance(antwort.get("loggedIn"), bool):
+        stand["angemeldet"] = antwort["loggedIn"]
+    return stand
+
+
+def anmelden_plan() -> dict:
+    """Terminal-Aufruf zum Anmelden. Fester Befehl, nichts davon kommt aus einer Eingabe."""
+    programm = pfad()
+    if not programm:
+        raise Fehler(f"Claude Code ist noch nicht installiert. Installier es im Terminal mit: {INSTALLIEREN}")
+    return {"argv": [programm, "auth", "login"], "titel": "Claude anmelden"}
 
 
 def _text_delta(zeile: dict) -> str:
@@ -84,7 +149,7 @@ class Assistent:
             raise Fehler("Die Frage ist zu lang.")
         programm = pfad()
         if not programm:
-            raise Fehler("Claude Code ist nicht installiert oder nicht im Pfad. Hol es dir unter https://claude.com/claude-code")
+            raise Fehler(f"Claude Code ist noch nicht installiert. Installier es im Terminal mit: {INSTALLIEREN}")
         with self._sperre:
             if len(self._laeufe) >= 3:
                 raise Fehler("Es laufen schon drei Anfragen. Warte, bis eine fertig ist.")
@@ -113,8 +178,7 @@ class Assistent:
 
     def _ausfuehren(self, lauf: Lauf, programm: str) -> None:
         self._ordner.mkdir(parents=True, exist_ok=True, mode=0o700)
-        # Eine schlanke Umgebung: kein Sitzungsschlüssel, keine CTF-Werkbank-Variablen.
-        umgebung = {k: v for k, v in os.environ.items() if not k.startswith("CTF_WERKBANK_")}
+        umgebung = _umgebung()
         umgebung["CLAUDE_CODE_SIMPLE"] = "1"
         text, fehlertext, voll = "", "", ""
         try:
@@ -179,5 +243,5 @@ def _startfehler(stderr: str) -> str:
     zeilen = [z for z in (stderr or "").strip().splitlines() if z.strip()]
     hinweis = zeilen[-1][:300] if zeilen else "Claude Code hat nichts zurückgegeben."
     if "logged in" in hinweis.lower() or "auth" in hinweis.lower() or "api key" in hinweis.lower():
-        return "Claude Code ist nicht angemeldet. Melde dich einmal im Terminal mit dem Befehl claude an, dann klappt der Chat."
+        return "Claude Code ist nicht angemeldet. Melde dich oben über den Knopf Anmelden an, dann klappt der Chat."
     return f"Claude Code meldet einen Fehler: {hinweis}"

@@ -48,6 +48,11 @@ class Sitzung:
         self.groesse(100, 30)
         umgebung = {**os.environ, "TERM": "xterm-256color", "COLORTERM": "truecolor"}
         umgebung.pop("CTF_WERKBANK_SCHLUESSEL", None)
+        # Über das App-Menü gestartet fehlt ~/.local/bin oft im Pfad – dort liegen z. B. claude und pip-Programme.
+        eigene = Path.home() / ".local/bin"
+        suchpfad = umgebung.get("PATH", "/usr/local/bin:/usr/bin:/bin").split(os.pathsep)
+        if eigene.is_dir() and str(eigene) not in suchpfad:
+            umgebung["PATH"] = os.pathsep.join([*suchpfad, str(eigene)])
         try:
             self._proc = subprocess.Popen([sys.executable, "-I", "-S", str(HELFER), *argv], stdin=slave, stdout=slave,
                                           stderr=slave, start_new_session=True, close_fds=True, env=umgebung,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import http.client
 import io
 import json
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import starten  # noqa: E402
+import werkbank  # noqa: E402
 from werkbank import assistent, netz, paket, scan, server, system, verbinden, vorlagen, websocket, writeup  # noqa: E402
 from werkbank.speicher import Fehler, Speicher  # noqa: E402
 from werkbank.terminal import Sitzung, Verwaltung  # noqa: E402
@@ -34,6 +36,15 @@ def claude_stub(ordner: Path, zeilen: list[str], code: int = 0, stderr: str = ""
                      + (f"\nsys.stderr.write({stderr!r})" if stderr else "") + f"\nsys.exit({code})\n")
     datei.chmod(0o755)
     return str(datei)
+
+
+def ohne_claude():
+    """Tut so, als wäre Claude Code nirgends installiert – weder im Pfad noch an den üblichen Orten."""
+    stapel = contextlib.ExitStack()
+    stapel.enter_context(mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False))
+    stapel.enter_context(mock.patch("werkbank.assistent.shutil.which", return_value=None))
+    stapel.enter_context(mock.patch("werkbank.assistent._orte", return_value=[]))
+    return stapel
 
 
 _schlafen = time.sleep  # der echte, auch wenn ein Test time.sleep ersetzt
@@ -429,10 +440,42 @@ class AssistentTest(MitOrdner):
 
     def test_ohne_claude_kein_lauf(self):
         a = assistent.Assistent(lambda *a: None, self.ordner)
-        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False), \
-                mock.patch("werkbank.assistent.shutil.which", return_value=None):
-            with self.assertRaises(Fehler):
+        with ohne_claude():
+            with self.assertRaises(Fehler) as fehler:
                 a.fragen("hallo")
+            self.assertIn(assistent.INSTALLIEREN, str(fehler.exception))  # der Hinweis nennt gleich den Befehl
+
+    def test_findet_claude_an_den_ueblichen_orten(self):
+        # Über das App-Menü gestartet fehlt ~/.local/bin im Pfad – dort legt das Installationsskript claude ab.
+        heim = self.ordner / "heim"
+        ort = heim / ".local/bin/claude"
+        ort.parent.mkdir(parents=True)
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": "", "HOME": str(heim)}), \
+                mock.patch("werkbank.assistent.shutil.which", return_value=None):
+            self.assertIsNone(assistent.pfad())
+            ort.write_text("#!/bin/sh\n")
+            self.assertIsNone(assistent.pfad())  # nicht ausführbar zählt nicht
+            ort.chmod(0o755)
+            self.assertEqual(assistent.pfad(), str(ort))
+            stand = assistent.zustand()
+            self.assertEqual((stand["da"], stand["pfad"]), (True, str(ort)))
+            self.assertIn("claude.ai/install.sh", stand["installieren"])
+
+    def test_anmeldung_wird_erkannt(self):
+        for ausgabe, code, erwartet in (('{"loggedIn": true}', 0, True), ('{"loggedIn": false}', 1, False),
+                                        ("kein json", 1, None), ('{"loggedIn": "ja"}', 0, None)):
+            stub = claude_stub(self.ordner, [ausgabe], code=code)
+            with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": stub}):
+                stand = assistent.anmeldung(self.ordner / "arbeit")
+            self.assertEqual((stand["da"], stand["angemeldet"]), (True, erwartet), ausgabe)
+        with ohne_claude():
+            self.assertEqual(assistent.anmeldung(self.ordner / "arbeit")["angemeldet"], None)
+
+    def test_anmelden_ist_ein_fester_befehl(self):
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": "/opt/claude"}):
+            self.assertEqual(assistent.anmelden_plan()["argv"], ["/opt/claude", "auth", "login"])
+        with ohne_claude(), self.assertRaises(Fehler):
+            assistent.anmelden_plan()
 
 
 class SkriptTest(MitOrdner):
@@ -730,9 +773,26 @@ class ServerTest(MitOrdner):
         self.assertEqual(self.anfrage("DELETE", f"/api/skripte/{sid}")[1]["skripte"], [])
 
     def test_assistent_braucht_claude(self):
-        with mock.patch("werkbank.assistent.shutil.which", return_value=None), \
-                mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": ""}, clear=False):
+        with ohne_claude():
             self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": "hallo"})[0].status, 400)
+            # Anmelden startet nur das gefundene claude – ohne Installation gibt es kein Terminal
+            antwort, inhalt = self.anfrage("POST", "/api/terminals", {"art": "claude-anmelden"})
+            self.assertEqual(antwort.status, 400)
+            self.assertIn("curl", inhalt["fehler"])
+            self.assertEqual(self.anfrage("POST", "/api/assistent/pruefen", {})[1]["assistent"]["da"], False)
+        stub = claude_stub(self.ordner, ['{"loggedIn": false}'], code=1)
+        with mock.patch.dict(os.environ, {"CTF_WERKBANK_CLAUDE": stub}):
+            stand = self.anfrage("POST", "/api/assistent/pruefen", {})[1]["assistent"]
+            self.assertEqual((stand["da"], stand["angemeldet"]), (True, False))
+            terminal = self.anfrage("POST", "/api/terminals", {"art": "claude-anmelden", "argv": ["sh"], "pfad": "/bin/sh"})[1]["terminal"]
+            self.assertEqual(terminal["titel"], "Claude anmelden")  # Felder aus der Anfrage ändern den Befehl nicht
+
+    def test_veralteter_server_meldet_sich(self):
+        # Nach einem Update liegt neuer Code auf der Platte, der Server läuft aber noch mit dem alten.
+        self.assertEqual(self.anfrage("GET", "/api/kennung")[1]["stand"], werkbank.stand())
+        self.assertIs(self.anfrage("GET", "/api/zustand")[1]["system"]["veraltet"], False)
+        with mock.patch.object(server, "code_stand", return_value="anderer-stand"):
+            self.assertIs(self.anfrage("GET", "/api/zustand")[1]["system"]["veraltet"], True)
         self.assertEqual(self.anfrage("POST", "/api/assistent", {"frage": ""})[0].status, 400)
         self.assertFalse(self.anfrage("POST", "/api/assistent/00000000/abbrechen", {})[1]["ok"])
 
@@ -853,7 +913,39 @@ class StarterTest(MitOrdner):
             datei.write_text(json.dumps({"port": srv.zentrale.port, "schluessel": "falsch"}))
             self.assertIsNone(starten.sitzung_lesen())  # alter Schlüssel
             datei.write_text(json.dumps({"port": srv.zentrale.port, "schluessel": "abc"}))
-            self.assertEqual(starten.sitzung_lesen()["schluessel"], "abc")
+            sitzung = starten.sitzung_lesen()
+            self.assertEqual(sitzung["schluessel"], "abc")
+            self.assertFalse(starten.veraltet(sitzung))  # läuft mit dem Code, der auf der Platte liegt
+            srv.zentrale.stand = "von-gestern"
+            self.assertTrue(starten.veraltet(starten.sitzung_lesen()))
+        self.assertTrue(starten.veraltet({"port": 1, "schluessel": "x", "stand": None}))  # Server von vor der Prüfung
+
+    def test_veralteter_server_wird_ersetzt(self):
+        # Genau der Fall nach „git pull": im Hintergrund läuft noch der alte Server, der die neuen Reiter nicht kennt.
+        for stand, neu_gestartet in (("von-gestern", True), (werkbank.stand(), False)):
+            with mock.patch.object(starten, "DATEN", self.ordner), mock.patch.object(starten, "LOG", self.ordner / "start.log"), \
+                    mock.patch.object(starten, "sitzung_lesen", return_value={"port": 1, "schluessel": "x", "stand": stand}), \
+                    mock.patch.object(starten, "beenden", return_value=True) as beenden, \
+                    mock.patch.object(starten, "server_starten", return_value={"port": 2, "schluessel": "y"}) as neu, \
+                    mock.patch.object(starten, "fenster_oeffnen") as fenster, mock.patch.object(starten, "melden"):
+                starten.starten()
+            self.assertEqual((beenden.called, neu.called), (neu_gestartet, neu_gestartet), stand)
+            self.assertEqual(fenster.call_args[0][0]["port"], 2 if neu_gestartet else 1)
+
+
+class StandTest(MitOrdner):
+    def test_aendert_sich_mit_dem_code(self):
+        (self.ordner / "a.py").write_text("x = 1\n")
+        (self.ordner / "notiz.txt").write_text("egal")
+        erster = werkbank.stand(self.ordner)
+        self.assertEqual(erster, werkbank.stand(self.ordner))
+        (self.ordner / "notiz.txt").write_text("immer noch egal")
+        self.assertEqual(erster, werkbank.stand(self.ordner))
+        (self.ordner / "a.py").write_text("x = 2\n")
+        self.assertNotEqual(erster, werkbank.stand(self.ordner))
+        (self.ordner / "a.py").write_text("x = 1\n")
+        (self.ordner / "b.py").write_text("")
+        self.assertNotEqual(erster, werkbank.stand(self.ordner))
 
 
 if __name__ == "__main__":

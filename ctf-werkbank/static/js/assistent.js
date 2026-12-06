@@ -3,13 +3,15 @@
 // sichtbar im Terminal.
 
 import { api, bild, h, kopieren, melden, versuchen, zustand } from "./kern.js";
-import { terminalStarten } from "./terminal.js";
+import { oeffneShell, terminalStarten } from "./terminal.js";
 
 const stand = {
   bereich: localStorage.getItem("werkbank.claude.bereich") || "chat",
   verlauf: JSON.parse(localStorage.getItem("werkbank.claude.verlauf") || "[]"),
   laufId: null,
   entwurf: null,  // { id?, name, interpreter, code, beschreibung }
+  angemeldet: null,  // true, false oder null (noch nicht geprüft oder nicht feststellbar)
+  geprueft: false,
 };
 let neu = () => {};
 
@@ -60,7 +62,7 @@ function codeBlock(code, sprache) {
     h("pre", { class: "mono" }, code),
     h("div", { class: "claude-code-knoepfe" },
       h("button", { class: "btn klein nur-bild", title: "Kopieren", "aria-label": "Code kopieren", onclick: () => kopieren(code, "Kopiert") }, bild("kopieren", 14)),
-      h("button", { class: "btn klein", title: "Öffnet eine Shell und tippt den Code hinein (ohne Enter)", onclick: versuchen(() => import("./terminal.js").then((m) => m.oeffneShell(code))) }, "In die Shell"),
+      h("button", { class: "btn klein", title: "Öffnet eine Shell und tippt den Code hinein (ohne Enter)", onclick: versuchen(() => oeffneShell(code)) }, "In die Shell"),
       interpreter ? h("button", { class: "btn klein", title: "Als eigenes Werkzeug speichern", onclick: () => alsWerkzeug(code, interpreter) }, "Als Werkzeug") : null));
 }
 
@@ -98,14 +100,83 @@ export function assistentEreignis(daten) {
   nachricht.laeuft = false;
   nachricht.id = null;
   if (daten.fehler) nachricht.fehler = daten.fehler;
+  if (/nicht angemeldet/.test(daten.fehler || "")) pruefen(false);  // zeigt oben den Schritt zum Anmelden
   if (daten.text) nachricht.text = daten.text;
   if (stand.laufId === daten.id) stand.laufId = null;
   sichern();
   if (zustand.ansicht === "assistent" && stand.bereich === "chat") neu();
 }
 
+// -- Einrichtung: Claude Code installieren und anmelden --------------------------
+
+/** Fragt den Server, ob Claude Code da und angemeldet ist, und zeichnet neu, wenn sich etwas geändert hat. */
+async function pruefen(laut = true) {
+  let antwort;
+  try {
+    antwort = (await api("POST", "/api/assistent/pruefen", {})).assistent;
+  } catch (fehler) {
+    if (laut) melden(fehler.message, "fehler");
+    return;
+  }
+  const vorher = `${zustand.system.assistent?.da}/${stand.angemeldet}`;
+  stand.angemeldet = antwort.angemeldet;
+  zustand.system.assistent = { ...zustand.system.assistent, ...antwort };
+  if (laut) {
+    if (!antwort.da) melden("Claude Code ist noch nicht installiert.");
+    else if (antwort.angemeldet === false) melden("Claude Code ist installiert, aber noch nicht angemeldet.");
+    else melden("Claude Code ist bereit.", "gut");
+  }
+  if (vorher !== `${antwort.da}/${antwort.angemeldet}` && zustand.ansicht === "assistent" && stand.bereich === "chat") neu();
+}
+
+let nachsehen = null;
+
+function schritt(nummer, erledigt, titel, ...inhalt) {
+  return h("li", { class: `claude-schritt${erledigt ? " erledigt" : ""}` },
+    h("span", { class: "claude-schritt-nr", "aria-hidden": "true" }, erledigt ? bild("haken", 14) : String(nummer)),
+    h("div", { class: "claude-schritt-text" }, h("strong", {}, titel), ...inhalt));
+}
+
+function einrichten(assistent) {
+  const befehl = assistent.installieren || "curl -fsSL https://claude.ai/install.sh | bash";
+  const anmelden = versuchen(async () => {
+    await terminalStarten({ art: "claude-anmelden" });
+    melden("Die Anmeldung läuft im Terminal und öffnet deinen Browser. Sobald sie durch ist, geht der Chat hier auf.", "gut");
+    // Ein paar Minuten lang nachsehen, ob die Anmeldung geklappt hat – dann verschwindet die Einrichtung von selbst.
+    clearInterval(nachsehen);
+    let runden = 0;
+    nachsehen = setInterval(async () => {
+      await pruefen(false);
+      if (stand.angemeldet !== false || ++runden >= 60) clearInterval(nachsehen);
+    }, 3000);
+  });
+  return h("section", { class: "abschnitt claude-einrichten" },
+    h("h3", {}, "Claude Code einrichten"),
+    h("p", { class: "leise" }, "Der Chat läuft über Claude Code, das Programm fürs Terminal. Die Desktop-App von Claude reicht dafür nicht."),
+    h("ol", { class: "claude-schritte" },
+      schritt(1, assistent.da, assistent.da ? "Installiert" : "Installieren",
+        assistent.da
+          ? h("p", { class: "leise mono" }, assistent.pfad || "")
+          : h("div", { class: "claude-befehl" },
+              h("code", { class: "mono" }, befehl),
+              h("button", { class: "btn klein nur-bild", title: "Befehl kopieren", "aria-label": "Befehl kopieren", onclick: () => kopieren(befehl, "Befehl kopiert") }, bild("kopieren", 14)),
+              h("button", { class: "btn klein haupt", title: "Öffnet eine Shell und tippt den Befehl hinein. Enter drückst du selbst.", onclick: versuchen(() => oeffneShell(befehl)) }, "Ins Terminal tippen")),
+        assistent.da ? null : h("p", { class: "leise" }, "Der Befehl steht so in der Anleitung von Anthropic. Im Terminal drückst du noch Enter und wartest, bis er fertig ist.")),
+      schritt(2, false, "Anmelden",
+        h("p", { class: "leise" }, "Öffnet die Anmeldung im Browser. Du brauchst ein Claude-Abo (Pro oder Max) oder ein Console-Konto, der kostenlose Zugang reicht für Claude Code nicht."),
+        h("div", { class: "knopfzeile" },
+          h("button", { class: `btn${assistent.da ? " haupt" : ""}`, disabled: !assistent.da, onclick: anmelden }, "Anmelden"),
+          h("button", { class: "btn", onclick: () => pruefen(true) }, "Erneut prüfen")))),
+    h("p", { class: "leise" },
+      h("a", { href: assistent.anleitung || "https://code.claude.com/docs/en/setup", target: "_blank", rel: "noreferrer" }, "Anleitung von Anthropic"),
+      ". Verschenkst du die App, richtet die beschenkte Person das mit ihrem eigenen Konto ein."));
+}
+
 function chat() {
-  const da = zustand.system.assistent?.da;
+  const assistent = zustand.system.assistent || {};
+  const da = Boolean(assistent.da);
+  const bereit = da && stand.angemeldet !== false;
+  if (!stand.geprueft) { stand.geprueft = true; pruefen(false); }
   const liste = h("div", { class: "claude-verlauf", id: "claude-verlauf" },
     stand.verlauf.length ? stand.verlauf.map(nachrichtKnoten)
       : h("div", { class: "claude-leer" },
@@ -114,18 +185,15 @@ function chat() {
           h("p", { class: "leise" }, "Claude antwortet und schlägt Befehle oder Skripte vor. Ausführen tust du sie selbst.")));
   const eingabe = h("textarea", {
     id: "claude-frage", class: "eingabe claude-eingabe", rows: 3, spellcheck: false,
-    placeholder: da ? "Frag etwas, oder füg eine Fehlermeldung ein …" : "Claude Code wird gebraucht (siehe oben).",
-    disabled: !da,
+    placeholder: bereit ? "Frag etwas, oder füg eine Fehlermeldung ein …" : "Erst Claude Code einrichten (siehe oben).",
+    disabled: !bereit,
     onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); senden(); } },
   });
   const knopf = stand.laufId
     ? h("button", { class: "btn", onclick: versuchen(() => api("POST", `/api/assistent/${stand.laufId}/abbrechen`, {})) }, bild("stopp"), "Abbrechen")
-    : h("button", { class: "btn haupt", disabled: !da, onclick: senden }, "Fragen");
+    : h("button", { class: `btn${bereit ? " haupt" : ""}`, disabled: !bereit, onclick: senden }, "Fragen");
   return [
-    da ? null : h("section", { class: "abschnitt" }, h("p", { class: "hinweis" },
-      "Für den Chat braucht die Werkbank Claude Code auf diesem Rechner, installiert und angemeldet. ",
-      h("a", { href: "https://claude.com/claude-code", target: "_blank", rel: "noreferrer" }, "Zu Claude Code"),
-      ". Verschenkst du die App, nutzt die beschenkte Person ihr eigenes Konto.")),
+    bereit ? null : einrichten(assistent),
     liste,
     h("div", { class: "claude-eingabezeile" }, eingabe,
       h("div", { class: "claude-eingabe-knoepfe" }, knopf,

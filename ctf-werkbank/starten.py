@@ -29,6 +29,8 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from werkbank import stand as code_stand  # noqa: E402 – liegt neben dieser Datei, braucht nur die Standardbibliothek
 DATEN = Path(os.environ.get("CTF_WERKBANK_DATEN")
              or Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "ctf-werkbank")
 LOG = DATEN / "start.log"
@@ -89,7 +91,15 @@ def sitzung_lesen() -> dict | None:
             kennung = json.loads(antwort.read(4096))
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return sitzung if kennung.get("app") == "ctf-werkbank" and kennung.get("schluessel_passt") else None
+    if kennung.get("app") != "ctf-werkbank" or not kennung.get("schluessel_passt"):
+        return None
+    sitzung["stand"] = kennung.get("stand")  # fehlt bei Servern von vor dieser Prüfung
+    return sitzung
+
+
+def veraltet(sitzung: dict) -> bool:
+    """Läuft der Server noch mit Code von vor einem Update? Dann passt er nicht mehr zur Oberfläche."""
+    return sitzung.get("stand") != code_stand()
 
 
 def freier_port(wunsch: int = PORT) -> int:
@@ -301,6 +311,9 @@ def starten(nur_browser: bool = False, holen: bool = False) -> None:
     sitzung = sitzung_lesen()
     if sitzung and holen and beenden():
         sitzung = None  # mit der neuen Version neu starten
+    elif sitzung and veraltet(sitzung) and beenden():
+        sitzung = None  # im Hintergrund lief noch der Stand von vor dem Update
+        melden("Die CTF-Werkbank wurde aktualisiert und startet neu. Terminals von vorher sind geschlossen.")
     with LOG.open("a" if sitzung else "w", encoding="utf-8") as log:
         if sitzung is None:
             if holen:
