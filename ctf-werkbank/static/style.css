@@ -330,6 +330,14 @@ pre.claude-text.laeuft::after { content: "▍"; color: var(--messing); animation
 .claude-code-knoepfe { display: flex; gap: 6px; padding: 7px 10px; border-top: 1px solid var(--kante); background: var(--platte); }
 .claude-leer { display: flex; flex-direction: column; gap: 10px; padding: 26px; border: 1px dashed var(--kante-2); border-radius: var(--rund); color: var(--staub); }
 .claude-leer-titel { font: 600 20px/1.2 var(--eng); color: var(--kreide); }
+.claude-schritte { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.claude-schritt { display: flex; gap: 12px; align-items: flex-start; }
+.claude-schritt-nr { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--messing); border-radius: 50%; color: var(--messing); font: 600 13px var(--mono); }
+.claude-schritt.erledigt .claude-schritt-nr { border-color: var(--kante-2); color: var(--staub); }
+.claude-schritt-text { display: flex; flex-direction: column; gap: 7px; min-width: 0; flex: 1; padding-top: 2px; }
+.claude-befehl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 6px 6px 12px; background: var(--schirm); border: 1px solid var(--kante); border-radius: var(--rund); }
+.claude-befehl code { flex: 1 1 390px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; color: var(--kreide); }
+.claude-einrichten a { color: var(--messing-hell); }
 .claude-eingabezeile { display: flex; flex-direction: column; gap: 8px; }
 .claude-eingabe { min-height: 70px; }
 .claude-eingabe-knoepfe { display: flex; gap: 8px; }
@@ -396,6 +404,11 @@ pre.claude-text.laeuft::after { content: "▍"; color: var(--messing); animation
 .meldung { max-width: 460px; padding: 10px 14px; background: var(--platte-2); border: 1px solid var(--kante-2); border-left: 3px solid var(--staub-2); border-radius: var(--rund); font-size: 14px; box-shadow: 0 8px 30px rgba(3, 8, 14, .5); }
 .meldung.gut { border-left-color: var(--flagge); }
 .meldung.fehler { border-left-color: var(--rot); }
+/* Das Band schiebt die App nach unten, statt die Leiste zu verdecken. */
+body.mit-band .app { height: calc(100vh - 44px); margin-top: 44px; }
+.band { position: fixed; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 18px; background: var(--messing); color: var(--auf-messing); font-weight: 600; z-index: 55; }
+.band .btn { background: var(--auf-messing); border-color: var(--auf-messing); color: var(--messing-hell); }
+.band .btn:hover:not(:disabled) { background: #2b2008; border-color: #2b2008; }
 .getrennt { position: fixed; inset: 0 0 auto 0; padding: 12px 18px; background: var(--rot); color: #2a0b07; font-weight: 600; text-align: center; z-index: 60; }
 
 /* -- Schmale Fenster: Terminal nach unten ---------------------------------- */

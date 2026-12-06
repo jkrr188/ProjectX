@@ -20,10 +20,56 @@ function zeichnen() {
   auswahlPruefen();
   leisteZeichnen();
   spieleZeichnen();
-  if (zustand.ansicht === "kodierung") kodierungZeichnen(zeichnen);
-  else if (zustand.ansicht === "werkzeuge") werkzeugeZeichnen(zeichnen);
-  else if (zustand.ansicht === "assistent") assistentZeichnen(zeichnen);
-  else mitteZeichnen();
+  veraltetZeigen();
+  try {
+    if (zustand.ansicht === "kodierung") kodierungZeichnen(zeichnen);
+    else if (zustand.ansicht === "werkzeuge") werkzeugeZeichnen(zeichnen);
+    else if (zustand.ansicht === "assistent") assistentZeichnen(zeichnen);
+    else mitteZeichnen();
+  } catch (fehler) {
+    // Nie den Inhalt des vorigen Reiters stehen lassen – das sieht aus, als wäre der Reiter leer oder falsch.
+    console.error(fehler);
+    document.getElementById("mitte").replaceChildren(h("div", { class: "blatt" },
+      h("header", { class: "spiel-kopf" }, h("h1", {}, "Dieser Reiter lässt sich gerade nicht anzeigen"),
+        h("p", { class: "beschreibung" }, istVeraltet()
+          ? "Die Werkbank wurde aktualisiert, im Hintergrund läuft aber noch der alte Stand. Nach einem Neustart ist der Reiter da."
+          : "Ein Neustart der Werkbank behebt das meistens. Deine Notizen sind gespeichert.")),
+      h("section", { class: "abschnitt" },
+        h("div", { class: "knopfzeile" }, h("button", { class: "btn haupt", onclick: neuStarten }, "Werkbank neu starten")),
+        h("p", { class: "leise" }, `Fehlermeldung: ${fehler.message}`))));
+  }
+}
+
+// -- Neustart, wenn Server und Oberfläche nicht mehr zusammenpassen --------------
+
+/** Der Server meldet `veraltet`, sobald auf der Platte anderer Code liegt. Ein Server von vor dieser Prüfung meldet nichts. */
+function istVeraltet() {
+  return zustand.system.veraltet !== false;
+}
+
+async function neuLaden() {
+  await api("POST", "/api/neustart", {});
+  for (let n = 0; n < 60; n++) {
+    await new Promise((weiter) => setTimeout(weiter, 300));
+    try { await api("GET", "/api/zustand"); location.reload(); return; } catch { /* startet noch */ }
+  }
+  melden("Der Neustart dauert ungewöhnlich lange. Öffne die Werkbank über ihr Symbol.", "fehler");
+}
+
+const neuStarten = versuchen(async () => {
+  const offen = zustand.terminals?.length;
+  if (offen && !await fragen("Beim Neustart werden die offenen Terminals geschlossen. Deine Notizen bleiben.", "Neu starten")) return;
+  await neuLaden();
+});
+
+function veraltetZeigen() {
+  const band = document.getElementById("veraltet");
+  document.body.classList.toggle("mit-band", istVeraltet());
+  if (!istVeraltet()) return band?.remove();
+  if (band) return;
+  document.body.append(h("div", { class: "band", id: "veraltet", role: "status" },
+    h("span", {}, "Die Werkbank wurde aktualisiert. Starte sie neu, damit die neuen Reiter funktionieren."),
+    h("button", { class: "btn klein", onclick: neuStarten }, "Neu starten")));
 }
 
 function ansicht(name) {
@@ -74,12 +120,7 @@ const aktualisieren = versuchen(async () => {
   if (!await fragen("Neue Version geholt. Jetzt neu starten? Offene Terminals werden dabei geschlossen.", "Neu starten")) {
     return melden("Die neue Version gilt ab dem nächsten Start.");
   }
-  await api("POST", "/api/neustart", {});
-  for (let n = 0; n < 60; n++) {
-    await new Promise((weiter) => setTimeout(weiter, 300));
-    try { await api("GET", "/api/zustand"); location.reload(); return; } catch { /* startet noch */ }
-  }
-  melden("Der Neustart dauert ungewöhnlich lange. Öffne die Werkbank über ihr Symbol.", "fehler");
+  await neuLaden();
 });
 
 function leisteZeichnen() {
@@ -108,7 +149,13 @@ function ereignisse() {
   const quelle = new EventSource("/api/ereignisse");
   let warnung = null;
   let getrennt = null;
-  quelle.addEventListener("system", (e) => { zustand.system = JSON.parse(e.data); zeichnenOhneMitte(); });
+  quelle.addEventListener("system", (e) => {
+    const vorher = zustand.system.assistent?.da;
+    zustand.system = JSON.parse(e.data);
+    zeichnenOhneMitte();
+    // Claude Code wurde gerade installiert (oder entfernt): den Reiter gleich umstellen.
+    if (zustand.ansicht === "assistent" && vorher !== zustand.system.assistent?.da) zeichnen();
+  });
   quelle.addEventListener("terminals", (e) => terminalsAbgleichen(JSON.parse(e.data)));
   quelle.addEventListener("scan", (e) => { scanEreignis(JSON.parse(e.data)); spieleZeichnen(); });
   quelle.addEventListener("assistent", (e) => assistentEreignis(JSON.parse(e.data)));
@@ -128,6 +175,7 @@ function ereignisse() {
 
 function zeichnenOhneMitte() {
   leisteZeichnen();
+  veraltetZeigen();
 }
 
 // -- Start --------------------------------------------------------------------
@@ -139,6 +187,9 @@ async function start() {
     document.getElementById("mitte").append(h("div", { class: "blatt" }, h("h1", {}, "Die Werkbank lädt nicht"), h("p", {}, fehler.message)));
     return;
   }
+  // Ein Server von vor dem letzten Update kennt diese Listen noch nicht.
+  zustand.freie_scans ||= [];
+  zustand.skripte ||= [];
   zeichnerSetzen(zeichnen);
   scanZeichnerSetzen(spielErsetzen);
   kodierungSetzen((text) => { eingabeSetzen(text); ansicht("kodierung"); });

@@ -76,7 +76,12 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
 - Nutzerdaten liegen in `~/.local/share/ctf-werkbank/`, nie im Repo. Format von `daten.json` nur abwärtskompatibel ändern.
 - Reiter „Claude“ (`static/js/assistent.js`): Chat über lokales Claude Code (`werkbank/assistent.py`, `claude -p … --output-format stream-json`,
   eng gehalten – `--disallowed-tools`, `--permission-mode manual`, leerer Arbeitsordner, Umgebung ohne `CTF_WERKBANK_*`) und eigene Skripte.
-  Schlüssel/Logins nie ins Repo; wer die App geschenkt bekommt, braucht eigenes Claude Code. Claude-Pfad überschreibbar mit `CTF_WERKBANK_CLAUDE`.
+  Schlüssel/Logins nie ins Repo; wer die App geschenkt bekommt, braucht eigenes Claude Code. Claude-Pfad überschreibbar mit `CTF_WERKBANK_CLAUDE`;
+  sonst sucht `assistent.pfad()` im Pfad und an den üblichen Orten (`~/.local/bin` …), weil die App übers Menü ohne Login-Pfad startet.
+  Fehlt Claude Code, zeigt der Reiter Installationsbefehl und Anmelde-Knopf (`assistent.anmeldung`, Terminal-Art `claude-anmelden` mit festem Befehl).
+- Der Server-Code wird nur beim Start geladen, `static/` bei jedem Abruf. Nach einem Update passen beide erst nach einem Neustart zusammen:
+  `werkbank.stand()` ist der Fingerabdruck des Server-Codes, der Server meldet `system.veraltet`, die Oberfläche zeigt das Band „Neu starten“,
+  und `starten.py` ersetzt einen veralteten Server von selbst. `zeichnen()` in `app.js` fängt Fehler einer Ansicht ab – nie alten Inhalt stehen lassen.
 - Eigene Skripte liegen in `daten.json` und laufen nur auf Knopfdruck im Terminal (`verbinden.skript`, Interpreter aus `verbinden.INTERPRETER`,
   Aufruf als `[Interpreter, Datei]`). Neue ausführende Funktionen genauso streng bauen und die Abweisung testen.
 - Design „Werkbank“ (`static/style.css`, Tokens oben): stahlblauer Grund, Messing als einziger Akzent, Grün nur für „gelöst“, das Maßband
@@ -85,4 +90,3 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
   eingegebene Programmlisten nur gegen `system.PAKETE` erlauben. Spickzettel-Befehle stehen in `static/js/spick.js`
   (Platzhalter `{ziel}`, `{datei}`), jeder Eintrag nennt sein Programm aus `system.PROGRAMME`.
 - Tests: `python3 ctf-werkbank/tests/test_werkbank.py` und `node ctf-werkbank/tests/test_codec.mjs` – beide müssen grün sein.
-- Geplant: Chat mit Claude über lokales Claude Code, Skript-Feld für eigene Werkzeuge.

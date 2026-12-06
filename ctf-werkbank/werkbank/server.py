@@ -26,7 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
-from . import APP, assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
+from . import APP, stand as code_stand
+from . import assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
 from .speicher import Fehler, Speicher, daten_ordner, privat_schreiben
 from .terminal import Verwaltung
 
@@ -101,6 +102,7 @@ class Zentrale:
         self.server: ThreadingHTTPServer | None = None
         self.gestartet = time.monotonic()
         self._version = system.version()
+        self.stand = code_stand()  # mit diesem Code läuft der Server
         self._einmal: dict[str, float] = {}
         self._einmal_sperre = threading.Lock()
 
@@ -127,7 +129,9 @@ class Zentrale:
 
     def system(self) -> dict:
         return {"werkzeuge": system.werkzeuge(), "vpn": system.vpn(), "datei_waehlen": system.kann_datei_waehlen(),
-                "assistent": assistent.zustand(), "interpreter": verbinden.interpreter_da()}
+                "assistent": assistent.zustand(), "interpreter": verbinden.interpreter_da(),
+                # Liegt auf der Platte inzwischen anderer Code (git pull), braucht es einen Neustart.
+                "veraltet": code_stand() != self.stand}
 
     def zustand(self) -> dict:
         daten = self.speicher.alles()
@@ -210,6 +214,8 @@ def _terminal_starten(z: Zentrale, m, daten):
         plan = verbinden.installieren(daten.get("pakete"), system.PAKETE)
     elif art == "skript":
         plan = verbinden.skript(z.speicher.skript(str(daten.get("skript_id", ""))), z.ordner)
+    elif art == "claude-anmelden":
+        plan = assistent.anmelden_plan()
     elif art in ("ssh", "nc") and not daten.get("ziel_id"):
         # Reiter „Werkzeuge“: frei eingetippte Adresse, nichts wird gemerkt
         ziel = verbinden.frei(daten)
@@ -314,6 +320,10 @@ def _assistent_abbrechen(z: Zentrale, m, daten):
     return {"ok": z.assistent.abbrechen(m["lauf"])}
 
 
+def _assistent_pruefen(z: Zentrale, m, daten):
+    return {"assistent": assistent.anmeldung(z.ordner / "assistent-arbeit")}
+
+
 def _einstellungen(z: Zentrale, m, daten):
     return {"einstellungen": z.speicher.einstellungen_aendern(daten)}
 
@@ -375,6 +385,7 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("PATCH", rf"/api/skripte/(?P<skript>{_ID})", _skript_aendern),
     ("DELETE", rf"/api/skripte/(?P<skript>{_ID})", _skript_loeschen),
     ("POST", r"/api/assistent", _assistent_fragen),
+    ("POST", r"/api/assistent/pruefen", _assistent_pruefen),
     ("POST", rf"/api/assistent/(?P<lauf>{_ID})/abbrechen", _assistent_abbrechen),
 )]
 
@@ -457,7 +468,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self._antworten(403, GESPERRT.encode(), "text/html; charset=utf-8")
         if pfad == "/api/kennung" and self.command == "GET":
-            return self._json(200, {"app": APP, "schluessel_passt": self._schluessel_ok()})
+            passt = self._schluessel_ok()  # ohne Schlüssel erfährt niemand mehr als den Namen der App
+            return self._json(200, {"app": APP, "schluessel_passt": passt, **({"stand": self.z.stand} if passt else {})})
         if pfad == "/" and self.command == "GET" and "einmal" in parse_qs(teile.query):
             return self._anmelden(parse_qs(teile.query)["einmal"][0])
         if not self._schluessel_ok():

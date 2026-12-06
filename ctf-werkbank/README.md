@@ -33,6 +33,10 @@ Fehlt eines, sagt die App Bescheid. Ohne nmap läuft ein eingebauter Schnellscan
 In der App oben rechts auf **Aktualisieren** klicken. Das holt die neueste Version (`git pull`) und
 bietet einen Neustart an. Dasselbe geht per Rechtsklick aufs Symbol: „Neueste Version holen und starten“.
 
+Holst du die neue Version von Hand (`git pull`), während die Werkbank noch läuft, merkt sie das: oben
+erscheint ein Band mit „Neu starten“, und beim nächsten Klick aufs Symbol startet sie von selbst mit dem
+neuen Stand. Bis dahin läuft im Hintergrund noch der alte Server, der neue Reiter nicht kennt.
+
 ## Was drin ist
 
 **Ziele.** Jedes Spiel hat seine Levels, Räume oder Aufgaben mit Host, Port, Zugangsdaten, Flags und Notizen.
@@ -82,7 +86,10 @@ OpenVPN mit deiner `.ovpn`-Datei in einem Terminal-Reiter.
 - **Chat:** Fragen stellen und sich Befehle oder Skripte vorschlagen lassen, über das lokal installierte
   Claude Code. Der Chat läuft bewusst eng: keine Werkzeuge, kein Zugriff auf deine Dateien – er antwortet
   und schlägt vor, ausführen tust du selbst. Dafür muss Claude Code auf dem Rechner installiert und
-  angemeldet sein. Fehlt es, blendet die App den Chat aus.
+  angemeldet sein – gemeint ist das Programm fürs Terminal, nicht die Desktop-App. Fehlt es, zeigt der
+  Reiter die zwei Schritte dazu: den Installationsbefehl (`curl -fsSL https://claude.ai/install.sh | bash`,
+  auf Wunsch ins Terminal getippt) und einen Knopf zum Anmelden. Claude Code braucht ein Claude-Abo
+  (Pro oder Max) oder ein Console-Konto; der kostenlose Zugang reicht nicht.
 - **Eigene Werkzeuge:** Skripte (etwa aus dem Chat) einfügen, benennen und behalten. Ein Klick auf
   „Als Werkzeug“ unter einem Code-Block übernimmt ihn. Ausgeführt wird erst auf Knopfdruck, sichtbar in
   einem Terminal, mit Bash, Python, Node, Perl, Ruby oder PHP.
