@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 import starten  # noqa: E402
 import werkbank  # noqa: E402
-from werkbank import assistent, netz, paket, scan, server, system, verbinden, vorlagen, websocket, writeup  # noqa: E402
+from werkbank import assistent, netz, paket, scan, server, system, verbinden, vorlagen, websocket, werkzeugkasten, writeup  # noqa: E402
 from werkbank.speicher import Fehler, Speicher  # noqa: E402
 from werkbank.terminal import Sitzung, Verwaltung  # noqa: E402
 
@@ -498,6 +498,80 @@ class AssistentTest(MitOrdner):
             assistent.anmelden_plan()
 
 
+class WerkzeugkastenTest(MitOrdner):
+    def setUp(self):
+        super().setUp()
+        self.hashes = self.ordner / "hashes.txt"
+        self.hashes.write_text("5f4dcc3b5aa765d61d8327deb882cf99\n")
+        self.liste = self.ordner / "liste.txt"
+        self.liste.write_text("password\n")
+        # So tun, als wäre jedes Programm installiert
+        patcher = mock.patch("werkbank.werkzeugkasten.shutil.which", side_effect=lambda name: f"/usr/bin/{name}")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def bauen(self, wid, werte):
+        return werkzeugkasten.bauen(wid, werte, self.ordner)["argv"]
+
+    def test_jedes_programm_ist_bekannt(self):
+        ids = set()
+        for w in werkzeugkasten.WERKZEUGE:
+            self.assertIn(w["prog"], system.PROGRAMME, w["id"])
+            self.assertNotIn(w["id"], ids)
+            ids.add(w["id"])
+            schluessel = {f["schluessel"] for f in w["felder"]}
+            for b in w["bauplan"][1:]:
+                if isinstance(b, dict):
+                    self.assertIn(b.get("wahl") or b.get("wert"), schluessel, w["id"])
+        katalog = werkzeugkasten.katalog()
+        self.assertEqual(len(katalog), len(werkzeugkasten.WERKZEUGE))
+        json.dumps(katalog)  # muss sich an die Oberfläche schicken lassen
+
+    def test_john_und_hashcat(self):
+        self.assertEqual(self.bauen("john", {"hashdatei": str(self.hashes), "format": "raw-md5", "wortliste": str(self.liste)}),
+                         ["/usr/bin/john", "--format=raw-md5", f"--wordlist={self.liste}", str(self.hashes)])
+        self.assertEqual(self.bauen("john", {"hashdatei": str(self.hashes), "wortliste": str(self.liste)}),
+                         ["/usr/bin/john", f"--wordlist={self.liste}", str(self.hashes)])  # Format automatisch
+        self.assertEqual(self.bauen("hashcat", {"hashdatei": str(self.hashes), "modus": "1400", "wortliste": str(self.liste), "optimiert": True}),
+                         ["/usr/bin/hashcat", "-m", "1400", "-a", "0", "-O", str(self.hashes), str(self.liste)])
+
+    def test_dateien_und_stego(self):
+        self.assertEqual(self.bauen("strings", {"datei": str(self.hashes), "minlaenge": 8}),
+                         ["/usr/bin/strings", "-n", "8", str(self.hashes)])
+        self.assertEqual(self.bauen("binwalk", {"datei": str(self.hashes), "auspacken": False}), ["/usr/bin/binwalk", str(self.hashes)])
+        self.assertEqual(self.bauen("steghide", {"datei": str(self.hashes), "passwort": "geheim; rm -rf ~"}),
+                         ["/usr/bin/steghide", "extract", "-sf", str(self.hashes), "-p", "geheim; rm -rf ~"])  # ein Token, keine Shell
+        self.assertEqual(self.bauen("steghide", {"datei": str(self.hashes), "passwort": ""}),
+                         ["/usr/bin/steghide", "extract", "-sf", str(self.hashes)])
+        self.assertEqual(self.bauen("checksec", {"datei": str(self.hashes)}), ["/usr/bin/checksec", f"--file={self.hashes}"])
+
+    def test_abweisung(self):
+        gut = {"hashdatei": str(self.hashes), "wortliste": str(self.liste)}
+        faelle = [
+            ("gibt-es-nicht", gut, "gibt es nicht"),
+            ("john", {**gut, "format": "--exec=/bin/sh"}, "nicht vorgesehen"),       # nur feste Optionen
+            ("john", {**gut, "hashdatei": str(self.ordner / "fehlt.txt")}, "gibt es nicht"),
+            ("john", {**gut, "hashdatei": ""}, "fehlt"),
+            ("john", {**gut, "wortliste": f"{self.liste}\n--format=x"}, "ungültige Zeichen"),
+            ("strings", {"datei": str(self.hashes), "minlaenge": 0}, "zwischen"),
+            ("strings", {"datei": str(self.hashes), "minlaenge": "8; ls"}, "Zahl"),
+            ("steghide", {"datei": str(self.hashes), "passwort": "a\nb"}, "nicht erlaubt"),
+            ("steghide", {"datei": str(self.hashes), "passwort": "x" * 129}, "nicht erlaubt"),
+            ("file", "kein dict", "keine Eingaben"),
+        ]
+        for wid, werte, text in faelle:
+            with self.subTest(wid=wid, werte=werte):
+                with self.assertRaises(Fehler) as fehler:
+                    werkzeugkasten.bauen(wid, werte, self.ordner)
+                self.assertIn(text, str(fehler.exception))
+
+    def test_nicht_installiert(self):
+        with mock.patch("werkbank.werkzeugkasten.shutil.which", return_value=None):
+            with self.assertRaises(Fehler) as fehler:
+                werkzeugkasten.bauen("file", {"datei": str(self.hashes)}, self.ordner)
+        self.assertIn("nicht installiert", str(fehler.exception))
+
+
 class SkriptTest(MitOrdner):
     def test_speichern_und_pruefen(self):
         sp = Speicher(self.ordner)
@@ -806,6 +880,24 @@ class ServerTest(MitOrdner):
             self.assertEqual((stand["da"], stand["angemeldet"]), (True, False))
             terminal = self.anfrage("POST", "/api/terminals", {"art": "claude-anmelden", "argv": ["sh"], "pfad": "/bin/sh"})[1]["terminal"]
             self.assertEqual(terminal["titel"], "Claude anmelden")  # Felder aus der Anfrage ändern den Befehl nicht
+
+    def test_werkzeugkasten_im_server(self):
+        zustand = self.anfrage("GET", "/api/zustand")[1]
+        self.assertTrue(any(w["id"] == "john" for w in zustand["werkzeugkasten"]))
+        self.assertIsInstance(zustand["wortlisten"], list)
+        datei = self.ordner / "probe.txt"
+        datei.write_text("flag{x}")
+        with mock.patch("werkbank.werkzeugkasten.shutil.which", return_value=None):
+            antwort, inhalt = self.anfrage("POST", "/api/terminals", {"art": "werkzeug", "werkzeug_id": "file", "werte": {"datei": str(datei)}})
+        self.assertEqual(antwort.status, 400)
+        self.assertIn("nicht installiert", inhalt["fehler"])
+        antwort, inhalt = self.anfrage("POST", "/api/terminals", {"art": "werkzeug", "werkzeug_id": "file", "werte": {"datei": "/gibt/es/nicht"}})
+        self.assertEqual(antwort.status, 400)
+        with mock.patch("werkbank.werkzeugkasten.shutil.which", return_value="/bin/cat"):
+            antwort, inhalt = self.anfrage("POST", "/api/terminals", {"art": "werkzeug", "werkzeug_id": "file", "werte": {"datei": str(datei)},
+                                                                      "argv": ["sh", "-c", "id"]})
+        self.assertEqual(antwort.status, 200, inhalt)
+        self.assertEqual(inhalt["terminal"]["titel"], "Dateityp (file)")  # argv aus der Anfrage zählt nicht
 
     def test_veralteter_server_meldet_sich(self):
         # Nach einem Update liegt neuer Code auf der Platte, der Server läuft aber noch mit dem alten.

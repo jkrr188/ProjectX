@@ -65,12 +65,16 @@ Dienst und Version; aus jeder Zeile heraus geht es per Klick weiter mit Netcat, 
 Gescannt wird immer genau ein Rechner, keine Bereiche.
 
 **Werkzeuge.** Ein eigener Reiter, der alles für viele CTF-Arten an einem Ort sammelt – ohne vorher ein Ziel
-anzulegen. Vier Bereiche:
+anzulegen. Fünf Bereiche:
 
 - **Netzwerk:** Portscan, SSH, Netcat und DNS-Auflösung für eine frei eingetippte Adresse. Den Host eines
   gewählten Ziels übernimmt ein Knopf.
 - **Web:** eine HTTP-Anfrage von Hand stellen (Methode, Kopfzeilen, Inhalt, Basic Auth) und die ganze Antwort
   sehen – Status, Kopfzeilen, Inhalt. Selbstsignierte Zertifikate der Übungsmaschinen werden akzeptiert.
+- **Knacken & Dateien:** installierte Programme wie John the Ripper, Hashcat, file, strings, binwalk, exiftool,
+  7z, steghide, pngcheck und checksec mit einem Formular statt Befehlszeile: Datei wählen, Hash-Art oder Wortliste
+  aussuchen, Schalter setzen. Darunter steht der fertige Befehl, „Ausführen“ startet ihn sichtbar im Terminal.
+  Fehlt ein Programm, zeigt die Karte den Installationsweg. Jedes Werkzeug findet auch die Schnellsuche (Strg+K).
 - **Spickzettel:** die gängigen Befehle je Kategorie (Aufklärung, Web, Dateien, Stego, Krypto, Reversing) mit
   eingesetztem Ziel, zum Kopieren oder direkt in eine Shell. Jeder Eintrag zeigt, ob sein Programm da ist.
 - **Einrichtung:** welche Programme fehlen, nach Gruppen. Fehlende lassen sich auswählen und mit einem Klick per

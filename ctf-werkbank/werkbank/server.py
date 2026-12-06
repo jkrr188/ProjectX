@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from . import APP, stand as code_stand
-from . import assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, writeup
+from . import assistent, netz, paket, scan, system, verbinden, vorlagen, websocket, werkzeugkasten, writeup
 from .speicher import Fehler, Speicher, daten_ordner, privat_schreiben
 from .terminal import Verwaltung
 
@@ -139,7 +139,9 @@ class Zentrale:
                 "profile": [{"kennung": k, "name": p["name"], "info": p["info"]} for k, p in scan.PROFILE.items()],
                 "freie_scans": daten.get("freie_scans", []),
                 "system": self.system(), "terminals": self.terminals.liste(), "scans": self.scanner.laufende(),
-                "skripte": self.speicher.skripte(), "version": self._version}
+                "skripte": self.speicher.skripte(),
+                "werkzeugkasten": werkzeugkasten.katalog(), "wortlisten": werkzeugkasten.wortlisten(),
+                "version": self._version}
 
     def herunterfahren(self, neu: bool = False) -> None:
         self.neu_starten = neu
@@ -216,6 +218,8 @@ def _terminal_starten(z: Zentrale, m, daten):
         plan = verbinden.skript(z.speicher.skript(str(daten.get("skript_id", ""))), z.ordner)
     elif art == "claude-anmelden":
         plan = assistent.anmelden_plan()
+    elif art == "werkzeug":
+        plan = werkzeugkasten.bauen(daten.get("werkzeug_id"), daten.get("werte") or {}, z.ordner)
     elif art in ("ssh", "nc") and not daten.get("ziel_id"):
         # Reiter „Werkzeuge“: frei eingetippte Adresse, nichts wird gemerkt
         ziel = verbinden.frei(daten)
@@ -335,6 +339,13 @@ def _datei_waehlen(z: Zentrale, m, daten):
     return {"einstellungen": z.speicher.alles()["einstellungen"]}
 
 
+def _datei_oeffnen(z: Zentrale, m, daten):
+    """Dateidialog, der den gewählten Pfad nur zurückgibt (für die Werkzeug-Formulare)."""
+    wortliste = bool(daten.get("wortliste"))
+    pfad = system.datei_waehlen("Wortliste wählen" if wortliste else "Datei wählen", "Alle Dateien | *", "*")
+    return {"pfad": pfad}
+
+
 def _aktualisieren(z: Zentrale, m, daten):
     return system.aktualisieren()
 
@@ -377,6 +388,7 @@ ROUTEN = [(methode, re.compile(f"^{muster}$"), funktion) for methode, muster, fu
     ("POST", r"/api/oeffnen", _oeffnen),
     ("POST", r"/api/einstellungen", _einstellungen),
     ("POST", r"/api/datei-waehlen", _datei_waehlen),
+    ("POST", r"/api/datei-oeffnen", _datei_oeffnen),
     ("POST", r"/api/aktualisieren", _aktualisieren),
     ("POST", r"/api/neustart", _neustart),
     ("POST", r"/api/beenden", _beenden),

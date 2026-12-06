@@ -4,7 +4,7 @@
 import { bild, h, kopieren, auswaehlen, versuchen, zustand } from "./kern.js";
 import { SPICK } from "./spick.js";
 import { dockUmschalten, oeffneShell, terminalStarten } from "./terminal.js";
-import { einsetzen, werkzeugBereich } from "./werkzeuge.js";
+import { einsetzen, werkzeugBereich, werkzeugOeffnen } from "./werkzeuge.js";
 import { claudeBereich } from "./assistent.js";
 import { spielHinzufuegen } from "./ziele.js";
 
@@ -31,6 +31,13 @@ function eintraege() {
   dazu("Aktionen", "Lokale Shell öffnen", "Terminal auf deinem Rechner", versuchen(() => oeffneShell()), { worte: "bash konsole" });
   dazu("Aktionen", "Terminal ein- oder ausblenden", "", dockUmschalten, { worte: "dock" });
   dazu("Aktionen", "Spiel hinzufügen", "Bandit, Natas, TryHackMe-Raum, eigenes Ziel", () => { zuAnsicht("ziele"); spielHinzufuegen(); }, { worte: "neu vorlage raum" });
+
+  dazu("Reiter", "Knacken & Dateien", "Hashcat, John, Binwalk, Steghide … mit Formular", () => { werkzeugBereich("kasten"); zuAnsicht("werkzeuge"); }, { worte: "werkzeugkasten passwort hash datei stego forensik" });
+  for (const w of zustand.werkzeugkasten || []) {
+    const fehlt = !(zustand.system?.werkzeuge?.[w.prog]?.da);
+    dazu("Werkzeugkasten", w.name, fehlt ? `${w.wozu} (nicht installiert)` : w.wozu,
+      () => { werkzeugOeffnen(w.id); zuAnsicht("werkzeuge"); }, { worte: `${w.prog} ${w.gruppe}`, nurBeiSuche: true });
+  }
 
   for (const skript of zustand.skripte || []) {
     dazu("Eigene Werkzeuge", skript.name || "Ohne Namen", skript.beschreibung || "Im Terminal ausführen",

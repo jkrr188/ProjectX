@@ -75,7 +75,9 @@ immer eine Argumentliste aus geprüften Teilen, nie eine Shell-Zeile. Ausgeführ
 
 John, hashcat, file, strings, binwalk, exiftool, 7z (Inhalt anzeigen), steghide (extrahieren), pngcheck,
 checksec. Alle arbeiten auf lokalen Dateien. Server: `werkzeugkasten.py`, Terminal-Art `werkzeug`,
-Endpunkt `/api/datei-oeffnen`, Katalog in `zustand()`. Oberfläche: Bereich `kasten`. Tests dazu.
+Endpunkt `/api/datei-oeffnen`, Katalog in `zustand()`. Oberfläche: Bereich `kasten`, jedes Tool auch in der
+Schnellsuche (`werkzeugOeffnen(id)`). Tests dazu. Nebenbei behoben: „[beendet]“ kam bei schnellen Programmen vor
+der Ausgabe, weil die Terminal-Liste (SSE) das WebSocket überholte – jetzt meldet nur die Leitung das Ende.
 
 ## Nächste Schritte (für dich, Opus)
 

@@ -119,17 +119,24 @@ def aktualisieren() -> dict:
             "text": "Neue Version geholt." if neu else "Die Werkbank ist auf dem neuesten Stand."}
 
 
-def datei_waehlen() -> str | None:
-    """Dateidialog des Desktops für die VPN-Datei. None, wenn es keinen gibt oder abgebrochen wurde."""
-    for befehl in (["zenity", "--file-selection", "--title=VPN-Datei wählen", "--file-filter=OpenVPN | *.ovpn *.conf"],
-                   ["kdialog", "--getopenfilename", str(Path.home()), "*.ovpn *.conf"]):
-        if shutil.which(befehl[0]):
+def datei_waehlen(titel: str = "VPN-Datei wählen", filter_zenity: str = "OpenVPN | *.ovpn *.conf",
+                  filter_kdialog: str = "*.ovpn *.conf") -> str | None:
+    """Dateidialog des Desktops. None, wenn es keinen gibt oder abgebrochen wurde. Titel/Filter sind fest,
+    kommen also nie ungeprüft aus einer Eingabe – nur aus dem Aufrufer hier im Code."""
+    titel = titel if titel in _DIALOG_TITEL else "Datei wählen"
+    for befehl in ([shutil.which("zenity"), "--file-selection", f"--title={titel}", f"--file-filter={filter_zenity}"],
+                   [shutil.which("kdialog"), "--getopenfilename", str(Path.home()), filter_kdialog]):
+        if befehl[0]:
             try:
                 lauf = subprocess.run(befehl, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
             except (OSError, subprocess.TimeoutExpired):
                 return None
             return lauf.stdout.strip() or None
     return None
+
+
+# Nur diese Titel sind erlaubt – so landet kein Text aus der Oberfläche im Dialog-Aufruf.
+_DIALOG_TITEL = {"VPN-Datei wählen", "Datei wählen", "Wortliste wählen"}
 
 
 def kann_datei_waehlen() -> bool:
