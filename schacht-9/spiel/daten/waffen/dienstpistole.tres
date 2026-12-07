@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://skripte/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Dienstpistole"
+schaden = 34.0
+kopf_faktor = 2.5
+feuerrate = 6.0
+magazin = 15
+reserve = 90
+nachladezeit = 1.4
+reichweite_voll = 15.0
+reichweite_null = 45.0
+min_faktor = 0.6
+streuung_huefte = 1.6
+streuung_visier = 0.25
+rueckstoss_hoch = 1.4
+rueckstoss_seite = 0.5
+halbautomatisch = true
+modell = "res://assets/waffen/dienstpistole.glb"
