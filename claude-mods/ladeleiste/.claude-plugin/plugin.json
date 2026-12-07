@@ -1,0 +1,10 @@
+{
+  "name": "ladeleiste",
+  "version": "0.1.0",
+  "description": "Leiste über der Eingabe: wie weit Claude mit der Arbeit ist (Aufgaben, Tätigkeit, Dateien, Zeit)",
+  "types": "./types/index.d.ts",
+  "license": "MIT",
+  "author": {
+    "name": "jkrr188"
+  }
+}

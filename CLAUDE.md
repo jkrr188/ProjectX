@@ -1,6 +1,6 @@
 # Hinweise für Claude
 
-Monorepo: ein Ordner pro Projekt (`lernzentrum/`, `playground/`, `app-generator/`, `lerntyp-test/`, `ctf-werkbank/`). Projekte sind
+Monorepo: ein Ordner pro Projekt (`lernzentrum/`, `playground/`, `app-generator/`, `lerntyp-test/`, `ctf-werkbank/`, `schacht-9/`, `claude-mods/`). Projekte sind
 unabhängig – keine Imports zwischen den Ordnern. Neue Projekte bekommen einen eigenen Ordner und
 einen Eintrag in der Tabelle der Haupt-`README.md`.
 
@@ -91,3 +91,9 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
   eingegebene Programmlisten nur gegen `system.PAKETE` erlauben. Spickzettel-Befehle stehen in `static/js/spick.js`
   (Platzhalter `{ziel}`, `{datei}`), jeder Eintrag nennt sein Programm aus `system.PROGRAMME`.
 - Tests: `python3 ctf-werkbank/tests/test_werkbank.py` und `node ctf-werkbank/tests/test_codec.mjs` – beide müssen grün sein.
+
+## Claude-Mods (`claude-mods/`)
+
+Eigene Mods für Claude Code (Hooks-Module in TypeScript, `.claude-plugin/plugin.json`, `hooks/register.tsx`, `types/index.d.ts`).
+Entwickelt wird im Mod-Ordner der Sitzung, die fertige Fassung wird hierher kopiert (ohne `.claude-plugin/types/`).
+Prüfen: `claude plugin validate claude-mods/<mod>` und `claude plugin test claude-mods/<mod>` – beide müssen grün sein.
