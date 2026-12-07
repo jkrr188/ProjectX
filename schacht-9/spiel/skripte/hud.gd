@@ -1,10 +1,24 @@
 class_name Hud
 extends CanvasLayer
 ## Fadenkreuz, Trefferanzeige, Munition, Bildrate, Tastenhilfe und Pausenhinweis.
+## In einer Partie zusätzlich: Punkte, Welle, Ansagen, Kaufhinweis, Verletzung (roter Rand und Richtung) und Partie-Ende.
 
 const FARBE_TREFFER := Color(1, 1, 1)
 const FARBE_KOPF := Color(1.0, 0.82, 0.2)
 const FARBE_KILL := Color(1.0, 0.25, 0.2)
+const FARBE_WELLE := Color(0.78, 0.1, 0.06)
+const FARBE_PUNKTE := Color(0.96, 0.9, 0.68)
+const PLUS_OBEN := -344.0   ## Ruhelage der „+100“-Anzeige über dem Punktestand
+const RAND_SHADER := """
+shader_type canvas_item;
+uniform float staerke = 0.0;
+uniform vec4 farbe : source_color = vec4(0.5, 0.0, 0.0, 1.0);
+void fragment() {
+	vec2 d = (UV - 0.5) * vec2(1.0, 0.8);
+	float a = smoothstep(0.22, 0.75, length(d)) * staerke;
+	COLOR = vec4(farbe.rgb, a);
+}
+"""
 
 var waffe: Waffe
 var _kreuz: Control
@@ -19,13 +33,63 @@ var _pause: Label
 var _hilfe: Label
 var _rot: ColorRect
 var _meldung: Label
+var _spieler: Spieler
+var _bunker: Bunker
+var _punkte: Label
+var _punkte_plus: Label
+var _welle: Label
+var _ansage: Label
+var _kauf: Label
+var _stufe: Label
+var _rand: ColorRect
+var _rand_stoff: ShaderMaterial
+var _richtung: Control
+var _schlaege: Array[Dictionary] = []   ## {von: Vector3, zeit: float}
+var _blitz := 0.0                      ## kurzes Aufflackern des roten Rands nach einem Schlag
+var _ende: Control
+var _ende_text: Label
+var _ansage_tween: Tween
+var _plus_tween: Tween
 
 
 func verbinden(w: Waffe) -> void:
 	waffe = w
+	_spieler = w.spieler
 	waffe.munition_geaendert.connect(_munition_neu)
 	waffe.getroffen.connect(_getroffen)
 	_waffen_name.text = waffe.daten.name
+	_spieler.verletzt.connect(_verletzt)
+
+
+## Partie im Bunker: Punkte, Wellen und Ende anzeigen.
+func verbinden_partie(b: Bunker) -> void:
+	_bunker = b
+	_punkte.visible = true
+	_welle.visible = true
+	_stufe.visible = true
+	_punkte.text = str(b.konto.stand)
+	b.konto.geaendert.connect(_punkte_neu)
+	b.regie.welle_beginnt.connect(func(n: int):
+		_welle.text = str(n)
+		_welle_puls()
+		ansage("Welle %d" % n, FARBE_WELLE))
+	b.regie.welle_endet.connect(func(n: int): ansage("Welle %d überstanden" % n))
+	b.regie.partie_vorbei.connect(_partie_vorbei)
+	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
+	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
+
+
+## Große Ansage in der Bildmitte oben, blendet nach ein paar Sekunden aus.
+func ansage(text: String, farbe := Color(0.95, 0.92, 0.82)) -> void:
+	_ansage.text = text
+	_ansage.modulate = farbe
+	_ansage.modulate.a = 0.0
+	if _ansage_tween:
+		_ansage_tween.kill()
+	_ansage_tween = create_tween()
+	_ansage_tween.tween_property(_ansage, "modulate:a", 1.0, 0.35)
+	_ansage_tween.tween_interval(2.4)
+	_ansage_tween.tween_property(_ansage, "modulate:a", 0.0, 1.2)
 
 
 func _ready() -> void:
@@ -70,7 +134,7 @@ func _ready() -> void:
 	_hilfe.offset_right = 900
 	_hilfe.offset_bottom = -36
 	_hilfe.modulate = Color(1, 1, 1, 0.5)
-	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\n+/− Mausempfindlichkeit · F2 Grafikstufe · F11 Vollbild · Esc Pause"
+	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Schießstand/Bunker · F11 Vollbild · Esc Pause"
 	_pause = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_pause.offset_left = -500
@@ -84,6 +148,64 @@ func _ready() -> void:
 	_meldung.offset_right = 400
 	_meldung.offset_top = 90
 	_meldung.offset_bottom = 130
+	_punkte = _label(40, HORIZONTAL_ALIGNMENT_LEFT)
+	_punkte.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_punkte.offset_left = 44
+	_punkte.offset_top = -306
+	_punkte.offset_right = 400
+	_punkte.offset_bottom = -256
+	_punkte.modulate = FARBE_PUNKTE
+	_punkte.visible = false
+	_punkte_plus = _label(26, HORIZONTAL_ALIGNMENT_LEFT)
+	_punkte_plus.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_punkte_plus.offset_left = 44
+	_punkte_plus.offset_top = PLUS_OBEN
+	_punkte_plus.offset_right = 400
+	_punkte_plus.offset_bottom = PLUS_OBEN + 35
+	_punkte_plus.modulate.a = 0.0
+	_welle = _label(110, HORIZONTAL_ALIGNMENT_LEFT)
+	_welle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_welle.offset_left = 40
+	_welle.offset_top = -262
+	_welle.offset_right = 400
+	_welle.offset_bottom = -112
+	_welle.modulate = FARBE_WELLE
+	_welle.add_theme_constant_override("outline_size", 22)
+	_welle.add_theme_color_override("font_outline_color", Color(0.05, 0, 0, 0.85))
+	_welle.visible = false
+	_stufe = _label(16, HORIZONTAL_ALIGNMENT_LEFT)
+	_stufe.position = Vector2(20, 36)
+	_stufe.modulate = Color(1, 1, 1, 0.45)
+	_stufe.visible = false
+	_ansage = _label(54, HORIZONTAL_ALIGNMENT_CENTER)
+	_ansage.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_ansage.offset_left = -700
+	_ansage.offset_right = 700
+	_ansage.offset_top = 170
+	_ansage.offset_bottom = 250
+	_ansage.modulate.a = 0.0
+	_kauf = _label(26, HORIZONTAL_ALIGNMENT_CENTER)
+	_kauf.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_kauf.offset_left = -600
+	_kauf.offset_right = 600
+	_kauf.offset_top = 90
+	_kauf.offset_bottom = 130
+	_kauf.visible = false
+	_rand_stoff = ShaderMaterial.new()
+	_rand_stoff.shader = Shader.new()
+	_rand_stoff.shader.code = RAND_SHADER
+	_rand = ColorRect.new()
+	_rand.material = _rand_stoff
+	_rand.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rand)
+	move_child(_rand, 0)
+	_richtung = Control.new()
+	_richtung.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_richtung.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_richtung.draw.connect(_zeichne_richtung)
+	add_child(_richtung)
+	_ende_bauen()
 	_rot = ColorRect.new()
 	_rot.color = Color(0, 0, 0, 0.45)
 	_rot.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -115,6 +237,137 @@ func _process(delta: float) -> void:
 	var pausiert := get_tree().paused
 	_pause.visible = pausiert
 	_rot.visible = pausiert
+	_blitz = maxf(_blitz - delta * 2.5, 0.0)
+	if _spieler:
+		var schwach := 1.0 - _spieler.gesundheit.anteil()
+		_rand_stoff.set_shader_parameter("staerke", clampf(schwach * 1.3 + _blitz, 0.0, 1.0))
+		_kauf_hinweis()
+	for s in _schlaege:
+		s.zeit -= delta
+	_schlaege = _schlaege.filter(func(s): return s.zeit > 0.0)
+	_richtung.queue_redraw()
+
+
+func _kauf_hinweis() -> void:
+	var k := _spieler.kaufpunkt
+	_kauf.visible = k != null and not _spieler.tot
+	if not _kauf.visible:
+		return
+	var grund := k.hindernis(_spieler)
+	var preis := "" if k.kosten <= 0 else " · %d Punkte" % k.kosten
+	if grund == "":
+		_kauf.text = "E  %s%s" % [k.text, preis]
+		_kauf.modulate = Color(1, 1, 1, 0.95)
+	else:
+		_kauf.text = "%s%s  –  %s" % [k.text, preis, grund]
+		_kauf.modulate = Color(1.0, 0.55, 0.45, 0.9)
+
+
+func _punkte_neu(stand: int, aenderung: int) -> void:
+	_punkte.text = str(stand)
+	_punkte_plus.text = ("+%d" if aenderung > 0 else "%d") % aenderung
+	_punkte_plus.modulate = Color(0.75, 1.0, 0.6) if aenderung > 0 else Color(1.0, 0.5, 0.4)
+	if _plus_tween:
+		_plus_tween.kill()
+	_punkte_plus.offset_top = PLUS_OBEN
+	_plus_tween = create_tween().set_parallel()
+	_plus_tween.tween_property(_punkte_plus, "modulate:a", 0.0, 0.9).set_delay(0.3)
+	_plus_tween.tween_property(_punkte_plus, "offset_top", PLUS_OBEN - 20.0, 1.2)
+
+
+func _welle_puls() -> void:
+	_welle.pivot_offset = Vector2(0, _welle.size.y)
+	_welle.scale = Vector2.ONE * 1.35
+	create_tween().tween_property(_welle, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _verletzt(_menge: float, von: Vector3) -> void:
+	_blitz = 0.6
+	_schlaege.append({"von": von, "zeit": 1.2})
+
+
+## Rote Bögen am Rand des Fadenkreuzes zeigen, aus welcher Richtung der Schlag kam.
+func _zeichne_richtung() -> void:
+	if _spieler == null or _schlaege.is_empty():
+		return
+	var mitte := _richtung.size / 2.0
+	var cam := _spieler.kamera.global_transform
+	for s in _schlaege:
+		var weg: Vector3 = cam.affine_inverse() * (s.von as Vector3)
+		var winkel := atan2(weg.x, -weg.z)   # 0 = vorne, positiv = rechts
+		var a := clampf(s.zeit / 0.6, 0.0, 1.0)
+		var w := winkel - PI / 2.0
+		_richtung.draw_arc(mitte, 150.0, w - 0.35, w + 0.35, 24, Color(0.9, 0.08, 0.05, 0.75 * a), 9.0, true)
+
+
+func _ende_bauen() -> void:
+	_ende = Control.new()
+	_ende.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ende.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ende.visible = false
+	add_child(_ende)
+	var grund := ColorRect.new()
+	grund.color = Color(0.03, 0.0, 0.0, 0.6)
+	grund.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grund.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ende.add_child(grund)
+	var titel := Label.new()
+	titel.text = "Du bist gefallen"
+	titel.add_theme_font_size_override("font_size", 72)
+	titel.add_theme_color_override("font_color", Color(0.85, 0.12, 0.08))
+	titel.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	titel.add_theme_constant_override("outline_size", 14)
+	titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	titel.offset_left = -600
+	titel.offset_right = 600
+	titel.offset_top = -230
+	titel.offset_bottom = -140
+	_ende.add_child(titel)
+	_ende_text = Label.new()
+	_ende_text.add_theme_font_size_override("font_size", 28)
+	_ende_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_ende_text.add_theme_constant_override("outline_size", 6)
+	_ende_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ende_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_ende_text.offset_left = -600
+	_ende_text.offset_right = 600
+	_ende_text.offset_top = -120
+	_ende_text.offset_bottom = 260
+	_ende.add_child(_ende_text)
+
+
+func _partie_vorbei(statistik: Dictionary) -> void:
+	_kauf.visible = false
+	_ende.visible = true
+	_ende.modulate.a = 0.0
+	create_tween().tween_property(_ende, "modulate:a", 1.0, 1.5).set_delay(0.8)
+	_ende_aktualisieren(statistik)
+
+
+func _ende_aktualisieren(statistik: Dictionary) -> void:
+	var zeit := int(statistik.get("zeit", 0.0))
+	var stufen := []
+	for i in Wellen.STUFEN_NAMEN.size():
+		var name: String = Wellen.STUFEN_NAMEN[i]
+		stufen.append("[%s]" % name if i == Steuerung.schwierigkeit else name)
+	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n\nEnter: neue Partie\n1 / 2 / 3: Schwierigkeit  %s" % [
+		statistik.get("welle", 0), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
+		zeit / 60, zeit % 60, " · ".join(stufen)]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _ende.visible or not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	var taste: Key = (event as InputEventKey).physical_keycode
+	if taste in [KEY_1, KEY_2, KEY_3]:
+		Steuerung.setze_schwierigkeit(taste - KEY_1)
+		_ende_aktualisieren(_bunker.regie.statistik if _bunker else {})
+		get_viewport().set_input_as_handled()
+	elif taste in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		get_viewport().set_input_as_handled()
+		get_tree().paused = false
+		get_tree().reload_current_scene()
 
 
 func _munition_neu(inhalt: int, reserve: int) -> void:
@@ -130,7 +383,7 @@ func _getroffen(art: int) -> void:
 
 
 func _zeichne_kreuz() -> void:
-	if waffe == null:
+	if waffe == null or waffe.spieler.tot:
 		return
 	var mitte := _kreuz.size / 2.0
 	var sicht := 1.0 - clampf(waffe.zielen * 2.0, 0.0, 1.0)

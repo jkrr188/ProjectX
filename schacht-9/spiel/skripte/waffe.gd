@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 	_abklingen = maxf(_abklingen - delta, 0.0)
 	var will_zielen := Input.is_action_pressed("zielen") and not spieler.sprintet() and Steuerung.ist_gefangen()
 	zielen = move_toward(zielen, 1.0 if will_zielen and not laedt_nach else 0.0, delta * 6.5)
-	if Steuerung.darf_schiessen():
+	if Steuerung.darf_schiessen() and not spieler.tot:
 		var drueckt := Input.is_action_just_pressed("schiessen") if daten.halbautomatisch else Input.is_action_pressed("schiessen")
 		if drueckt:
 			schiessen()
@@ -166,7 +166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func kann_schiessen() -> bool:
-	return not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet()
+	return not spieler.tot and not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet()
 
 
 func schiessen() -> bool:
@@ -248,6 +248,17 @@ func nachladen() -> void:
 	t.tween_callback(func(): _spiele_klein(Klang.schlitten(), 1.0))
 	t.tween_property(self, "_nachlade_dreh", 0.0, daten.nachladezeit * 0.4 - 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
+
+
+## Reserve und Magazin sind voll (Munitionsschrank bietet dann nichts an).
+func munition_voll() -> bool:
+	return magazin.inhalt + magazin.reserve >= daten.magazin + daten.reserve
+
+
+## Füllt auf den Startbestand auf (volles Magazin plus volle Reserve); die Lücke im Magazin wandert in die Reserve.
+func munition_auffuellen() -> void:
+	magazin.reserve = daten.reserve + (magazin.groesse - magazin.inhalt)
+	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
 func _nachladen_fertig() -> void:

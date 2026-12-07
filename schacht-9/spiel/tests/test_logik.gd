@@ -186,7 +186,7 @@ func teste_szene_zombie(p: WaffenDaten) -> void:
 
 ## Ganzer Ablauf im Testraum: auf den Kopf des nächsten Zombies zielen, schießen, Schaden prüfen.
 func teste_schuss_im_testraum() -> void:
-	change_scene_to_file("res://szenen/haupt.tscn")
+	change_scene_to_file("res://szenen/schiessstand.tscn")
 	for i in 20:
 		await physics_frame
 	var szene := current_scene

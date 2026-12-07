@@ -1,29 +1,57 @@
 extends SceneTree
-## Bildschirmfoto der Hauptszene zur Sichtkontrolle (braucht Fenster, z. B. Xvfb):
-##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/foto.png [schuesse] [zielen]
+## Bildschirmfotos zur Sichtkontrolle (braucht ein Fenster, z. B. Xvfb):
+##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
+## Schlüssel: szene=schiessstand · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
+##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
+## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
 func _init() -> void:
 	var argumente := OS.get_cmdline_user_args()
-	var ziel := argumente[0] if argumente.size() > 0 else "/tmp/foto.png"
-	var schuesse := int(argumente[1]) if argumente.size() > 1 else 0
-	var zielen := argumente.size() > 2 and argumente[2] == "zielen"
-	change_scene_to_file.call_deferred("res://szenen/haupt.tscn")
-	for i in 30:
+	var ordner := argumente[0] if argumente.size() > 0 else "/tmp"
+	var wahl := {}
+	for a in argumente.slice(1):
+		var teile := a.split("=", true, 1)
+		wahl[teile[0]] = teile[1] if teile.size() > 1 else "1"
+	# auch bei sehr niedriger Bildrate (Software-Renderer) soll die Spielzeit normal weiterlaufen
+	Engine.max_physics_steps_per_frame = 240
+	change_scene_to_file.call_deferred("res://szenen/%s.tscn" % wahl.get("szene", "haupt"))
+	while current_scene == null or not current_scene.is_node_ready():
 		await process_frame
 	var szene := current_scene
+	if szene is Bunker and not wahl.has("welle"):
+		(szene as Bunker).regie.set_physics_process(false)   # ohne Zombies, damit niemand stört
+	for i in 10:
+		await process_frame
 	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
-	if zielen:
+	if wahl.has("strom") and szene is Bunker:
+		(szene as Bunker).licht.strom_an()
+	if wahl.has("welle") and szene is Bunker:
+		(szene as Bunker).regie._pause = 0.0
+		spieler.gesundheit.wert = 1.0e9   # fürs Foto unverwundbar
+	if wahl.has("zielen"):
 		spieler.waffe.zielen = 1.0
 		spieler.waffe.set_process(false)
 		spieler.waffe.position = Waffe.POS_VISIER
 		spieler.kamera.fov = Waffe.FOV_VISIER
-	for i in schuesse:
+	var ende := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
+	while Time.get_ticks_msec() < ende:
+		await process_frame
+	for i in int(wahl.get("schuesse", "0")):
 		spieler.waffe._abklingen = 0.0
 		spieler.waffe.schiessen()
 		for j in 3:
 			await process_frame
-	for i in 4:
-		await process_frame
-	get_root().get_texture().get_image().save_png(ziel)
-	print("Foto: ", ziel)
+	var ansichten: PackedStringArray = String(wahl.get("ansichten", "start")).split(";")
+	for ansicht in ansichten:
+		var t := ansicht.split(":")
+		if t.size() >= 4:
+			spieler.global_position = Vector3(float(t[1]), 0.05, float(t[2]))
+			spieler.velocity = Vector3.ZERO
+			spieler.reset_physics_interpolation()
+			spieler._blick = Vector2(float(t[3]), float(t[4]) if t.size() > 4 else 0.0)
+		for i in 4:
+			await process_frame
+		var ziel := "%s/%s.png" % [ordner, t[0]]
+		get_root().get_texture().get_image().save_png(ziel)
+		print("Foto: ", ziel)
 	quit()
