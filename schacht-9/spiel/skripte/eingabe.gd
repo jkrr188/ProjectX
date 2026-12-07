@@ -1,16 +1,27 @@
 class_name Steuerung
 extends Node
-## Autoload „Eingabe“. Legt die Tastenbelegung an und kümmert sich um Mausfang, Pause und Vollbild.
+## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit und Grafikstufe.
+## Einstellungen werden in user://einstellungen.cfg gespeichert (~/.local/share/schacht-9/).
 
 const BELEGUNG := {
 	"vor": [KEY_W], "zurueck": [KEY_S], "links": [KEY_A], "rechts": [KEY_D],
 	"springen": [KEY_SPACE], "sprinten": [KEY_SHIFT], "ducken": [KEY_CTRL, KEY_C],
-	"nachladen": [KEY_R], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE],
+	"nachladen": [KEY_R], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE], "grafik": [KEY_F2],
 }
+## Diese Tasten zählen nach dem aufgedruckten Zeichen (deutsches Layout: + neben Ü, - neben .)
+const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
 const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
+const DATEI := "user://einstellungen.cfg"
+const GRUND_EMPFINDLICHKEIT := 0.0012   ## Bogenmaß pro Mauspunkt bei Stufe 1.0
+const SPERRE_NACH_FANG_MS := 200        ## so lange zählt ein Klick nach dem Zurückholen nicht als Schuss
 
-static var empfindlichkeit := 0.0022
-static var empfindlichkeit_visier := 0.0015
+static var maus_stufe := 1.0
+static var empfindlichkeit := GRUND_EMPFINDLICHKEIT
+static var empfindlichkeit_visier := GRUND_EMPFINDLICHKEIT * 0.7
+static var grafik_stufe := Grafik.HOCH
+static var meldung := ""
+static var meldung_bis := 0
+static var _gefangen_seit := 0
 
 
 func _ready() -> void:
@@ -21,13 +32,20 @@ func _ready() -> void:
 			var e := InputEventKey.new()
 			e.physical_keycode = taste
 			InputMap.action_add_event(aktion, e)
+	for aktion in ZEICHEN:
+		_aktion(aktion)
+		for taste in ZEICHEN[aktion]:
+			var e := InputEventKey.new()
+			e.keycode = taste
+			InputMap.action_add_event(aktion, e)
 	for aktion in MAUS:
 		_aktion(aktion)
 		var m := InputEventMouseButton.new()
 		m.button_index = MAUS[aktion]
 		InputMap.action_add_event(aktion, m)
+	_laden()
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_fangen()
 
 
 func _aktion(name: String) -> void:
@@ -40,19 +58,65 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_tree().paused = true
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_fangen()
 		get_tree().paused = false
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("vollbild"):
 		var w := get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+	elif event.is_action_pressed("grafik"):
+		grafik_stufe = (grafik_stufe + 1) % Grafik.NAMEN.size()
+		Grafik.anwenden(get_tree(), grafik_stufe)
+		melden("Grafik: %s" % Grafik.NAMEN[grafik_stufe])
+		_speichern()
+	elif event.is_action_pressed("maus_schneller", true) or event.is_action_pressed("maus_langsamer", true):
+		var faktor := 1.1 if event.is_action("maus_schneller") else 1.0 / 1.1
+		setze_maus_stufe(maus_stufe * faktor)
+		melden("Mausempfindlichkeit: %.2f" % maus_stufe)
+		_speichern()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and get_tree():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_tree().paused = true
 
 
+func _fangen() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_gefangen_seit = Time.get_ticks_msec()
+
+
+static func setze_maus_stufe(wert: float) -> void:
+	maus_stufe = clampf(wert, 0.2, 5.0)
+	empfindlichkeit = GRUND_EMPFINDLICHKEIT * maus_stufe
+	empfindlichkeit_visier = empfindlichkeit * 0.7
+
+
 static func ist_gefangen() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+## Steuerung aktiv und nicht gerade erst per Klick zurückgeholt (der Klick soll keinen Schuss auslösen).
+static func darf_schiessen() -> bool:
+	return ist_gefangen() and Time.get_ticks_msec() - _gefangen_seit > SPERRE_NACH_FANG_MS
+
+
+static func melden(text: String) -> void:
+	meldung = text
+	meldung_bis = Time.get_ticks_msec() + 1800
+
+
+func _laden() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(DATEI) != OK:
+		return
+	setze_maus_stufe(float(cfg.get_value("maus", "stufe", 1.0)))
+	grafik_stufe = clampi(int(cfg.get_value("grafik", "stufe", Grafik.HOCH)), 0, Grafik.NAMEN.size() - 1)
+
+
+func _speichern() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("maus", "stufe", maus_stufe)
+	cfg.set_value("grafik", "stufe", grafik_stufe)
+	cfg.save(DATEI)

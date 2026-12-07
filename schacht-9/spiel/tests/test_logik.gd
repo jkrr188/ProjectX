@@ -18,6 +18,10 @@ func nahe(a: float, b: float, text: String) -> void:
 
 
 func _init() -> void:
+	_alle.call_deferred()
+
+
+func _alle() -> void:
 	var pistole: WaffenDaten = load("res://daten/waffen/dienstpistole.tres")
 	teste_schaden(pistole)
 	teste_magazin(pistole)
@@ -25,6 +29,7 @@ func _init() -> void:
 	for methode in get_method_list():
 		if String(methode.name).begins_with("teste_szene_"):
 			call(methode.name, pistole)
+	await teste_schuss_im_testraum()
 	if fehler == 0:
 		print("Alle Tests bestanden (%d Prüfungen)" % anzahl)
 	else:
@@ -99,3 +104,41 @@ func teste_szene_zombie(p: WaffenDaten) -> void:
 	pruefe(not z.nimm_schaden(kopf, &"kopf"), "Treffer auf Tote zählt nicht")
 	pruefe(zaehler[0] == 1, "getoetet genau einmal (%d)" % zaehler[0])
 	z.free()
+
+
+## Ganzer Ablauf im Testraum: auf den Kopf des nächsten Zombies zielen, schießen, Schaden prüfen.
+func teste_schuss_im_testraum() -> void:
+	change_scene_to_file("res://szenen/haupt.tscn")
+	for i in 20:
+		await physics_frame
+	var szene := current_scene
+	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
+	var ziele := szene.find_children("*", "ZielZombie", true, false)
+	pruefe(ziele.size() == 7, "sieben Zombie-Ziele im Testraum (%d)" % ziele.size())
+	var naechster: ZielZombie = ziele[0]
+	for z in ziele:
+		if z.global_position.distance_to(spieler.global_position) < naechster.global_position.distance_to(spieler.global_position):
+			naechster = z
+	var kopf: Area3D = null
+	for a in naechster.find_children("*", "Area3D", true, false):
+		if a.get_meta("zone") == &"kopf":
+			kopf = a
+	pruefe(kopf != null, "Zombie hat eine Kopfzone")
+	if kopf == null:
+		return
+	var ziel_punkt := (kopf.get_child(0) as Node3D).global_position
+	var richtung := (ziel_punkt - spieler.kamera.global_position).normalized()
+	spieler._blick = Vector2(rad_to_deg(atan2(-richtung.x, -richtung.z)), rad_to_deg(asin(richtung.y)))
+	spieler.waffe.zielen = 1.0
+	spieler.waffe.daten.streuung_visier = 0.0
+	for i in 3:
+		await process_frame
+	var vorher := naechster.leben
+	var zaehler := [0]
+	spieler.waffe.getroffen.connect(func(art): zaehler[0] += 1)
+	pruefe(spieler.waffe.schiessen(), "Schuss wird abgegeben")
+	pruefe(spieler.waffe.magazin.inhalt == 14, "Magazin zählt runter (%d)" % spieler.waffe.magazin.inhalt)
+	pruefe(naechster.leben < vorher, "Zombie nimmt Schaden (%s → %s)" % [vorher, naechster.leben])
+	pruefe(zaehler[0] == 1, "Trefferanzeige meldet genau einen Treffer")
+	pruefe(not spieler.waffe.schiessen(), "Feuerrate verhindert sofortigen zweiten Schuss")
+	spieler.waffe.daten.streuung_visier = 0.25

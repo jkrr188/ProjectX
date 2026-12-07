@@ -8,6 +8,12 @@ const RATE := 44100
 static var _cache := {}
 
 
+## Erzeugt alle Klänge vorab, damit der erste Schuss nicht ruckelt.
+static func vorbereiten() -> void:
+	for k in [schuss(), klick(), treffer(), kopfschuss(), kill(), magazin_raus(), magazin_rein(), schlitten(), einschlag()]:
+		pass
+
+
 static func schuss() -> AudioStreamWAV:
 	return _hole(&"schuss", func(): return _schuss())
 

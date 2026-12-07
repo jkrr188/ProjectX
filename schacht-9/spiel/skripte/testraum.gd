@@ -20,6 +20,8 @@ func _ready() -> void:
 	_lichter()
 	_ausstattung()
 	_ziele()
+	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
+	Klang.vorbereiten()
 	var spieler := Spieler.new()
 	spieler.start_waffe = PISTOLE
 	spieler.position = Vector3(0, 0.05, 1.5)
@@ -79,6 +81,7 @@ func _umgebung() -> void:
 	u.adjustment_saturation = 0.92
 	var welt := WorldEnvironment.new()
 	welt.environment = u
+	welt.add_to_group(Grafik.GRUPPE_UMGEBUNG)
 	add_child(welt)
 	var sonde := ReflectionProbe.new()
 	sonde.size = Vector3(BREITE, HOEHE, VORNE - HINTEN)
@@ -212,6 +215,8 @@ func _neonroehre(ort: Vector3, schatten: bool, flackert: bool) -> void:
 	licht.omni_range = 10.0
 	licht.omni_attenuation = 1.2
 	licht.shadow_enabled = schatten
+	if schatten:
+		licht.add_to_group(Grafik.GRUPPE_SCHATTEN)
 	licht.light_volumetric_fog_energy = 1.4
 	licht.light_size = 0.4
 	add_child(licht)

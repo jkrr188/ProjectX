@@ -18,6 +18,7 @@ var _fps: Label
 var _pause: Label
 var _hilfe: Label
 var _rot: ColorRect
+var _meldung: Label
 
 
 func verbinden(w: Waffe) -> void:
@@ -65,11 +66,11 @@ func _ready() -> void:
 	_hilfe = _label(17, HORIZONTAL_ALIGNMENT_LEFT)
 	_hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_hilfe.offset_left = 40
-	_hilfe.offset_top = -70
+	_hilfe.offset_top = -95
 	_hilfe.offset_right = 900
 	_hilfe.offset_bottom = -36
 	_hilfe.modulate = Color(1, 1, 1, 0.5)
-	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen · Esc Pause · F11 Vollbild"
+	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\n+/− Mausempfindlichkeit · F2 Grafikstufe · F11 Vollbild · Esc Pause"
 	_pause = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_pause.offset_left = -500
@@ -77,13 +78,19 @@ func _ready() -> void:
 	_pause.offset_top = -40
 	_pause.offset_bottom = 40
 	_pause.text = "Pause – zum Weiterspielen ins Fenster klicken"
+	_meldung = _label(26, HORIZONTAL_ALIGNMENT_CENTER)
+	_meldung.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_meldung.offset_left = -400
+	_meldung.offset_right = 400
+	_meldung.offset_top = 90
+	_meldung.offset_bottom = 130
 	_rot = ColorRect.new()
 	_rot.color = Color(0, 0, 0, 0.45)
 	_rot.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rot)
 	move_child(_rot, 0)
-	get_tree().create_timer(12.0).timeout.connect(func():
+	get_tree().create_timer(15.0).timeout.connect(func():
 		create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0))
 
 
@@ -102,7 +109,9 @@ func _process(delta: float) -> void:
 	_marker_zeit = maxf(_marker_zeit - delta, 0.0)
 	_kreuz.queue_redraw()
 	_marker.queue_redraw()
-	_fps.text = "%d fps" % Engine.get_frames_per_second()
+	_fps.text = "%d fps · Grafik %s (F2)" % [Engine.get_frames_per_second(), Grafik.NAMEN[Steuerung.grafik_stufe]]
+	_meldung.text = Steuerung.meldung
+	_meldung.visible = Time.get_ticks_msec() < Steuerung.meldung_bis
 	var pausiert := get_tree().paused
 	_pause.visible = pausiert
 	_rot.visible = pausiert

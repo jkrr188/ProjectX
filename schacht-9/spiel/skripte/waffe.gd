@@ -41,7 +41,7 @@ var _tritt := 0.0                ## Rückstoß der Waffe selbst (0..1)
 var _schwanken := Vector2.ZERO
 var _maus := Vector2.ZERO
 var _nachlade_dreh := 0.0
-var _audio: AudioStreamPlayer
+var _audio: AudioStreamPlayer          ## nur Schüsse: Stream bleibt gesetzt, damit sich Ausklänge überlagern
 var _audio_klein: AudioStreamPlayer
 
 
@@ -54,7 +54,9 @@ func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> 
 	add_child(_halter)
 	_baue_modell()
 	_audio = AudioStreamPlayer.new()
-	_audio.max_polyphony = 4
+	_audio.max_polyphony = 6
+	_audio.stream = Klang.schuss()
+	_audio.volume_db = -3.0
 	add_child(_audio)
 	_audio_klein = AudioStreamPlayer.new()
 	_audio_klein.max_polyphony = 4
@@ -144,7 +146,7 @@ func _process(delta: float) -> void:
 	_abklingen = maxf(_abklingen - delta, 0.0)
 	var will_zielen := Input.is_action_pressed("zielen") and not spieler.sprintet() and Steuerung.ist_gefangen()
 	zielen = move_toward(zielen, 1.0 if will_zielen and not laedt_nach else 0.0, delta * 6.5)
-	if Steuerung.ist_gefangen():
+	if Steuerung.darf_schiessen():
 		var drueckt := Input.is_action_just_pressed("schiessen") if daten.halbautomatisch else Input.is_action_pressed("schiessen")
 		if drueckt:
 			schiessen()
@@ -177,7 +179,8 @@ func schiessen() -> bool:
 			nachladen()
 		return false
 	_abklingen = 1.0 / daten.feuerrate
-	_spiele(Klang.schuss(), randf_range(0.95, 1.05))
+	_audio.pitch_scale = randf_range(0.95, 1.05)
+	_audio.play()
 	_blitz_zeit = 0.045
 	_blitz_netz.rotation.z = randf() * TAU
 	_tritt = 1.0
@@ -278,13 +281,6 @@ func _bewegung(delta: float) -> void:
 		_schwanken.x,
 		_schwanken.x * 0.6 + deg_to_rad(22.0) * _nachlade_dreh)
 	_halter.position.y -= 0.06 * _nachlade_dreh
-
-
-func _spiele(strom: AudioStream, tonhoehe: float) -> void:
-	_audio.stream = strom
-	_audio.pitch_scale = tonhoehe
-	_audio.volume_db = -3.0
-	_audio.play()
 
 
 func _spiele_klein(strom: AudioStream, tonhoehe: float) -> void:

@@ -43,9 +43,13 @@ func _ready() -> void:
 	huelle.shape = _form
 	huelle.position.y = 0.9
 	add_child(huelle)
+	# Der Kopf folgt dem (interpolierten) Körper selbst und dreht sofort mit der Maus:
+	# weich bei jeder Bildrate und ohne Eingabeverzögerung durch die Physik-Interpolation.
 	kopf = Node3D.new()
-	kopf.position.y = KOPF_STEHEN
+	kopf.top_level = true
+	kopf.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(kopf)
+	kopf.global_position = global_position + Vector3(0, KOPF_STEHEN, 0)
 	kamera = Camera3D.new()
 	kamera.fov = Waffe.FOV_HUEFTE
 	kamera.near = 0.02
@@ -110,7 +114,8 @@ func _process(delta: float) -> void:
 	var zielt := waffe.zielen if waffe else 0.0
 	var wipp := clampf(horizontal_tempo() / TEMPO_GEHEN, 0.0, 1.6) * lerpf(1.0, 0.25, zielt) if is_on_floor() else 0.0
 	_kopf_hoehe = lerpf(_kopf_hoehe, hoehe, 1.0 - exp(-delta * 12.0))
-	kopf.position.y = _kopf_hoehe - absf(sin(schritt_phase)) * 0.035 * wipp - ease(_landung, 0.5) * 0.08
+	var fuesse := get_global_transform_interpolated().origin
+	kopf.global_position = fuesse + Vector3(0, _kopf_hoehe - absf(sin(schritt_phase)) * 0.035 * wipp - ease(_landung, 0.5) * 0.08, 0)
 	kopf.rotation_degrees = Vector3(_blick.y + _rueckstoss.y, _blick.x + _rueckstoss.x, 0.0)
 	kamera.rotation_degrees.z = _neigung + sin(schritt_phase * 0.5) * 0.35 * wipp
 
