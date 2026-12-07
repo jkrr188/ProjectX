@@ -521,7 +521,10 @@ class WerkzeugkastenTest(MitOrdner):
             ids.add(w["id"])
             schluessel = {f["schluessel"] for f in w["felder"]}
             for b in w["bauplan"][1:]:
-                if isinstance(b, dict):
+                if isinstance(b, dict) and "url" in b:
+                    for teil in ("schema", "host", "port"):
+                        self.assertIn(b["url"][teil], schluessel, w["id"])
+                elif isinstance(b, dict):
                     self.assertIn(b.get("wahl") or b.get("wert"), schluessel, w["id"])
         katalog = werkzeugkasten.katalog()
         self.assertEqual(len(katalog), len(werkzeugkasten.WERKZEUGE))
@@ -544,6 +547,55 @@ class WerkzeugkastenTest(MitOrdner):
         self.assertEqual(self.bauen("steghide", {"datei": str(self.hashes), "passwort": ""}),
                          ["/usr/bin/steghide", "extract", "-sf", str(self.hashes)])
         self.assertEqual(self.bauen("checksec", {"datei": str(self.hashes)}), ["/usr/bin/checksec", f"--file={self.hashes}"])
+        self.assertEqual(self.bauen("xxd", {"datei": str(self.hashes), "laenge": 64}), ["/usr/bin/xxd", "-l", "64", str(self.hashes)])
+        self.assertEqual(self.bauen("xxd", {"datei": str(self.hashes), "laenge": ""}), ["/usr/bin/xxd", str(self.hashes)])
+        self.assertEqual(self.bauen("openssl-dgst", {"datei": str(self.hashes), "algo": "-md5"}),
+                         ["/usr/bin/openssl", "dgst", "-md5", str(self.hashes)])
+
+    def test_web_tools(self):
+        self.assertEqual(self.bauen("gobuster", {"schema": "https", "host": "10.10.34.7", "port": 8443,
+                                                 "wortliste": str(self.liste), "endungen": "php,txt", "unsicher": True}),
+                         ["/usr/bin/gobuster", "dir", "-u", "https://10.10.34.7:8443/", "-w", str(self.liste),
+                          "-x", "php,txt", "-k"])
+        self.assertEqual(self.bauen("gobuster", {"host": "natas0.natas.labs.overthewire.org", "wortliste": str(self.liste)}),
+                         ["/usr/bin/gobuster", "dir", "-u", "http://natas0.natas.labs.overthewire.org/", "-w", str(self.liste)])
+        self.assertEqual(self.bauen("whatweb", {"schema": "http", "host": "10.10.34.7", "port": ""}),
+                         ["/usr/bin/whatweb", "http://10.10.34.7/"])
+
+    def test_web_abweisung(self):
+        gut = {"host": "10.10.34.7", "wortliste": str(self.liste)}
+        faelle = [
+            ("whatweb", {"host": ""}, "fehlt"),
+            ("whatweb", {"host": "10.0.0.1-50"}, "einzelner Rechnername"),       # kein Adressbereich
+            ("whatweb", {"host": "10.0.0.0/24"}, "einzelner Rechnername"),       # kein Netz
+            ("whatweb", {"host": "-oN /tmp/x"}, "einzelner Rechnername"),        # keine Option
+            ("whatweb", {"host": "a.example.com; rm -rf ~"}, "einzelner Rechnername"),
+            ("whatweb", {"host": "a.example.com", "schema": "file"}, "nicht vorgesehen"),
+            ("whatweb", {"host": "a.example.com", "port": 70000}, "zwischen"),
+            ("whatweb", {"host": "a.example.com", "port": "80/../x"}, "Zahl"),
+            ("gobuster", {**gut, "endungen": "php;ls"}, "nicht erlaubt"),
+            ("gobuster", {**gut, "endungen": "php -o /tmp/x"}, "nicht erlaubt"),
+            ("gobuster", {**gut, "wortliste": ""}, "fehlt"),
+        ]
+        for wid, werte, text in faelle:
+            with self.subTest(wid=wid, werte=werte):
+                with self.assertRaises(Fehler) as fehler:
+                    werkzeugkasten.bauen(wid, werte, self.ordner)
+                self.assertIn(text, str(fehler.exception))
+
+    def test_hash_speichern(self):
+        pfad = Path(werkzeugkasten.hash_speichern("  5f4dcc3b5aa765d61d8327deb882cf99  ", self.ordner))
+        self.assertEqual(pfad.parent, self.ordner / "hashes")
+        self.assertEqual(pfad.read_text(), "5f4dcc3b5aa765d61d8327deb882cf99\n")
+        self.assertEqual(pfad.stat().st_mode & 0o077, 0)  # nur für den Besitzer
+        zweiter = Path(werkzeugkasten.hash_speichern("abc", self.ordner))
+        self.assertNotEqual(pfad, zweiter)  # nie überschreiben
+        for schlecht, text in (("", "kein Hash"), ("   ", "kein Hash"), ("a\x00b", "ungültige"),
+                               ("x" * (werkzeugkasten.HASH_HOECHSTENS + 1), "zu lang")):
+            with self.subTest(text=text):
+                with self.assertRaises(Fehler) as fehler:
+                    werkzeugkasten.hash_speichern(schlecht, self.ordner)
+                self.assertIn(text, str(fehler.exception))
 
     def test_abweisung(self):
         gut = {"hashdatei": str(self.hashes), "wortliste": str(self.liste)}
@@ -898,6 +950,17 @@ class ServerTest(MitOrdner):
                                                                       "argv": ["sh", "-c", "id"]})
         self.assertEqual(antwort.status, 200, inhalt)
         self.assertEqual(inhalt["terminal"]["titel"], "Dateityp (file)")  # argv aus der Anfrage zählt nicht
+
+    def test_hash_datei_im_server(self):
+        self.assertEqual(self.anfrage("POST", "/api/hash-datei", {"text": "abc"}, schluessel=False)[0].status, 403)
+        antwort, inhalt = self.anfrage("POST", "/api/hash-datei", {"text": "5f4dcc3b5aa765d61d8327deb882cf99"})
+        self.assertEqual(antwort.status, 200, inhalt)
+        pfad = Path(inhalt["pfad"])
+        self.assertEqual(pfad.parent, self.ordner / "hashes")  # nur in den Datenordner
+        self.assertEqual(self.anfrage("POST", "/api/hash-datei", {"text": ""})[0].status, 400)
+        # Ein eingeschmuggelter Pfad ändert nichts am Ablageort
+        antwort, inhalt = self.anfrage("POST", "/api/hash-datei", {"text": "abc", "pfad": "/tmp/boese.txt"})
+        self.assertEqual(Path(inhalt["pfad"]).parent, self.ordner / "hashes")
 
     def test_veralteter_server_meldet_sich(self):
         # Nach einem Update liegt neuer Code auf der Platte, der Server läuft aber noch mit dem alten.

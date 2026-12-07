@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import re
 import shutil
+import time
 from pathlib import Path
 
 from .speicher import Fehler
+from .verbinden import host_pruefen, port_pruefen
 
 # Häufige Orte für Wortlisten unter Kali/Ubuntu. Nur die, die es wirklich gibt, werden angeboten.
 _WORTLISTEN = [
@@ -44,8 +46,18 @@ def _f(schluessel, art, label, **rest):
     return {"schluessel": schluessel, "art": art, "label": label, **rest}
 
 
-_HASH_DATEI = _f("hashdatei", "datei", "Datei mit den Hashes", pflicht=True,
+_HASH_DATEI = _f("hashdatei", "datei", "Datei mit den Hashes", pflicht=True, hash_einfuegen=True,
                  hinweis="Eine Textdatei, eine Zeile je Hash (so, wie die Aufgabe sie liefert).")
+
+# Gemeinsame Zielfelder für die Web-Tools: Schema, Host, Port. Der Host wird in `_url()` streng geprüft.
+_ZIEL_SCHEMA = _f("schema", "auswahl", "Schema", standard="http", optionen=[
+    {"wert": "http", "text": "http", "args": []},
+    {"wert": "https", "text": "https", "args": []},
+])
+_ZIEL_HOST = _f("host", "host", "Ziel-Host oder IP", pflicht=True,
+                hinweis="Nur eigene oder Übungsziele (OverTheWire, TryHackMe …). Ein einzelner Rechner.")
+_ZIEL_PORT = _f("port", "zahl", "Port (optional)", standard="", min=1, max=65535,
+                hinweis="Leer lassen für 80 (http) bzw. 443 (https).")
 
 WERKZEUGE = [
     {
@@ -56,12 +68,20 @@ WERKZEUGE = [
             _f("format", "auswahl", "Hash-Format", standard="", optionen=[
                 {"wert": "", "text": "automatisch erkennen", "args": []},
                 {"wert": "raw-md5", "text": "raw-MD5", "args": ["--format=raw-md5"]},
+                {"wert": "raw-md4", "text": "raw-MD4", "args": ["--format=raw-md4"]},
                 {"wert": "raw-sha1", "text": "raw-SHA1", "args": ["--format=raw-sha1"]},
+                {"wert": "raw-sha224", "text": "raw-SHA224", "args": ["--format=raw-sha224"]},
                 {"wert": "raw-sha256", "text": "raw-SHA256", "args": ["--format=raw-sha256"]},
-                {"wert": "md5crypt", "text": "md5crypt ($1$)", "args": ["--format=md5crypt"]},
+                {"wert": "raw-sha384", "text": "raw-SHA384", "args": ["--format=raw-sha384"]},
+                {"wert": "raw-sha512", "text": "raw-SHA512", "args": ["--format=raw-sha512"]},
+                {"wert": "md5crypt", "text": "md5crypt ($1$, $apr1$)", "args": ["--format=md5crypt"]},
+                {"wert": "sha256crypt", "text": "sha256crypt ($5$)", "args": ["--format=sha256crypt"]},
                 {"wert": "sha512crypt", "text": "sha512crypt ($6$)", "args": ["--format=sha512crypt"]},
                 {"wert": "bcrypt", "text": "bcrypt ($2$)", "args": ["--format=bcrypt"]},
                 {"wert": "nt", "text": "NTLM", "args": ["--format=nt"]},
+                {"wert": "lm", "text": "LM", "args": ["--format=lm"]},
+                {"wert": "mysql", "text": "MySQL (alt, 16 Zeichen)", "args": ["--format=mysql"]},
+                {"wert": "mysql-sha1", "text": "MySQL 4.1+ (*…)", "args": ["--format=mysql-sha1"]},
             ]),
             _f("wortliste", "wortliste", "Wortliste", pflicht=True),
         ],
@@ -74,12 +94,21 @@ WERKZEUGE = [
             _HASH_DATEI,
             _f("modus", "auswahl", "Hash-Typ", standard="0", optionen=[
                 {"wert": "0", "text": "MD5", "args": ["-m", "0"]},
+                {"wert": "900", "text": "MD4", "args": ["-m", "900"]},
                 {"wert": "100", "text": "SHA1", "args": ["-m", "100"]},
+                {"wert": "1300", "text": "SHA224", "args": ["-m", "1300"]},
                 {"wert": "1400", "text": "SHA256", "args": ["-m", "1400"]},
+                {"wert": "10800", "text": "SHA384", "args": ["-m", "10800"]},
+                {"wert": "1700", "text": "SHA512", "args": ["-m", "1700"]},
                 {"wert": "500", "text": "md5crypt ($1$)", "args": ["-m", "500"]},
+                {"wert": "1600", "text": "Apache md5 ($apr1$)", "args": ["-m", "1600"]},
+                {"wert": "7400", "text": "sha256crypt ($5$)", "args": ["-m", "7400"]},
                 {"wert": "1800", "text": "sha512crypt ($6$)", "args": ["-m", "1800"]},
                 {"wert": "3200", "text": "bcrypt ($2$)", "args": ["-m", "3200"]},
                 {"wert": "1000", "text": "NTLM", "args": ["-m", "1000"]},
+                {"wert": "3000", "text": "LM", "args": ["-m", "3000"]},
+                {"wert": "200", "text": "MySQL (alt, 16 Zeichen)", "args": ["-m", "200"]},
+                {"wert": "300", "text": "MySQL 4.1+ (*…)", "args": ["-m", "300"]},
             ]),
             _f("wortliste", "wortliste", "Wortliste", pflicht=True),
             _f("optimiert", "schalter", "Optimierter Kernel (-O)", an=False, args=["-O"],
@@ -147,6 +176,51 @@ WERKZEUGE = [
         "felder": [_f("datei", "datei", "Programmdatei", pflicht=True)],
         "bauplan": ["checksec", {"wert": "datei", "praefix": "--file="}],
     },
+    {
+        "id": "xxd", "name": "Hexdump (xxd)", "prog": "xxd", "gruppe": "Dateien & Forensik",
+        "wozu": "Zeigt eine Datei Byte für Byte als Hex – gut, um Köpfe und Muster zu lesen.",
+        "felder": [
+            _f("datei", "datei", "Datei", pflicht=True),
+            _f("laenge", "zahl", "Nur die ersten N Bytes", standard=256, min=1, max=100000, flagge="-l",
+               hinweis="Leer lassen für die ganze Datei."),
+        ],
+        "bauplan": ["xxd", {"wert": "laenge"}, {"wert": "datei"}],
+    },
+    {
+        "id": "openssl-dgst", "name": "Prüfsumme (openssl)", "prog": "openssl", "gruppe": "Krypto & Hashes",
+        "wozu": "Berechnet den Hash einer Datei – zum Vergleichen oder als Aufgaben-Eingabe.",
+        "felder": [
+            _f("datei", "datei", "Datei", pflicht=True),
+            _f("algo", "auswahl", "Verfahren", standard="-sha256", optionen=[
+                {"wert": "-sha256", "text": "SHA-256", "args": ["-sha256"]},
+                {"wert": "-sha1", "text": "SHA-1", "args": ["-sha1"]},
+                {"wert": "-md5", "text": "MD5", "args": ["-md5"]},
+                {"wert": "-sha512", "text": "SHA-512", "args": ["-sha512"]},
+            ]),
+        ],
+        "bauplan": ["openssl", "dgst", {"wahl": "algo"}, {"wert": "datei"}],
+    },
+    {
+        "id": "gobuster", "name": "Verzeichnisse finden (gobuster)", "prog": "gobuster", "gruppe": "Web (Übungsziele)",
+        "wozu": "Probiert Pfade aus einer Wortliste gegen einen Webserver und zeigt, was es gibt.",
+        "felder": [
+            _ZIEL_SCHEMA, _ZIEL_HOST, _ZIEL_PORT,
+            _f("wortliste", "wortliste", "Wortliste", pflicht=True),
+            _f("endungen", "text", "Endungen (optional)", pflicht=False, max=60, muster=r"^[A-Za-z0-9,._-]*$",
+               hinweis="Komma-getrennt, z. B. php,txt,html."),
+            _f("unsicher", "schalter", "Zertifikat nicht prüfen (-k)", an=True, args=["-k"],
+               hinweis="Für Übungsmaschinen mit selbstsigniertem Zertifikat."),
+        ],
+        "bauplan": ["gobuster", "dir", "-u", {"url": {"schema": "schema", "host": "host", "port": "port"}},
+                    "-w", {"wert": "wortliste"}, {"wert": "endungen", "praefix": "-x", "trenne": True},
+                    {"wahl": "unsicher"}],
+    },
+    {
+        "id": "whatweb", "name": "Technik erkennen (whatweb)", "prog": "whatweb", "gruppe": "Web (Übungsziele)",
+        "wozu": "Erkennt Server, Framework und CMS einer Webseite – ein guter erster Blick.",
+        "felder": [_ZIEL_SCHEMA, _ZIEL_HOST, _ZIEL_PORT],
+        "bauplan": ["whatweb", {"url": {"schema": "schema", "host": "host", "port": "port"}}],
+    },
 ]
 
 _NACH_ID = {w["id"]: w for w in WERKZEUGE}
@@ -172,8 +246,9 @@ def _feld_wert(feld: dict, roh, daten_ordner: Path):
     if art in ("auswahl", "schalter"):
         if art == "schalter":
             return list(feld["args"]) if _wahr(roh) else []
+        wahl = roh if roh not in (None, "") else feld.get("standard", "")
         for option in feld["optionen"]:
-            if option["wert"] == (roh if roh is not None else ""):
+            if option["wert"] == wahl:
                 return list(option["args"])
         raise Fehler(f"Für „{label}“ ist diese Auswahl nicht vorgesehen.")
 
@@ -188,6 +263,14 @@ def _feld_wert(feld: dict, roh, daten_ordner: Path):
             raise Fehler(f"„{label}“ muss zwischen {feld.get('min', 0)} und {feld.get('max')} liegen.")
         flagge = feld.get("flagge")
         return [flagge, str(zahl)] if flagge else [str(zahl)]
+
+    if art == "host":
+        text = str(roh or "").strip()
+        if not text:
+            if feld.get("pflicht"):
+                raise Fehler(f"Bei „{label}“ fehlt das Ziel.")
+            return []
+        return [host_pruefen(text)]  # genau ein Rechner, keine Bereiche/Optionen
 
     if art in ("datei", "wortliste"):
         text = str(roh or "").strip()
@@ -210,7 +293,8 @@ def _feld_wert(feld: dict, roh, daten_ordner: Path):
             if feld.get("pflicht"):
                 raise Fehler(f"Bei „{label}“ fehlt eine Eingabe.")
             return []
-        if len(text) > feld.get("max", 200) or not _TEXT_MUSTER.match(text):
+        muster = re.compile(feld["muster"]) if feld.get("muster") else _TEXT_MUSTER
+        if len(text) > feld.get("max", 200) or not muster.match(text):
             raise Fehler(f"„{label}“ enthält Zeichen, die hier nicht erlaubt sind.")
         return [text]
 
@@ -219,6 +303,47 @@ def _feld_wert(feld: dict, roh, daten_ordner: Path):
 
 def _wahr(roh) -> bool:
     return roh is True or str(roh).lower() in ("1", "true", "an", "ja")
+
+
+HASH_HOECHSTENS = 65536
+
+
+def hash_speichern(text, daten_ordner: Path) -> str:
+    """Legt einen eingefügten Hash als Datei im Datenordner ab (hashes/), damit John/hashcat ihn lesen können.
+
+    Schreibt nur dorthin, unter einem selbst gewählten Namen. Der Inhalt wird nie ausgeführt.
+    """
+    text = str(text or "").strip()
+    if not text:
+        raise Fehler("Es ist kein Hash eingefügt.")
+    if len(text) > HASH_HOECHSTENS:
+        raise Fehler("Das ist zu lang für eine Hash-Datei.")
+    if "\x00" in text:
+        raise Fehler("Der Text enthält ungültige Zeichen.")
+    ordner = Path(daten_ordner) / "hashes"
+    ordner.mkdir(parents=True, exist_ok=True, mode=0o700)
+    stempel = time.strftime("%Y%m%d-%H%M%S")
+    pfad = ordner / f"hash-{stempel}.txt"
+    n = 2
+    while pfad.exists():
+        pfad = ordner / f"hash-{stempel}-{n}.txt"
+        n += 1
+    pfad.write_text(text + "\n", encoding="utf-8")
+    pfad.chmod(0o600)
+    return str(pfad)
+
+
+def _url(spec: dict, werte: dict) -> str:
+    """Baut aus Schema, geprüftem Host und optionalem Port eine Adresse wie http://10.10.34.7:8080/."""
+    schema = str(werte.get(spec["schema"]) or "http")
+    if schema not in ("http", "https"):
+        raise Fehler("Das Schema muss http oder https sein.")
+    host = host_pruefen(str(werte.get(spec["host"]) or ""))  # wirft, wenn leer oder kein einzelner Rechner
+    adresse = f"{schema}://{host}"
+    port = werte.get(spec.get("port"))
+    if port not in (None, "", 0, "0"):
+        adresse += f":{port_pruefen(port)}"
+    return adresse + spec.get("pfad", "/")
 
 
 def bauen(werkzeug_id: str, werte: dict, daten_ordner: Path) -> dict:
@@ -244,6 +369,8 @@ def bauen(werkzeug_id: str, werte: dict, daten_ordner: Path) -> dict:
                 argv.append(programm)  # das Programm selbst: der aufgelöste Pfad
             else:
                 argv.append(baustein)
+        elif "url" in baustein:
+            argv.append(_url(baustein["url"], werte))
         elif "wahl" in baustein:
             argv.extend(teile.get(baustein["wahl"], []))
         elif "wert" in baustein:

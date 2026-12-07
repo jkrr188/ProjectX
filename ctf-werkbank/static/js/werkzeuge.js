@@ -1,6 +1,7 @@
 // Der Reiter „Werkzeuge“: alles, was man für viele CTFs braucht, an einem Ort und ohne erst ein Ziel
-// anzulegen. Vier Bereiche: Netzwerk (Scan, SSH, Netcat, DNS), Web (Anfragen von Hand), Spickzettel
-// (Befehle je Kategorie mit eingesetztem Ziel) und Einrichtung (fehlende Programme, Geschenk-Paket).
+// anzulegen. Fünf Bereiche: Netzwerk (Scan, SSH, Netcat, DNS), Web (Anfragen von Hand), Knacken & Dateien
+// (installierte Tools mit Formular und Befehlsvorschau), Spickzettel (Befehle je Kategorie mit eingesetztem
+// Ziel) und Einrichtung (fehlende Programme, Geschenk-Paket).
 
 import { api, bild, h, kopieren, melden, spielAktuell, versuchen, zielAktuell, zustand } from "./kern.js";
 import { freieQuelle, scanBereichFuer } from "./scan.js";
@@ -17,7 +18,9 @@ const stand = {
   gruppe: localStorage.getItem("werkbank.wz.gruppe") || SPICK[0].gruppe,
   wahl: new Set(),
   suche: "",
+  kastenSuche: "",  // Suche über die Werkzeuge im Bereich „Knacken & Dateien"
   werkzeug: null,  // id des geöffneten Tools im Bereich „Knacken & Dateien"
+  hashFeld: null,  // offenes „Hash einfügen"-Feld (Schlüssel) im geöffneten Tool
   werte: JSON.parse(localStorage.getItem("werkbank.wz.werte") || "{}"),  // Eingaben je Tool, bleiben erhalten
 };
 stand.ssh = { benutzer: "", host: "", port: "", ...stand.ssh };
@@ -343,6 +346,7 @@ function vorschauBefehl(werkzeug) {
   const teile = [];
   werkzeug.bauplan.forEach((b, n) => {
     if (typeof b === "string") { teile.push(n === 0 ? werkzeug.prog : b); return; }
+    if (b.url) { teile.push(urlVorschau(werkzeug, b.url)); return; }
     if (b.wahl) { teile.push(...feldArgs(werkzeug, felder[b.wahl])); return; }
     if (b.wert) {
       const token = feldArgs(werkzeug, felder[b.wert]);
@@ -355,8 +359,18 @@ function vorschauBefehl(werkzeug) {
   return teile.map((t) => (/[\s"'$]/.test(t) ? `'${t.replace(/'/g, "'\\''")}'` : t)).join(" ");
 }
 
+/** Baut die Adresse für die Vorschau nach – wie `_url()` im Server, nur zum Anzeigen. */
+function urlVorschau(werkzeug, spec) {
+  const feld = (s) => werkzeug.felder.find((f) => f.schluessel === s);
+  const wert = (s) => { const f = feld(s); return f ? String(feldWert(werkzeug, f) || "").trim() : ""; };
+  const schema = wert(spec.schema) || "http";
+  const host = wert(spec.host) || "ziel";
+  const port = wert(spec.port);
+  return `${schema}://${host}${port ? `:${port}` : ""}${spec.pfad || "/"}`;
+}
+
 function fehlendePflicht(werkzeug) {
-  return werkzeug.felder.filter((f) => f.pflicht && ["datei", "wortliste", "text"].includes(f.art)
+  return werkzeug.felder.filter((f) => f.pflicht && ["datei", "wortliste", "text", "host"].includes(f.art)
     && !String(feldWert(werkzeug, f) || "").trim());
 }
 
@@ -378,6 +392,34 @@ function dateiKnopf(werkzeug, feld) {
   }) }, bild("laden", 14), "Datei wählen");
 }
 
+// Bonus: einen Hash direkt einfügen, statt vorher von Hand eine Datei anzulegen.
+// Der Server legt den Text als Datei im Datenordner ab und gibt den Pfad zurück.
+function hashEinfuegenKnopf(werkzeug, feld) {
+  return h("button", { class: "btn", type: "button",
+    onclick: () => { stand.hashFeld = stand.hashFeld === feld.schluessel ? null : feld.schluessel; neu(); } },
+    "Hash einfügen");
+}
+
+function hashEinfuegenFeld(werkzeug, feld) {
+  if (stand.hashFeld !== feld.schluessel) return null;
+  const bereich = h("textarea", { class: "eingabe mono wz-k-hash", rows: 2, spellcheck: false,
+    placeholder: "Hash hier einfügen, z. B. 5f4dcc3b5aa765d61d8327deb882cf99" });
+  const speichern = versuchen(async () => {
+    const text = bereich.value.trim();
+    if (!text) return melden("Es ist noch kein Hash eingefügt.", "fehler");
+    const { pfad } = await api("POST", "/api/hash-datei", { text });
+    feldSetzen(werkzeug, feld.schluessel, pfad);
+    stand.hashFeld = null;
+    neu();
+    melden("Als Datei abgelegt und eingetragen.", "gut");
+  });
+  return h("div", { class: "wz-k-hash-box" }, bereich,
+    h("div", { class: "knopfzeile" },
+      h("button", { class: "btn", type: "button", onclick: speichern }, "Als Datei ablegen"),
+      h("button", { class: "btn leer", type: "button", onclick: () => { stand.hashFeld = null; neu(); } }, "Abbrechen")),
+    h("p", { class: "leise" }, "Der Hash wird als Textdatei in deinem Datenordner gespeichert und oben eingetragen."));
+}
+
 function feldEl(werkzeug, feld) {
   const wert = feldWert(werkzeug, feld);
   const id = `wz-k-${feld.schluessel}`;
@@ -391,13 +433,23 @@ function feldEl(werkzeug, feld) {
   } else if (feld.art === "zahl") {
     eingabe = h("input", { class: "eingabe mono", id, type: "number", min: feld.min, max: feld.max, value: wert,
       oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); neu(); } });
+  } else if (feld.art === "host") {
+    const fund = aktuellesZiel();
+    const eingang = h("input", { class: "eingabe mono", id, value: wert, spellcheck: false, autocomplete: "off",
+      placeholder: "10.10.34.7 oder uebung.example.com",
+      oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value.trim()); vorschauAbgleichen(werkzeug); } });
+    eingabe = h("div", { class: "mit-knoepfen" }, eingang,
+      fund ? h("button", { class: "btn", type: "button", title: `Host von „${fund.ziel.name}“ übernehmen`,
+        onclick: () => { feldSetzen(werkzeug, feld.schluessel, fund.ziel.host); neu(); } }, "Ziel übernehmen") : null);
   } else if (feld.art === "datei" || feld.art === "wortliste") {
     const pfad = h("input", { class: "eingabe mono", id, value: wert, spellcheck: false, autocomplete: "off",
       placeholder: feld.art === "wortliste" ? "/usr/share/wordlists/rockyou.txt" : "/pfad/zur/datei",
       oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); vorschauAbgleichen(werkzeug); } });
     eingabe = h("div", { class: "wz-k-datei" },
       feld.art === "wortliste" && (zustand.wortlisten || []).length ? wortlistenAuswahl(werkzeug, feld, wert) : null,
-      h("div", { class: "mit-knoepfen" }, pfad, dateiKnopf(werkzeug, feld)));
+      h("div", { class: "mit-knoepfen" }, pfad, dateiKnopf(werkzeug, feld),
+        feld.hash_einfuegen ? hashEinfuegenKnopf(werkzeug, feld) : null),
+      feld.hash_einfuegen ? hashEinfuegenFeld(werkzeug, feld) : null);
   } else {
     eingabe = h("input", { class: "eingabe mono", id, type: "text", value: wert, spellcheck: false, autocomplete: "off",
       maxLength: feld.max || 200, oninput: (e) => { feldSetzen(werkzeug, feld.schluessel, e.target.value); vorschauAbgleichen(werkzeug); } });
@@ -456,21 +508,51 @@ function kasten() {
   if (!katalog.length) return [h("section", { class: "abschnitt" }, h("p", { class: "leise" }, "Keine Werkzeuge verfügbar."))];
   const geoeffnet = katalog.find((w) => w.id === stand.werkzeug);
   if (geoeffnet) return werkzeugFormular(geoeffnet);
+
+  const suche = (stand.kastenSuche || "").toLowerCase();
+  const passt = (w) => !suche || `${w.name} ${w.wozu} ${w.gruppe} ${w.prog}`.toLowerCase().includes(suche);
+  const sichtbar = katalog.filter(passt);
   const gruppen = [];
-  for (const w of katalog) {
+  for (const w of sichtbar) {
     let g = gruppen.find((x) => x.name === w.gruppe);
     if (!g) gruppen.push((g = { name: w.gruppe, tools: [] }));
     g.tools.push(w);
   }
   const fehlt = katalog.filter((w) => !zustand.system.werkzeuge[w.prog]?.da).length;
+  const feld = h("input", { class: "eingabe", id: "wz-k-suche", type: "search", value: stand.kastenSuche || "",
+    placeholder: "Werkzeug suchen …", spellcheck: false, autocomplete: "off",
+    oninput: (e) => { stand.kastenSuche = e.target.value; kastenListeAbgleichen(); } });
   return [
-    h("section", { class: "abschnitt" }, h("h3", {}, "Knacken & Dateien"),
-      h("p", { class: "leise" }, "Installierte Tools mit Formular statt Kommandozeile – für Hashes, Dateien, Stego und Binaries. "
-        + (fehlt ? `${fehlt} Tool(s) sind noch nicht installiert; den Weg zeigt der Bereich Einrichtung.` : "Alle sind installiert."))),
-    ...gruppen.map((g) => h("section", { class: "abschnitt" },
-      h("h4", { class: "wz-k-gruppentitel" }, g.name),
-      h("div", { class: "wz-k-raster" }, g.tools.map(werkzeugKarte)))),
+    h("section", { class: "abschnitt" },
+      h("div", { class: "ueber-zeile" }, h("h3", {}, "Knacken & Dateien"),
+        h("span", { class: "wz-k-zahl" }, `${katalog.length} Werkzeuge`)),
+      h("p", { class: "leise" }, "Installierte Tools mit Formular statt Kommandozeile – für Hashes, Dateien, Stego, Binaries und Web-Übungsziele. "
+        + (fehlt ? `${fehlt} sind noch nicht installiert; den Weg zeigt der Bereich Einrichtung.` : "Alle sind installiert.")),
+      h("div", { class: "feld" }, feld)),
+    h("div", { id: "wz-k-liste" }, kastenListe(gruppen)),
   ];
+}
+
+function kastenListe(gruppen) {
+  if (!gruppen.length) return [h("section", { class: "abschnitt" }, h("p", { class: "leise" }, "Dazu gibt es kein Werkzeug."))];
+  return gruppen.map((g) => h("section", { class: "abschnitt" },
+    h("h4", { class: "wz-k-gruppentitel" }, g.name),
+    h("div", { class: "wz-k-raster" }, g.tools.map(werkzeugKarte))));
+}
+
+// Beim Tippen in die Suche nur die Liste tauschen, damit der Fokus im Suchfeld bleibt.
+function kastenListeAbgleichen() {
+  const ziel = document.getElementById("wz-k-liste");
+  if (!ziel) return;
+  const suche = (stand.kastenSuche || "").toLowerCase();
+  const passt = (w) => !suche || `${w.name} ${w.wozu} ${w.gruppe} ${w.prog}`.toLowerCase().includes(suche);
+  const gruppen = [];
+  for (const w of (zustand.werkzeugkasten || []).filter(passt)) {
+    let g = gruppen.find((x) => x.name === w.gruppe);
+    if (!g) gruppen.push((g = { name: w.gruppe, tools: [] }));
+    g.tools.push(w);
+  }
+  ziel.replaceChildren(...kastenListe(gruppen));
 }
 
 // -- Rahmen -------------------------------------------------------------------
