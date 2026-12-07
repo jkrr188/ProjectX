@@ -38,6 +38,7 @@ static func einschlag(welt: Node, punkt: Vector3, normale: Vector3) -> void:
 static func blut(welt: Node, punkt: Vector3, richtung: Vector3, kopf: bool) -> void:
 	var menge := 22 if kopf else 10
 	_partikel(welt, punkt, richtung, _blut(), menge, 3.5 if kopf else 2.2, 0.5, Vector3(0.03, 0.03, 0.03))
+	klang_bei(welt, Klang.fleisch(), punkt, -12.0, randf_range(0.9, 1.2))
 
 
 ## Ausgeworfene Messinghülse mit Physik.
@@ -96,11 +97,20 @@ static func schadenszahl(welt: Node, punkt: Vector3, wert: float, kopf: bool) ->
 
 
 static func _klang(welt: Node, strom: AudioStream, ort: Vector3, lautstaerke: float) -> void:
+	klang_bei(welt, strom, ort, lautstaerke, randf_range(0.9, 1.15))
+
+
+## Einmaliges Geräusch an einem Ort im Raum (mit Hall, wenn es den Bus „Raum“ gibt).
+static func klang_bei(welt: Node, strom: AudioStream, ort: Vector3, lautstaerke := 0.0, tonhoehe := 1.0) -> void:
+	if strom == null or welt == null or not welt.is_inside_tree():
+		return
 	var spieler := AudioStreamPlayer3D.new()
 	spieler.stream = strom
 	spieler.volume_db = lautstaerke
-	spieler.pitch_scale = randf_range(0.9, 1.15)
+	spieler.pitch_scale = tonhoehe
 	spieler.max_distance = 40.0
+	if AudioServer.get_bus_index(&"Raum") >= 0:
+		spieler.bus = &"Raum"
 	welt.add_child(spieler)
 	spieler.global_position = ort
 	spieler.play()

@@ -1,17 +1,20 @@
 class_name Steuerung
 extends Node
-## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit und Grafikstufe.
+## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit, Grafikstufe und Schwierigkeit.
 ## Einstellungen werden in user://einstellungen.cfg gespeichert (~/.local/share/schacht-9/).
 
 const BELEGUNG := {
 	"vor": [KEY_W], "zurueck": [KEY_S], "links": [KEY_A], "rechts": [KEY_D],
 	"springen": [KEY_SPACE], "sprinten": [KEY_SHIFT], "ducken": [KEY_CTRL, KEY_C],
-	"nachladen": [KEY_R], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE], "grafik": [KEY_F2],
+	"nachladen": [KEY_R], "benutzen": [KEY_E], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE], "grafik": [KEY_F2],
+	"szene": [KEY_F3],
 }
 ## Diese Tasten zählen nach dem aufgedruckten Zeichen (deutsches Layout: + neben Ü, - neben .)
 const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
 const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
 const DATEI := "user://einstellungen.cfg"
+const BUNKER := "res://szenen/haupt.tscn"
+const SCHIESSSTAND := "res://szenen/schiessstand.tscn"
 const GRUND_EMPFINDLICHKEIT := 0.0012   ## Bogenmaß pro Mauspunkt bei Stufe 1.0
 const SPERRE_NACH_FANG_MS := 200        ## so lange zählt ein Klick nach dem Zurückholen nicht als Schuss
 
@@ -19,6 +22,7 @@ static var maus_stufe := 1.0
 static var empfindlichkeit := GRUND_EMPFINDLICHKEIT
 static var empfindlichkeit_visier := GRUND_EMPFINDLICHKEIT * 0.7
 static var grafik_stufe := Grafik.HOCH
+static var schwierigkeit := Wellen.Stufe.NORMAL   ## gilt ab der nächsten Partie bzw. Welle
 static var meldung := ""
 static var meldung_bis := 0
 static var _gefangen_seit := 0
@@ -69,6 +73,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		Grafik.anwenden(get_tree(), grafik_stufe)
 		melden("Grafik: %s" % Grafik.NAMEN[grafik_stufe])
 		_speichern()
+	elif event.is_action_pressed("szene"):
+		# zwischen Bunker (Partie) und Schießstand (in Ruhe üben) wechseln
+		var szene := get_tree().current_scene
+		var im_bunker := szene != null and szene.scene_file_path == BUNKER
+		get_tree().paused = false
+		get_tree().change_scene_to_file(SCHIESSSTAND if im_bunker else BUNKER)
 	elif event.is_action_pressed("maus_schneller", true) or event.is_action_pressed("maus_langsamer", true):
 		var faktor := 1.1 if event.is_action("maus_schneller") else 1.0 / 1.1
 		setze_maus_stufe(maus_stufe * faktor)
@@ -102,6 +112,11 @@ static func darf_schiessen() -> bool:
 	return ist_gefangen() and Time.get_ticks_msec() - _gefangen_seit > SPERRE_NACH_FANG_MS
 
 
+static func setze_schwierigkeit(stufe: int) -> void:
+	schwierigkeit = clampi(stufe, 0, Wellen.STUFEN_NAMEN.size() - 1)
+	_speichern()
+
+
 static func melden(text: String) -> void:
 	meldung = text
 	meldung_bis = Time.get_ticks_msec() + 1800
@@ -113,10 +128,12 @@ func _laden() -> void:
 		return
 	setze_maus_stufe(float(cfg.get_value("maus", "stufe", 1.0)))
 	grafik_stufe = clampi(int(cfg.get_value("grafik", "stufe", Grafik.HOCH)), 0, Grafik.NAMEN.size() - 1)
+	schwierigkeit = clampi(int(cfg.get_value("partie", "schwierigkeit", Wellen.Stufe.NORMAL)), 0, Wellen.STUFEN_NAMEN.size() - 1)
 
 
-func _speichern() -> void:
+static func _speichern() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("maus", "stufe", maus_stufe)
 	cfg.set_value("grafik", "stufe", grafik_stufe)
+	cfg.set_value("partie", "schwierigkeit", schwierigkeit)
 	cfg.save(DATEI)

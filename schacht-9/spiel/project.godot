@@ -32,6 +32,7 @@ common/physics_interpolation=true
 
 anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
+occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 environment/volumetric_fog/volume_size=96

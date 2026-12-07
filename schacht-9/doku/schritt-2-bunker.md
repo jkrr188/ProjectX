@@ -1,0 +1,78 @@
+# Schacht 9 – Schritt 2: der Bunker
+
+Stand nach Schritt 2 des [Bauplans](https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb): Bunker-Map mit sechs Bereichen, Licht und
+Nebel, Zombies, Wellen, Punkte, Schotte und HUD. Diese Seite erklärt, wie die Teile zusammenhängen und wo man etwas ändert.
+
+## Grundriss
+
+```
+                [Reaktorhalle]
+                /            \
+  [Labor] ── Schott      Schott ── [Generatorraum]
+     |                                   |
+   Schott                              Schott
+     |                                   |
+  [Lager] ── Schott ─ [Eingang] ─ Schott ── [Kantine]
+```
+
+Meter, Boden auf y = 0, Norden ist −z. Alles steht in `spiel/skripte/bunker/plan.gd`:
+
+| Konstante | Inhalt |
+|---|---|
+| `RAEUME` | Rechtecke mit Höhe und Bodenart; Gänge haben `gang = true`. Wo zwei Räume aneinanderliegen, entsteht von selbst ein Durchgang. |
+| `SCHOTTE` | Welche Bereiche ein Schott trennt und was es kostet (750 / 1000 / 1250). Die Lage ergibt sich aus dem Durchgang. |
+| `EINSTIEGE` | Lüftungsschächte, Rohre und Bodengitter, aus denen Zombies kommen, je Bereich. |
+
+Wer alle Schotte öffnet, kann im Kreis laufen. `test_ablauf.gd` prüft, dass Räume nicht überlappen, alles zusammenhängt und jeder
+Einstieg in seinem Bereich liegt.
+
+## Wer macht was
+
+| Datei | Aufgabe |
+|---|---|
+| `bunker.gd` | Hauptszene: baut Räume und Wände aus dem Grundriss, Umgebung (Nebel, SDFGI, SSR), Navigationsnetz, startet die Partie |
+| `bau.gd` | Baukasten: Blöcke, Zylinder, Modelle. Alles Feste landet in `hindernisse` – daraus wird das Navigationsnetz gebacken |
+| `stoffe.gd` | Materialien (Beton, nasser Boden, Fliesen, Metall, Glas, Leuchtflächen), prozedural und zwischengespeichert |
+| `beleuchtung.gd` | Neonröhren, Hängelampen, Notlicht, Scheinwerfer, Rundumlicht; Stromnetz mit Einschalt-Folge und Flackern |
+| `einrichtung.gd` | Möbel, Maschinen, Tanks, Reaktor, Schilder und Lampen je Bereich; Geräusche der Umgebung |
+| `schott.gd`, `kaufpunkt.gd` | Panzerschott und alles, was man mit E benutzt (Schott, Munitionsschrank, Stromhebel) |
+| `einstieg.gd` | Schacht, Rohr oder Gitter mit Staubwolke; liefert Startlage und Ausgang für Zombies |
+| `regie.gd` | Wellen-Modus: schickt Zombies aus offenen Bereichen, verbucht Punkte, holt Nachzügler näher, meldet das Ende |
+| `../zombie.gd` | Zombie: auftauchen, Wegfindung mit Ausweichen, Schlag, Trefferreaktion, Tod |
+
+Die Zahlen des Wellen-Modus (Anzahl, Leben, Tempo, Schaden je Schwierigkeit) stehen in `skripte/logik/wellen.gd`,
+Punkte in `logik/konto.gd`, das Leben des Spielers in `logik/gesundheit.gd`.
+
+## Regeln, die man kennen muss
+
+- **Licht bleibt im Raum.** Jeder Bereich hat eine Render-Ebene (`Bunker.ebene_von`), Lampen beleuchten nur ihre Ebene plus
+  Effekte, Waffe und Zombies. Vor dem Bauen `bau.ebene` setzen und Lampen über `Beleuchtung` anlegen.
+- **Fest heißt: über `Bau`.** Nur was über `bau.block(…)`, `bau.modell(…)` oder `bau.kollision(…)` entsteht, kennt die
+  Wegfindung. Nach dem Öffnen eines Schotts wird das Netz neu gebacken (`navigation_backen`).
+- **Am Netz oder nicht.** `am_netz = true` (Standard) heißt: dunkel, bis der Hebel im Generatorraum umgelegt ist. Notlampen und
+  Scheinwerfer brennen immer.
+- **Kollisionsebenen:** 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körper.
+
+## Leistung
+
+Ziel sind mindestens 100 fps in 2560 × 1440 auf einer RTX 4060. Dafür: Verdecker an allen Wänden und Decken (was hinter Wänden
+liegt, wird nicht gezeichnet), Lampen blenden mit dem Abstand aus, nur wenige werfen Schatten, Materialien werden geteilt.
+Die Grafikstufen (F2, `skripte/grafik.gd`) schalten ab: Ultra alles, Hoch ohne SSIL und mit halb aufgelöster globaler
+Beleuchtung, Mittel ohne SDFGI, Leistung zusätzlich ohne Schatten, SSR und SSAO und mit FSR 2.
+
+Gemessen wird auf Jonis Rechner – die Bau-Umgebung hat keine Grafikkarte.
+
+## Sichtkontrolle ohne Grafikkarte
+
+```bash
+xvfb-run -a godot --path schacht-9/spiel --rendering-method gl_compatibility --resolution 1280x720 --windowed \
+  --script res://tests/foto.gd -- /tmp/fotos strom=1 "ansichten=labor:-17.5:-15.5:45;reaktor:0:-18:0"
+```
+
+Der Kompatibilitäts-Renderer zeigt Aufbau, Licht und HUD, aber weder SDFGI noch Volumen-Nebel oder Spiegelungen.
+
+## Noch nicht drin (kommt laut Bauplan später)
+
+Weitere Waffen, Wandkauf, Zufallskiste und Werkbank (Schritt 3), Upgrade-Maschine (4), Spezialgegner und Bosse (5),
+Karten, Zauber und Skilltree (6), Run-Modus (7), Menüs und Abendmodus (8). Die Schwierigkeit wählt man bis dahin nach dem Tod
+mit 1/2/3.

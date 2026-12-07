@@ -1,6 +1,10 @@
 class_name Spieler
 extends CharacterBody3D
 ## Ich-Perspektive: Gehen, Sprinten, Ducken, Springen, Umsehen, Kopfwippen und Rückstoß der Kamera.
+## Dazu Leben (heilt nach kurzer Ruhe), Tod und die Benutzen-Taste E für Kaufpunkte.
+
+signal verletzt(menge: float, von: Vector3)
+signal gestorben
 
 const TEMPO_GEHEN := 4.5
 const TEMPO_SPRINT := 7.0
@@ -13,6 +17,7 @@ const SPRUNG := 4.6
 const KOPF_STEHEN := 1.62
 const KOPF_DUCKEN := 1.0
 const ANTEIL_BLEIBT := 0.35   ## Teil des Rückstoßes, der die Blickrichtung dauerhaft hebt
+const BLICK_WINKEL := 0.55    ## Kaufpunkt gilt als „im Blick“ ab diesem Skalarprodukt (etwa 57°)
 
 @export var start_waffe: WaffenDaten
 
@@ -20,6 +25,10 @@ var kopf: Node3D
 var kamera: Camera3D
 var waffe: Waffe
 var schritt_phase := 0.0
+var gesundheit := Gesundheit.new()
+var tot := false
+## Kaufpunkt, auf den der Spieler gerade schaut und der nah genug ist (oder null)
+var kaufpunkt: Kaufpunkt
 
 var _blick := Vector2.ZERO        ## x = Gier (Grad), y = Nick (Grad)
 var _rueckstoss := Vector2.ZERO   ## federt zurück
@@ -30,6 +39,9 @@ var _neigung := 0.0
 var _landung := 0.0
 var _war_am_boden := true
 var _kopf_hoehe := KOPF_STEHEN
+var _schritt_nr := 0
+var _geraeusch: AudioStreamPlayer
+var _schritte: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -62,10 +74,15 @@ func _ready() -> void:
 		waffe = Waffe.new()
 		kamera.add_child(waffe)
 		waffe.einrichten(start_waffe, self, kamera)
+	_geraeusch = AudioStreamPlayer.new()
+	_geraeusch.max_polyphony = 3
+	add_child(_geraeusch)
+	_schritte = AudioStreamPlayer.new()
+	add_child(_schritte)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Steuerung.ist_gefangen():
+	if event is InputEventMouseMotion and Steuerung.ist_gefangen() and not tot:
 		var zielt := waffe.zielen if waffe else 0.0
 		var e := lerpf(Steuerung.empfindlichkeit, Steuerung.empfindlichkeit_visier, zielt)
 		_blick.x -= event.relative.x * e * 57.2958
@@ -73,8 +90,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var eingabe := Input.get_vector("links", "rechts", "vor", "zurueck") if Steuerung.ist_gefangen() else Vector2.ZERO
-	_duckt = Input.is_action_pressed("ducken") and Steuerung.ist_gefangen()
+	var steuert := Steuerung.ist_gefangen() and not tot
+	var eingabe := Input.get_vector("links", "rechts", "vor", "zurueck") if steuert else Vector2.ZERO
+	_duckt = Input.is_action_pressed("ducken") and steuert
 	var richtung := (Basis(Vector3.UP, deg_to_rad(_blick.x)) * Vector3(eingabe.x, 0, eingabe.y)).normalized()
 	var ziel_tempo := TEMPO_GEHEN
 	if _duckt:
@@ -90,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():
-		if Input.is_action_just_pressed("springen") and Steuerung.ist_gefangen() and not _duckt:
+		if Input.is_action_just_pressed("springen") and steuert and not _duckt:
 			velocity.y = SPRUNG
 	else:
 		velocity.y -= _schwerkraft * delta
@@ -104,20 +122,93 @@ func _physics_process(delta: float) -> void:
 	var tempo := horizontal_tempo()
 	if is_on_floor() and tempo > 0.3:
 		schritt_phase += delta * tempo * 1.9
+		var nr := int(schritt_phase / PI)
+		if nr != _schritt_nr:
+			_schritt_nr = nr
+			if not _duckt:
+				_spiele(Klang.schritt(), -20.0 if tempo < TEMPO_SPRINT * 0.8 else -15.0, randf_range(0.9, 1.1), _schritte)
 	_neigung = lerpf(_neigung, -eingabe.x * 1.2, 1.0 - exp(-delta * 8.0))
 
 
 func _process(delta: float) -> void:
+	if not tot:
+		gesundheit.tick(delta)
+		_kaufpunkt_suchen()
+		if kaufpunkt and Input.is_action_just_pressed("benutzen") and Steuerung.ist_gefangen():
+			if not kaufpunkt.benutzen(self):
+				_spiele(Klang.absage(), -8.0)
 	_rueckstoss = Rueckstoss.erholen(_rueckstoss, delta, 9.0)
 	_landung = move_toward(_landung, 0.0, delta * 4.0)
-	var hoehe := KOPF_DUCKEN if _duckt else KOPF_STEHEN
+	var hoehe := 0.35 if tot else (KOPF_DUCKEN if _duckt else KOPF_STEHEN)
 	var zielt := waffe.zielen if waffe else 0.0
 	var wipp := clampf(horizontal_tempo() / TEMPO_GEHEN, 0.0, 1.6) * lerpf(1.0, 0.25, zielt) if is_on_floor() else 0.0
-	_kopf_hoehe = lerpf(_kopf_hoehe, hoehe, 1.0 - exp(-delta * 12.0))
+	_kopf_hoehe = lerpf(_kopf_hoehe, hoehe, 1.0 - exp(-delta * (2.5 if tot else 12.0)))
 	var fuesse := get_global_transform_interpolated().origin
 	kopf.global_position = fuesse + Vector3(0, _kopf_hoehe - absf(sin(schritt_phase)) * 0.035 * wipp - ease(_landung, 0.5) * 0.08, 0)
 	kopf.rotation_degrees = Vector3(_blick.y + _rueckstoss.y, _blick.x + _rueckstoss.x, 0.0)
-	kamera.rotation_degrees.z = _neigung + sin(schritt_phase * 0.5) * 0.35 * wipp
+	kamera.rotation_degrees.z = _neigung + sin(schritt_phase * 0.5) * 0.35 * wipp + (_todes_neigung if tot else 0.0)
+
+
+var _todes_neigung := 0.0
+
+
+## Schlag eines Zombies. von = Ort des Angreifers (für die Richtungsanzeige im HUD).
+func schaden_nehmen(menge: float, von: Vector3) -> void:
+	if tot or menge <= 0.0:
+		return
+	var toedlich := gesundheit.schaden(menge)
+	# Kopf ruckt vom Schlag weg
+	_rueckstoss += Vector2(randf_range(-2.5, 2.5), randf_range(2.0, 3.5))
+	_spiele(Klang.spieler_treffer(), -4.0, randf_range(0.9, 1.05))
+	verletzt.emit(menge, von)
+	if toedlich:
+		sterben()
+
+
+func sterben() -> void:
+	if tot:
+		return
+	tot = true
+	gesundheit.tot = true
+	gesundheit.wert = 0.0
+	kaufpunkt = null
+	_todes_neigung = randf_range(-35.0, 35.0)
+	if waffe:
+		waffe.visible = false
+	gestorben.emit()
+
+
+## Sucht den nächsten Kaufpunkt in Reichweite, auf den die Kamera ungefähr zeigt.
+func _kaufpunkt_suchen() -> void:
+	kaufpunkt = null
+	var auge := kamera.global_position
+	var blick := -kamera.global_basis.z
+	var bester := -1.0
+	for k in get_tree().get_nodes_in_group(Kaufpunkt.GRUPPE):
+		var p := k as Kaufpunkt
+		if not p.aktiv:
+			continue
+		var weg := p.global_position - auge
+		var abstand := weg.length()
+		if abstand > p.reichweite:
+			continue
+		var winkel := blick.dot(weg / maxf(abstand, 0.001))
+		# nahe Punkte auch mit etwas schrägem Blick, damit man nicht genau zielen muss
+		var schwelle := BLICK_WINKEL - 0.25 * (1.0 - abstand / p.reichweite)
+		var wert := winkel - abstand * 0.05
+		if winkel >= schwelle and wert > bester:
+			bester = wert
+			kaufpunkt = p
+
+
+func _spiele(strom: AudioStream, lautstaerke: float, tonhoehe := 1.0, spieler: AudioStreamPlayer = null) -> void:
+	var s := spieler if spieler else _geraeusch
+	if strom == null or s == null:
+		return
+	s.stream = strom
+	s.volume_db = lautstaerke
+	s.pitch_scale = tonhoehe
+	s.play()
 
 
 ## Wird von der Waffe pro Schuss aufgerufen (Grad).
@@ -128,6 +219,8 @@ func rueckstoss_geben(kick: Vector2) -> void:
 
 
 func sprintet() -> bool:
+	if tot:
+		return false
 	var eingabe := Input.get_vector("links", "rechts", "vor", "zurueck") if Steuerung.ist_gefangen() else Vector2.ZERO
 	return sprintet_mit(eingabe) and horizontal_tempo() > TEMPO_GEHEN * 0.8
 

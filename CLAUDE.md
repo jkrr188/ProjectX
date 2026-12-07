@@ -1,6 +1,6 @@
 # Hinweise für Claude
 
-Monorepo: ein Ordner pro Projekt (`lernzentrum/`, `playground/`, `app-generator/`, `lerntyp-test/`, `ctf-werkbank/`). Projekte sind
+Monorepo: ein Ordner pro Projekt (`lernzentrum/`, `playground/`, `app-generator/`, `lerntyp-test/`, `ctf-werkbank/`, `schacht-9/`). Projekte sind
 unabhängig – keine Imports zwischen den Ordnern. Neue Projekte bekommen einen eigenen Ordner und
 einen Eintrag in der Tabelle der Haupt-`README.md`.
 
@@ -91,3 +91,16 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
   eingegebene Programmlisten nur gegen `system.PAKETE` erlauben. Spickzettel-Befehle stehen in `static/js/spick.js`
   (Platzhalter `{ziel}`, `{datei}`), jeder Eintrag nennt sein Programm aus `system.PROGRAMME`.
 - Tests: `python3 ctf-werkbank/tests/test_werkbank.py` und `node ctf-werkbank/tests/test_codec.mjs` – beide müssen grün sein.
+
+## Schacht 9 (`schacht-9/`)
+
+Zombie-Survival-Shooter in Godot 4.7.2 (Forward+, GDScript), Linux-App. Bauplan und Stand: `schacht-9/README.md`, Aufbau des Bunkers:
+`schacht-9/doku/schritt-2-bunker.md`. Tests: `python3 schacht-9/pruefen.py` (lädt Godot bei Bedarf selbst) – muss grün sein.
+
+- Szenen bauen sich aus Code auf (keine großen `.tscn`): Map in `spiel/skripte/bunker/` (Grundriss in `plan.gd`, alles Feste über
+  `Bau`, damit Kollision und Navigationsnetz stimmen), reine Rechenlogik in `spiel/skripte/logik/` mit Tests in `spiel/tests/test_logik.gd`.
+  Was im Bunker passiert, prüft `spiel/tests/test_ablauf.gd` – neue Mechaniken dort mit aufnehmen.
+- `pruefen.py` wertet jede Godot-Zeile mit `ERROR:` oder `SCRIPT ERROR` als rot, auch Warnungen beim Beenden.
+- Jede Lampe beleuchtet nur die Render-Ebene ihres Bereichs (`Bunker.ebene_von`), sonst scheint Licht durch Wände. Neue Lampen über `Beleuchtung`.
+- Nur frei lizenzierte Assets (CC0, CC-BY, MIT), jede Quelle in `spiel/CREDITS.md`. Keine Herstellernamen, nichts aus CoD.
+- Ohne Grafikkarte: Sichtkontrolle mit `spiel/tests/foto.gd` unter Xvfb (Kompatibilitäts-Renderer, ohne SDFGI und Nebel). Bildrate misst Joni.

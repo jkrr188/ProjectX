@@ -1,0 +1,372 @@
+class_name Bunker
+extends Node3D
+## Hauptszene: baut den Forschungsbunker aus dem Grundriss (BunkerPlan), richtet Licht, Nebel und
+## Wegfindung ein und startet eine Partie im Wellen-Modus.
+
+const PISTOLE := preload("res://daten/waffen/dienstpistole.tres")
+const MUNITION_PREIS := 250
+
+var bau: Bau
+var licht: Beleuchtung
+var konto := Konto.new()
+var spieler: Spieler
+var hud: Hud
+var regie: Regie
+var schotte: Array[Schott] = []
+var einstiege: Array[Einstieg] = []
+var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
+var umgebung: Environment
+
+var _navigation: NavigationRegion3D
+var _backt := false
+var _nochmal_backen := false
+var _sonden: Array[ReflectionProbe] = []
+var _hall: Array[Dictionary] = []          ## Geräusche der Umgebung: {zeit, klang, orte}
+var _zufall := RandomNumberGenerator.new()
+
+
+## Render-Ebene eines Bereichs (Ebenen 4 bis 9).
+static func ebene_von(bereich: int) -> int:
+	return 1 << (3 + bereich)
+
+
+func _ready() -> void:
+	_zufall.randomize()
+	_hall_bus()
+	bau = Bau.new(self)
+	licht = Beleuchtung.new(bau)
+	add_child(licht)
+	_umgebung()
+	for i in BunkerPlan.RAEUME.size():
+		_raum(i)
+	var einrichtung := Einrichtung.new(self)
+	einrichtung.alles()
+	_schotte()
+	_einstiege()
+	_navigation_anlegen()
+	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
+	Klang.vorbereiten()
+	spieler = Spieler.new()
+	spieler.start_waffe = PISTOLE
+	spieler.position = BunkerPlan.START
+	add_child(spieler)
+	spieler.gestorben.connect(_spieler_gestorben)
+	regie = Regie.new(self)
+	add_child(regie)
+	hud = Hud.new()
+	add_child(hud)
+	hud.verbinden(spieler.waffe)
+	hud.verbinden_partie(self)
+	licht.strom_ist_an.connect(_strom_ist_an)
+
+
+func _process(delta: float) -> void:
+	for h in _hall:
+		h.zeit -= delta
+		if h.zeit <= 0.0:
+			h.zeit = _zufall.randf_range(h.abstand.x, h.abstand.y)
+			_umgebungsklang(h)
+
+
+# --- Umgebung ----------------------------------------------------------------------------------
+
+func _umgebung() -> void:
+	var u := Environment.new()
+	u.background_mode = Environment.BG_COLOR
+	u.background_color = Color(0.01, 0.012, 0.015)
+	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	u.ambient_light_color = Color(0.32, 0.38, 0.48)
+	u.ambient_light_energy = 0.25
+	u.tonemap_mode = Environment.TONE_MAPPER_AGX
+	u.tonemap_exposure = 1.1
+	u.sdfgi_enabled = true
+	u.sdfgi_use_occlusion = true
+	u.sdfgi_energy = 1.0
+	u.sdfgi_cascades = 4
+	u.sdfgi_min_cell_size = 0.2
+	u.ssr_enabled = true
+	u.ssr_max_steps = 96
+	u.ssr_fade_in = 0.1
+	u.ssr_fade_out = 2.5
+	u.ssr_depth_tolerance = 0.3
+	u.ssao_enabled = true
+	u.ssao_radius = 1.4
+	u.ssao_intensity = 2.2
+	u.ssil_enabled = true
+	u.glow_enabled = true
+	u.glow_intensity = 0.7
+	u.glow_bloom = 0.06
+	u.glow_hdr_threshold = 1.1
+	u.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	u.volumetric_fog_enabled = true
+	u.volumetric_fog_density = 0.024
+	u.volumetric_fog_albedo = Color(0.75, 0.8, 0.85)
+	u.volumetric_fog_anisotropy = 0.35
+	u.volumetric_fog_length = 48.0
+	u.volumetric_fog_ambient_inject = 0.15
+	u.adjustment_enabled = true
+	u.adjustment_contrast = 1.08
+	u.adjustment_saturation = 0.92
+	umgebung = u
+	var welt := WorldEnvironment.new()
+	welt.environment = u
+	welt.add_to_group(Grafik.GRUPPE_UMGEBUNG)
+	add_child(welt)
+
+
+## Hall für alle Geräusche im Raum (Schritte der Zombies, Schotte, Tropfen …).
+func _hall_bus() -> void:
+	if AudioServer.get_bus_index(&"Raum") >= 0:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, &"Raum")
+	AudioServer.set_bus_send(i, &"Master")
+	var hall := AudioEffectReverb.new()
+	hall.room_size = 0.7
+	hall.damping = 0.45
+	hall.wet = 0.28
+	hall.dry = 0.9
+	hall.spread = 0.8
+	hall.predelay_msec = 30.0
+	AudioServer.add_bus_effect(i, hall)
+
+
+# --- Räume -------------------------------------------------------------------------------------
+
+## Wandgestaltung je Raum: Grundstoff, Sockel (Farbe oder Fliesen) und Höhe des Sockels.
+func _stil(raum: Dictionary) -> Dictionary:
+	var beton := Stoffe.beton(Color(0.42, 0.41, 0.39), 0.85, 0.35)
+	match raum.name:
+		"eingang", "gang_lager", "gang_kantine":
+			return {"wand": beton, "sockel": Stoffe.farbe(Color(0.16, 0.24, 0.24)), "hoehe": 1.4, "streifen": true}
+		"lager":
+			return {"wand": Stoffe.beton(Color(0.38, 0.38, 0.37), 0.9, 0.3), "sockel": Stoffe.farbe(Color(0.2, 0.25, 0.32)), "hoehe": 1.6, "streifen": true}
+		"kantine":
+			return {"wand": Stoffe.beton(Color(0.5, 0.48, 0.44), 0.85, 0.35), "sockel": Stoffe.fliesen(Color(0.66, 0.68, 0.6), 0.25), "hoehe": 1.8, "streifen": false}
+		"labor", "gang_labor":
+			return {"wand": Stoffe.beton(Color(0.55, 0.56, 0.55), 0.8, 0.35), "sockel": Stoffe.fliesen(Color(0.78, 0.82, 0.82), 0.25), "hoehe": 2.2, "streifen": false}
+		"generator", "gang_generator":
+			return {"wand": Stoffe.beton(Color(0.36, 0.35, 0.33), 0.9, 0.3), "sockel": Stoffe.farbe(Color(0.42, 0.17, 0.1)), "hoehe": 1.3, "streifen": true}
+		"reaktor", "gang_reaktor_west", "gang_reaktor_ost":
+			return {"wand": Stoffe.beton(Color(0.3, 0.3, 0.3), 0.9, 0.25), "sockel": Stoffe.warnstreifen(), "hoehe": 0.6, "streifen": false}
+	return {"wand": beton, "sockel": null, "hoehe": 0.0, "streifen": false}
+
+
+func _raum(i: int) -> void:
+	var raum: Dictionary = BunkerPlan.RAEUME[i]
+	var r: Rect2 = raum.rechteck
+	var h: float = raum.hoehe
+	var w := BunkerPlan.WAND
+	bau.ebene = ebene_von(raum.bereich)
+	var mitte := Vector3(r.get_center().x, 0, r.get_center().y)
+	var boden: Material
+	match raum.boden:
+		"fliesen":
+			boden = Stoffe.fliesen(Color(0.5, 0.52, 0.5) if raum.name == "kantine" else Color(0.66, 0.7, 0.7), 0.4, true)
+		_:
+			boden = Stoffe.nasser_boden()
+	var b := bau.block(mitte + Vector3(0, -0.25, 0), Vector3(r.size.x, 0.5, r.size.y), boden)
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bau.block(mitte + Vector3(0, h + 0.25, 0), Vector3(r.size.x + 2 * w, 0.5, r.size.y + 2 * w), Stoffe.beton(Color(0.2, 0.2, 0.2), 0.9, 0.4))
+	_verdecker(mitte + Vector3(0, h + 0.25, 0), Vector3(r.size.x, 0.5, r.size.y))
+	var stil := _stil(raum)
+	for seite in BunkerPlan.seiten(r):
+		_wand(i, seite, stil)
+	if not raum.get("gang", false):
+		var sonde := ReflectionProbe.new()
+		sonde.size = Vector3(r.size.x, h, r.size.y)
+		sonde.position = mitte + Vector3(0, h / 2.0, 0)
+		sonde.box_projection = true
+		sonde.interior = true
+		sonde.update_mode = ReflectionProbe.UPDATE_ONCE
+		sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		add_child(sonde)
+		_sonden.append(sonde)
+
+
+func _wand(i: int, seite: Dictionary, stil: Dictionary) -> void:
+	var raum: Dictionary = BunkerPlan.RAEUME[i]
+	var h: float = raum.hoehe
+	var laengs: bool = seite.seite in ["n", "s"]
+	var ueberstand := BunkerPlan.WAND if laengs and not raum.get("gang", false) else 0.0
+	var t: float = seite.von - ueberstand
+	for d in BunkerPlan.durchgaenge(i, seite):
+		_wandstueck(seite, t, d.von, 0.0, h, stil)
+		if d.hoehe < h:
+			_wandstueck(seite, d.von, d.bis, d.hoehe, h, stil, false)
+		t = d.bis
+	_wandstueck(seite, t, seite.bis + ueberstand, 0.0, h, stil)
+
+
+func _wandstueck(seite: Dictionary, a: float, b: float, y0: float, y1: float, stil: Dictionary, sockel := true) -> void:
+	if b - a < 0.01 or y1 - y0 < 0.01:
+		return
+	var w := BunkerPlan.WAND
+	var n: Vector3 = seite.normale
+	var laengs: bool = seite.seite in ["n", "s"]
+	var ort := BunkerPlan.punkt(seite, (a + b) / 2.0, (y0 + y1) / 2.0) + n * (w / 2.0)
+	var groesse := Vector3(b - a, y1 - y0, w) if laengs else Vector3(w, y1 - y0, b - a)
+	bau.block(ort, groesse, stil.wand)
+	_verdecker(ort, groesse)
+	if sockel and stil.sockel and stil.hoehe > 0.0:
+		var sh: float = stil.hoehe
+		var s_ort := BunkerPlan.punkt(seite, (a + b) / 2.0, sh / 2.0) - n * 0.02
+		var s_groesse := Vector3(b - a, sh, 0.04) if laengs else Vector3(0.04, sh, b - a)
+		bau.block(s_ort, s_groesse, stil.sockel, false, 0.0, false)
+		if stil.streifen:
+			var st_ort := BunkerPlan.punkt(seite, (a + b) / 2.0, sh + 0.03) - n * 0.025
+			var st_groesse := Vector3(b - a, 0.06, 0.05) if laengs else Vector3(0.05, 0.06, b - a)
+			bau.block(st_ort, st_groesse, Stoffe.farbe(Color(0.75, 0.6, 0.12)), false, 0.0, false)
+
+
+## Verdecker für die Verdeckungsrechnung: was hinter Wänden liegt, wird gar nicht erst gezeichnet.
+func _verdecker(ort: Vector3, groesse: Vector3) -> void:
+	var v := OccluderInstance3D.new()
+	var box := BoxOccluder3D.new()
+	box.size = groesse
+	v.occluder = box
+	v.position = ort
+	add_child(v)
+
+
+# --- Schotte, Einstiege, Kaufpunkte -------------------------------------------------------------
+
+func _schotte() -> void:
+	for daten in BunkerPlan.SCHOTTE:
+		var lage := BunkerPlan.schott_lage(daten.von, daten.nach)
+		if lage.is_empty():
+			push_error("Kein Durchgang für Schott %s" % [daten])
+			continue
+		var s := Schott.new()
+		add_child(s)
+		s.bauen(lage, daten, konto, ebene_von(daten.von) | ebene_von(daten.nach))
+		s.geoeffnet.connect(_schott_offen)
+		schotte.append(s)
+
+
+func _schott_offen(s: Schott) -> void:
+	for bereich in [s.von, s.nach]:
+		if not offen.get(bereich, false):
+			offen[bereich] = true
+			if hud:
+				hud.ansage("%s geöffnet" % BunkerPlan.NAMEN[bereich])
+	navigation_backen()
+
+
+func _einstiege() -> void:
+	for daten in BunkerPlan.EINSTIEGE:
+		bau.ebene = ebene_von(daten.bereich)
+		var e := Einstieg.new()
+		add_child(e)
+		e.bauen(bau, daten)
+		einstiege.append(e)
+
+
+## Munitionsschrank: füllt die Reserve der aktuellen Waffe auf.
+func munitionsschrank(ort: Vector3, normale: Vector3) -> Kaufpunkt:
+	var k := Kaufpunkt.new()
+	k.einrichten("Munition auffüllen", MUNITION_PREIS, konto, 2.2)
+	k.position = ort + normale * 0.3 + Vector3(0, 1.3, 0)
+	k.pruefung = func(sp: Spieler) -> String:
+		return "Munition ist voll" if sp.waffe and sp.waffe.munition_voll() else ""
+	k.benutzt.connect(func(sp: Spieler):
+		sp.waffe.munition_auffuellen()
+		Effekte.klang_bei(self, Klang.kaufen(), k.global_position, -4.0))
+	add_child(k)
+	return k
+
+
+## Hebel im Generatorraum: schaltet den Strom ein (kostenlos, nur einmal).
+func stromhebel(k: Kaufpunkt) -> void:
+	k.einrichten("Strom einschalten", 0, konto, 2.4)
+	k.benutzt.connect(func(_sp):
+		k.aktiv = false
+		licht.strom_an()
+		Effekte.klang_bei(self, Klang.strom(), licht.generator, 0.0))
+
+
+func _strom_ist_an() -> void:
+	if hud:
+		hud.ansage("Der Strom ist an")
+	for s in _sonden:
+		s.max_distance += 0.001   # Spiegelungen neu aufnehmen, jetzt mit Licht
+	for h in _hall:
+		if h.get("strom", false):
+			h.aktiv = true
+
+
+# --- Wegfindung --------------------------------------------------------------------------------
+
+func _navigation_anlegen() -> void:
+	_navigation = NavigationRegion3D.new()
+	add_child(_navigation)
+	navigation_backen()
+
+
+## Backt das Navigationsnetz aus allen festen Teilen; geschlossene Schotte sind Wände.
+func navigation_backen() -> void:
+	if _backt:
+		_nochmal_backen = true
+		return
+	_backt = true
+	var quelle := NavigationMeshSourceGeometryData3D.new()
+	for h in bau.hindernisse:
+		quelle.add_faces(_quader(h.groesse), h.xform)
+	for s in schotte:
+		if not s.offen:
+			var g := Vector3(s.breite, s.hoehe, Schott.DICKE + 0.1)
+			quelle.add_faces(_quader(g), s.transform * Transform3D(Basis.IDENTITY, Vector3(0, s.hoehe / 2.0, 0)))
+	var netz := NavigationMesh.new()
+	# Werte als Vielfache der Zellgröße, sonst rundet Godot sie mit Warnung
+	netz.agent_radius = 0.5
+	netz.agent_height = 1.75
+	netz.agent_max_climb = 0.25
+	netz.agent_max_slope = 40.0
+	netz.cell_size = 0.25
+	netz.cell_height = 0.25
+	netz.region_min_size = 4.0
+	NavigationServer3D.bake_from_source_geometry_data_async(netz, quelle, func():
+		_navigation.navigation_mesh = netz
+		_backt = false
+		if _nochmal_backen:
+			_nochmal_backen = false
+			navigation_backen())
+
+
+func navigation_bereit() -> bool:
+	return _navigation.navigation_mesh != null and _navigation.navigation_mesh.get_polygon_count() > 0
+
+
+static func _quader(g: Vector3) -> PackedVector3Array:
+	var h := g / 2.0
+	var p := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
+	var seiten := [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]
+	var flaechen := PackedVector3Array()
+	for s in seiten:
+		flaechen.append_array([p[s[0]], p[s[1]], p[s[2]], p[s[0]], p[s[2]], p[s[3]]])
+	return flaechen
+
+
+# --- Klänge der Umgebung -----------------------------------------------------------------------
+
+## Wiederkehrendes Geräusch an zufälligen Orten (Tropfen, fernes Poltern).
+func umgebungsgeraeusch(klaenge: Array, orte: Array, abstand: Vector2, lautstaerke := -12.0, nur_mit_strom := false) -> void:
+	_hall.append({"klaenge": klaenge, "orte": orte, "abstand": abstand, "lautstaerke": lautstaerke,
+		"zeit": _zufall.randf_range(abstand.x, abstand.y), "aktiv": not nur_mit_strom, "strom": nur_mit_strom})
+
+
+func _umgebungsklang(h: Dictionary) -> void:
+	if not h.aktiv or spieler == null:
+		return
+	var ort: Vector3 = h.orte[_zufall.randi() % h.orte.size()]
+	if ort.distance_to(spieler.global_position) > 30.0:
+		return
+	Effekte.klang_bei(self, h.klaenge[_zufall.randi() % h.klaenge.size()], ort, h.lautstaerke, _zufall.randf_range(0.85, 1.1))
+
+
+# --- Ende ---------------------------------------------------------------------------------------
+
+func _spieler_gestorben() -> void:
+	regie.spieler_gestorben()
