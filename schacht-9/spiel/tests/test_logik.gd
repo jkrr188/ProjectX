@@ -26,6 +26,9 @@ func _alle() -> void:
 	teste_schaden(pistole)
 	teste_magazin(pistole)
 	teste_rueckstoss(pistole)
+	teste_wellen(pistole)
+	teste_konto()
+	teste_gesundheit()
 	for methode in get_method_list():
 		if String(methode.name).begins_with("teste_szene_"):
 			call(methode.name, pistole)
@@ -35,6 +38,81 @@ func _alle() -> void:
 	else:
 		printerr("%d von %d Prüfungen fehlgeschlagen" % [fehler, anzahl])
 	quit(1 if fehler else 0)
+
+
+func teste_wellen(p: WaffenDaten) -> void:
+	pruefe(Wellen.anzahl(1) == 6 and Wellen.anzahl(10) == 35, "Zombies pro Welle laut Tabelle")
+	pruefe(Wellen.anzahl(11) == 38 and Wellen.anzahl(20) == 65, "ab Welle 11 drei mehr pro Welle")
+	pruefe(Wellen.anzahl(0) == 0, "Welle 0 hat keine Zombies")
+	var kopfschuss := Schaden.berechne(p, &"kopf", 10.0)
+	for stufe in Wellen.Stufe.values():
+		pruefe(Wellen.leben(1, stufe) <= kopfschuss, "Welle 1 fällt mit einem Kopfschuss (%s)" % Wellen.STUFEN_NAMEN[stufe])
+	pruefe(Wellen.leben(2, Wellen.Stufe.NORMAL) <= kopfschuss, "Welle 2 auf Normal: ein Kopfschuss reicht noch")
+	pruefe(Wellen.leben(3, Wellen.Stufe.NORMAL) > kopfschuss, "ab Welle 3 braucht es mehr als einen Kopfschuss")
+	var vorher := 0.0
+	for w in range(1, 31):
+		var l := Wellen.leben(w, Wellen.Stufe.NORMAL)
+		pruefe(l > vorher, "Leben steigt mit jeder Welle (Welle %d)" % w)
+		vorher = l
+	pruefe(Wellen.leben(5, Wellen.Stufe.LEICHT) < Wellen.leben(5, Wellen.Stufe.NORMAL), "Leicht hat weniger Leben")
+	pruefe(Wellen.leben(5, Wellen.Stufe.SCHWER) > Wellen.leben(5, Wellen.Stufe.NORMAL), "Schwer hat mehr Leben")
+	nahe(Wellen.schaden(Wellen.Stufe.LEICHT), 20.0, "Leicht: halber Schaden")
+	nahe(Wellen.schaden(Wellen.Stufe.SCHWER), 60.0, "Schwer: anderthalbfacher Schaden")
+	for w in range(1, 25):
+		for stufe in Wellen.Stufe.values():
+			var a := Wellen.anteile(w, stufe)
+			nahe(a.x + a.y + a.z, 1.0, "Anteile der Gangarten ergeben 1 (Welle %d)" % w)
+	pruefe(Wellen.gang(1, Wellen.Stufe.NORMAL, 0.99) == Wellen.Gang.SCHLURFEN, "Welle 1: alle schlurfen")
+	pruefe(Wellen.gang(12, Wellen.Stufe.NORMAL, 0.99) == Wellen.Gang.RENNEN, "Welle 12: es wird gerannt")
+	pruefe(Wellen.gang(5, Wellen.Stufe.LEICHT, 0.99) == Wellen.Gang.SCHLURFEN, "Leicht: Welle 5 noch gemütlich")
+	pruefe(Wellen.tempo(Wellen.Gang.RENNEN, 1.0) < Spieler.TEMPO_SPRINT, "Rennende sind langsamer als der sprintende Spieler")
+	pruefe(Wellen.tempo(Wellen.Gang.SCHLURFEN, 0.0) > 0.5, "Schlurfer bewegen sich")
+	pruefe(Wellen.abstand(1) > Wellen.abstand(8) and Wellen.abstand(40) >= 0.5, "Zombies rücken mit den Wellen dichter nach")
+	pruefe(Wellen.max_gleichzeitig(Wellen.Stufe.LEICHT) < Wellen.max_gleichzeitig(Wellen.Stufe.SCHWER), "Schwer: mehr gleichzeitig")
+
+
+func teste_konto() -> void:
+	var k := Konto.new()
+	pruefe(k.stand == 500, "Start mit 500 Punkten")
+	pruefe(Konto.wert(&"koerper", false) == 10, "Treffer bringt 10")
+	pruefe(Konto.wert(&"kopf", true) == 100, "Kopfschuss-Kill bringt 100")
+	pruefe(Konto.wert(&"koerper", true) == 60, "Kill bringt 60")
+	pruefe(Konto.wert(&"glied", true) == 50, "Kill über Arm oder Bein bringt 50")
+	var meldungen := []
+	k.geaendert.connect(func(stand, aenderung): meldungen.append([stand, aenderung]))
+	k.fuer_treffer(&"kopf", true)
+	pruefe(k.stand == 600 and k.verdient == 100, "Gutschrift landet auf dem Konto")
+	pruefe(not k.ausgeben(750), "Zu teuer wird abgelehnt")
+	pruefe(k.stand == 600, "Abgelehnter Kauf ändert nichts")
+	pruefe(k.ausgeben(250) and k.stand == 350, "Kauf bucht ab")
+	pruefe(k.ausgeben(0) and k.stand == 350, "Kostenloses geht immer")
+	pruefe(not k.ausgeben(-5), "Negative Kosten gibt es nicht")
+	k.gutschrift(0)
+	pruefe(meldungen.size() == 2 and meldungen[1] == [350, -250], "Änderungen werden gemeldet (%s)" % [meldungen])
+
+
+func teste_gesundheit() -> void:
+	var g := Gesundheit.new()
+	pruefe(not g.schaden(Wellen.schaden(Wellen.Stufe.NORMAL)), "Ein Schlag tötet nicht")
+	nahe(g.wert, 60.0, "Schlag zieht 40 ab")
+	g.tick(Gesundheit.VERZOEGERUNG - 0.1)
+	nahe(g.wert, 60.0, "Keine Heilung direkt nach dem Schlag")
+	for i in 120:
+		g.tick(1.0 / 60.0)
+	pruefe(g.wert > 60.0, "Danach heilt es")
+	for i in 600:
+		g.tick(1.0 / 60.0)
+	nahe(g.wert, Gesundheit.MAX, "Heilt bis voll, nicht darüber")
+	g.schaden(40.0)
+	g.schaden(40.0)
+	pruefe(g.schaden(40.0) and g.tot, "Drei Schläge auf Normal töten")
+	pruefe(not g.schaden(40.0), "Tote sterben nicht zweimal")
+	g.tick(10.0)
+	nahe(g.wert, 0.0, "Tote heilen nicht")
+	var leicht := Gesundheit.new()
+	for i in 4:
+		leicht.schaden(Wellen.schaden(Wellen.Stufe.LEICHT))
+	pruefe(not leicht.tot, "Auf Leicht überlebt man vier Schläge am Stück")
 
 
 func teste_schaden(p: WaffenDaten) -> void:

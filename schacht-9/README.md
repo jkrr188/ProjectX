@@ -22,16 +22,20 @@ unzip schacht-9.zip && cd schacht-9
 python3 installieren.py              # entfernen: python3 installieren.py --entfernen
 ```
 
+Ohne entpackte Zip geht es auch direkt aus dem Repo: `python3 schacht-9/installieren.py` sucht die neueste
+`schacht-9*.zip` im Download-Ordner; `python3 schacht-9/installieren.py --bauen` baut die App vorher selbst.
+Godot muss dafür nicht installiert sein (es gibt kein `apt`-Paket): `bauen.py` lädt Godot 4.7.2 nach
+`~/.cache/schacht-9/` und holt aus dem Vorlagenpaket nur die Linux-Vorlage (rund 75 MB statt 1,3 GB).
+
 Steuerung: WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen ·
 R nachladen · Esc Pause · F11 Vollbild
 
 ## Entwickeln
 
 ```bash
-export GODOT=/pfad/zu/Godot_v4.7.2-stable_linux.x86_64           # Export-Vorlagen 4.7.2 müssen installiert sein
+export GODOT=/pfad/zu/Godot_v4.7.2-stable_linux.x86_64           # optional; sonst sucht/lädt bauen.py Godot selbst
 $GODOT --path schacht-9/spiel                                      # im Editor öffnen bzw. starten
-$GODOT --headless --path schacht-9/spiel --script res://tests/test_logik.gd   # Logik-Tests
-python3 schacht-9/tests/test_installieren.py                       # Tests des Installationsskripts
+python3 schacht-9/tests/pruefen.py                                 # alle Tests, streng: jeder Skriptfehler zählt als rot
 python3 schacht-9/bauen.py                                         # App exportieren → build/schacht-9.zip
 ```
 
@@ -39,7 +43,7 @@ Aufbau von `spiel/`:
 
 | Ordner | Inhalt |
 |---|---|
-| `skripte/logik/` | Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin) – headless getestet |
+| `skripte/logik/` | Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit) – headless getestet |
 | `skripte/` | Spieler, Waffe, HUD, Effekte, Klänge (prozedural), Zombie-Ziele, Testraum, Eingabe |
 | `daten/waffen/` | Waffenwerte als Ressourcen (`WaffenDaten`) |
 | `assets/` | Modelle von Quaternius (CC0), siehe `CREDITS.md` |
