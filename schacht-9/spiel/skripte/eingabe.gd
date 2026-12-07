@@ -1,5 +1,6 @@
+class_name Steuerung
 extends Node
-## Legt die Tastenbelegung an und kümmert sich um Mausfang, Pause und Vollbild.
+## Autoload „Eingabe“. Legt die Tastenbelegung an und kümmert sich um Mausfang, Pause und Vollbild.
 
 const BELEGUNG := {
 	"vor": [KEY_W], "zurueck": [KEY_S], "links": [KEY_A], "rechts": [KEY_D],
@@ -8,8 +9,8 @@ const BELEGUNG := {
 }
 const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
 
-var empfindlichkeit := 0.0022
-var empfindlichkeit_visier := 0.0015
+static var empfindlichkeit := 0.0022
+static var empfindlichkeit_visier := 0.0015
 
 
 func _ready() -> void:
@@ -53,5 +54,5 @@ func _notification(what: int) -> void:
 		get_tree().paused = true
 
 
-func ist_gefangen() -> bool:
+static func ist_gefangen() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED

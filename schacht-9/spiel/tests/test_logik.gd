@@ -77,3 +77,25 @@ func teste_rueckstoss(p: WaffenDaten) -> void:
 	for i in 10:
 		b = Rueckstoss.erholen(b, 0.01, 10.0)
 	nahe(a.y, b.y, "Erholen bildratenunabhängig")
+
+
+func teste_szene_klang(_p: WaffenDaten) -> void:
+	var s := Klang.schuss()
+	pruefe(s is AudioStreamWAV and s.data.size() > 1000 and s.mix_rate == 44100, "Schussklang wird erzeugt")
+	pruefe(Klang.schuss() == s, "Klang wird zwischengespeichert")
+	for k in [Klang.klick(), Klang.treffer(), Klang.kopfschuss(), Klang.kill(), Klang.magazin_raus(), Klang.magazin_rein(), Klang.schlitten(), Klang.einschlag()]:
+		pruefe(k.data.size() > 100, "Klang hat Daten")
+
+
+func teste_szene_zombie(p: WaffenDaten) -> void:
+	var z := ZielZombie.new()
+	z.modell = ""
+	var zaehler := [0]
+	z.getoetet.connect(func(): zaehler[0] += 1)
+	z.leben = 100.0
+	var kopf := Schaden.berechne(p, &"kopf", 5.0)
+	pruefe(not z.nimm_schaden(kopf, &"kopf"), "erster Kopfschuss tötet nicht")
+	pruefe(z.nimm_schaden(kopf, &"kopf"), "zweiter Kopfschuss tötet")
+	pruefe(not z.nimm_schaden(kopf, &"kopf"), "Treffer auf Tote zählt nicht")
+	pruefe(zaehler[0] == 1, "getoetet genau einmal (%d)" % zaehler[0])
+	z.free()
