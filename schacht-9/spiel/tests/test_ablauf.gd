@@ -26,6 +26,8 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	await teste_tarnung_im_testraum()
 	Engine.time_scale = 1.0
+	await teste_sonderwaffen_im_testraum()
+	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
@@ -148,6 +150,7 @@ func teste_bunker() -> void:
 	await teste_munition(b)
 	await teste_wandkauf(b)
 	await teste_werkbank(b)
+	await teste_rohrpost(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_tod(b)
@@ -303,7 +306,8 @@ func _wandkauf(b: Bunker, waffe: String) -> Wandkauf:
 
 
 func teste_wandkauf(b: Bunker) -> void:
-	pruefe(b.wandkaeufe.size() == Arsenal.ALLE.size() - 1, "jede Waffe außer der Dienstpistole hängt an einer Wand (%d)" % b.wandkaeufe.size())
+	pruefe(b.wandkaeufe.size() == Arsenal.ALLE.size() - 1 - Arsenal.SONDER.size(),
+		"jede Waffe außer Dienstpistole und Sonderwaffen hängt an einer Wand (%d)" % b.wandkaeufe.size())
 	var karte := b.get_world_3d().navigation_map
 	var im_eingang := 0
 	for w in b.wandkaeufe:
@@ -678,6 +682,140 @@ func teste_tarnung_im_testraum() -> void:
 	current_scene = null
 	for i in 6:
 		await physics_frame
+
+
+# --- Rohrpost und Sonderwaffen -------------------------------------------------------------------
+
+func teste_rohrpost(b: Bunker) -> void:
+	var netz := b.rohrpost
+	pruefe(netz.stationen.size() == 4, "vier Stationen der Rohrpost (%d)" % netz.stationen.size())
+	var karte := b.get_world_3d().navigation_map
+	var bereiche := {}
+	for st in netz.stationen:
+		pruefe(st.bereich >= 0 and st.bereich != BunkerPlan.EINGANG, "Rohrpost steht in einem Bereich hinter einem Schott (%d)" % st.bereich)
+		bereiche[st.bereich] = true
+		var vorn := st.global_position + st.global_basis.z * 1.0
+		vorn.y = 0.0
+		var nah := NavigationServer3D.map_get_closest_point(karte, vorn)
+		pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor der Rohrpost in %s ist Platz" % BunkerPlan.NAMEN[st.bereich])
+	pruefe(bereiche.size() == 4, "jede Station in einem anderen Bereich")
+	var st := netz.aktiv
+	pruefe(st != null and st.bereich == BunkerPlan.LAGER, "die Kapsel liegt zuerst im Lager")
+	if st == null:
+		return
+	for andere in netz.stationen:
+		if andere != st:
+			pruefe(not andere.aktiv and andere.zustand == Rohrpost.Zustand.LEER, "an den anderen Stationen liegt keine Kapsel")
+	var sp := b.spieler
+	# die Regie ruht, solange die Rohrpost läuft (sonst kommen neue Zombies, auch aus dem Labor, das hier kurz offen ist)
+	b.regie.set_physics_process(false)
+	for k: Zombie in b.regie.lebend.duplicate():
+		k.zurueckziehen()
+	Engine.time_scale = 4.0
+	b.konto.gutschrift(5000)
+	var vorher := b.konto.stand
+	netz.grenze = 99
+	pruefe(st.aktiv and st.zustand == Rohrpost.Zustand.BEREIT, "Rohrpost ist bereit")
+	pruefe(st.benutzen(sp), "Rohrpost ziehen")
+	pruefe(b.konto.stand == vorher - Rohrpostnetz.PREIS, "Ziehen kostet %d Punkte" % Rohrpostnetz.PREIS)
+	pruefe(not st.aktiv and st.zustand == Rohrpost.Zustand.LAEUFT, "während die Waffen rattern, geht nichts")
+	pruefe(await warte_bis(func(): return st.zustand == Rohrpost.Zustand.ANGEBOT, Rohrpostnetz.LAUF + 2.0), "eine Waffe bleibt liegen")
+	var waffe := st.angebot
+	pruefe(waffe != null and not sp.arsenal.hat(waffe), "die Rohrpost liefert eine Waffe, die man nicht trägt")
+	st.vorbereiten(sp)
+	pruefe(waffe != null and st.text == "%s nehmen" % waffe.name and st.kosten == 0, "Nehmen kostet nichts (%s)" % st.text)
+	pruefe(st.benutzen(sp) and waffe != null and sp.arsenal.hat(waffe), "gezogene Waffe nehmen")
+	pruefe(st.zustand == Rohrpost.Zustand.BEREIT and st.aktiv, "danach ist die Kapsel wieder bereit")
+	# Störung: die Punkte kommen zurück, die Kapsel zieht in einen anderen offenen Bereich
+	b.offen[BunkerPlan.LABOR] = true
+	netz.grenze = netz.zuege + 1
+	vorher = b.konto.stand
+	pruefe(st.benutzen(sp), "noch einmal ziehen")
+	pruefe(await warte_bis(func(): return netz.aktiv != st and netz.aktiv.zustand == Rohrpost.Zustand.BEREIT, Rohrpostnetz.LAUF + 8.0),
+		"bei einer Störung zieht die Kapsel um")
+	pruefe(b.konto.stand == vorher, "Störung: die Punkte gibt es zurück (%d → %d)" % [vorher, b.konto.stand])
+	pruefe(b.offen.get(netz.aktiv.bereich, false) and netz.aktiv.bereich != BunkerPlan.LAGER, "neue Station liegt in einem offenen Bereich")
+	pruefe(st.zustand == Rohrpost.Zustand.LEER and not st.aktiv, "die alte Station ist leer")
+	b.offen.erase(BunkerPlan.LABOR)
+	Engine.time_scale = 1.0
+	b.regie.set_physics_process(true)
+
+
+## Sonderwaffen im Testraum: Bohrer durch eine Reihe, Niete nagelt an die Wand, Zerleger zerlegt.
+func teste_sonderwaffen_im_testraum() -> void:
+	if current_scene:
+		current_scene.queue_free()
+	for i in 3:
+		await process_frame
+	var raum := _testraum()
+	root.add_child(raum)
+	current_scene = raum
+	for i in 6:
+		await physics_frame
+	var sp: Spieler = raum.get_node("Spieler")
+	sp.set_process(false)
+	var treffer := [0]
+	# 1) Bohrkopf: fräst sich durch drei Zombies hintereinander und bleibt in der Wand stecken
+	var reihe: Array[Zombie] = []
+	for z in [5.5, 4.2, 2.9]:
+		reihe.append(_stehender(raum, sp, Vector3(0, 0.05, z), 400.0))
+	var bohrer := sp.arsenal.geben(Arsenal.daten("bohrkopf"), false)
+	bohrer.getroffen.connect(func(_a): treffer[0] += 1)
+	await _zielen(sp, reihe[0].global_position + Vector3(0, 1.1, 0))
+	pruefe(bohrer.schiessen(), "Bohrkopf schießt")
+	pruefe(raum.find_children("*", "Geschoss", true, false).size() == 1, "ein Bohrer fliegt")
+	pruefe(await warte_bis(func(): return reihe.all(func(z: Zombie): return z.leben < 400.0), 4.0),
+		"der Bohrer trifft alle drei Zombies (%s)" % [reihe.map(func(z: Zombie): return z.leben)])
+	pruefe(treffer[0] >= 3, "Trefferanzeige meldet die Bohrer-Treffer (%d)" % treffer[0])
+	pruefe(await warte_bis(func(): return raum.find_children("*", "Geschoss", true, false).is_empty(), 4.0), "der Bohrer endet in der Wand")
+	for z in reihe:
+		z.zurueckziehen()
+	# 2) Nietkanone: tötet und nagelt den Zombie an die Wand dahinter
+	var opfer := _stehender(raum, sp, Vector3(0, 0.05, 3.2), 60.0)
+	var niete := sp.arsenal.geben(Arsenal.daten("nietkanone"), false)
+	await _zielen(sp, opfer.global_position + Vector3(0, 1.2, 0))
+	pruefe(niete.schiessen(), "Nietkanone schießt")
+	pruefe(await warte_bis(opfer.ist_tot, 1.0), "die Niete tötet")
+	await warte(0.5)
+	pruefe(is_instance_valid(opfer) and opfer.global_position.z < 1.0, "der Zombie hängt an der Wand (z = %.2f)" % opfer.global_position.z)
+	# 3) Zerleger: der Getroffene zerfällt in Kästen, die weiterfliegen
+	var ziel := _stehender(raum, sp, Vector3(0, 0.05, 4.5), 40.0)
+	var zerleger := sp.arsenal.geben(Arsenal.daten("zerleger"), false)
+	await _zielen(sp, ziel.global_position + Vector3(0, 1.2, 0))
+	pruefe(zerleger.schiessen(), "Zerleger schießt")
+	pruefe(ziel.ist_tot() and not ziel.visible, "der Zerlegte ist in seine Kästen zerfallen")
+	pruefe(raum.find_children("*", "Geschoss", true, false).size() >= Sonderwaffen.SPLITTER, "Kästen fliegen als Splitter")
+	await warte(0.3)
+	raum.queue_free()
+	current_scene = null
+	for i in 6:
+		await physics_frame
+
+
+## Zombie, der still steht (für Schusstests).
+func _stehender(welt: Node3D, sp: Spieler, ort: Vector3, leben: float) -> Zombie:
+	var z := Zombie.new().einrichten({"sorte": ZombieKoerper.VARIANTEN[0], "leben": leben, "tempo": 1.0,
+		"gang": Wellen.Gang.SCHLURFEN, "schaden": 0.0, "ziel": sp})
+	welt.add_child(z)
+	z.global_position = ort
+	z.rotation.y = PI
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	z.set_physics_process(false)
+	return z
+
+
+func _zielen(sp: Spieler, punkt: Vector3) -> void:
+	for i in 2:
+		await process_frame
+	var richtung := (punkt - sp.kamera.global_position).normalized()
+	sp._blick = Vector2(rad_to_deg(atan2(-richtung.x, -richtung.z)), rad_to_deg(asin(richtung.y)))
+	sp._process(0.0)
+	sp.waffe.zielen = 1.0
+	sp.waffe.werte.streuung_visier = 0.0
+	sp.waffe._abklingen = 0.0
+	for i in 2:
+		await process_frame
 
 
 func teste_tod(b: Bunker) -> void:

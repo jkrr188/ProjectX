@@ -14,6 +14,7 @@ var regie: Regie
 var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
 var werkbank: Werkbank
+var rohrpost := Rohrpostnetz.new()          ## Zufallskiste: Stationen der Rohrpost, die Kapsel zieht um
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
 var umgebung: Environment
@@ -47,6 +48,8 @@ func _ready() -> void:
 	licht = Beleuchtung.new(bau)
 	add_child(licht)
 	_umgebung()
+	add_child(rohrpost)
+	rohrpost.offen = func(bereich: int) -> bool: return offen.get(bereich, false)
 	for i in BunkerPlan.RAEUME.size():
 		_raum(i)
 	var einrichtung := Einrichtung.new(self)
@@ -69,6 +72,9 @@ func _ready() -> void:
 	hud.verbinden(spieler.waffe)
 	hud.verbinden_partie(self)
 	licht.strom_ist_an.connect(_strom_ist_an)
+	if not rohrpost.stationen.is_empty():
+		rohrpost.starten(rohrpost.stationen[0])   # die erste Station steht im Lager
+		rohrpost.umgezogen.connect(func(st: Rohrpost): hud.ansage("Die Rohrpost ist jetzt in: %s" % BunkerPlan.NAMEN[st.bereich]))
 
 
 func _process(delta: float) -> void:
@@ -344,6 +350,15 @@ func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
 	add_child(werkbank)
 	werkbank.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	return werkbank
+
+
+## Station der Rohrpost (Zufallskiste); boden liegt auf der Wandlinie, normale zeigt in den Raum, hoehe = Raumhöhe.
+func rohrpost_station(boden: Vector3, normale: Vector3, hoehe: float) -> Rohrpost:
+	var r := Rohrpost.new()
+	add_child(r)
+	r.aufstellen(bau, boden, normale, konto, hoehe, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	rohrpost.anmelden(r)
+	return r
 
 
 ## Hebel im Generatorraum: schaltet den Strom ein (kostenlos, nur einmal).

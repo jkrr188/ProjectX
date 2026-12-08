@@ -42,6 +42,8 @@ static func preis_von(id: String) -> int:
 static func passt(id: String, d: WaffenDaten) -> String:
 	if d == null or not ALLE.has(id):
 		return "Keine Waffe"
+	if d.sonder != "":
+		return "Passt nicht an Sonderwaffen"
 	var kennung := Arsenal.kennung(d)
 	match id:
 		"zielfernrohr":

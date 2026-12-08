@@ -88,10 +88,7 @@ func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> 
 
 
 func _baue_modell() -> void:
-	if daten.modell != "" and ResourceLoader.exists(daten.modell):
-		_modell = (load(daten.modell) as PackedScene).instantiate()
-	else:
-		_modell = Node3D.new()
+	_modell = modell_von(daten)
 	var s := daten.skala
 	_modell.scale = Vector3.ONE * s
 	_modell.rotation_degrees = Vector3(0, 90, 0)   # Lauf zeigt nach -Z
@@ -151,6 +148,15 @@ func _baue_modell() -> void:
 	_muendung.add_child(_blitz_netz)
 	_anbau = Node3D.new()
 	_halter.add_child(_anbau)
+
+
+## Modell einer Waffe: aus assets/waffen oder, bei Sonderwaffen, aus Code (Sonderwaffen.modell). Auch für die Waffenwand.
+static func modell_von(d: WaffenDaten) -> Node3D:
+	if d.sonder != "":
+		return Sonderwaffen.modell(d.sonder)
+	if d.modell != "" and ResourceLoader.exists(d.modell):
+		return (load(d.modell) as PackedScene).instantiate()
+	return Node3D.new()
 
 
 ## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
@@ -281,11 +287,14 @@ func schiessen() -> bool:
 	_blitz_netz.rotation.z = randf() * TAU
 	_tritt = 1.0
 	spieler.rueckstoss_geben(rueckstoss.schuss(werte).lerp(rueckstoss.schuss(werte) * 0.55, zielen))
-	_schuss_strahlen()
+	if werte.sonder != "":
+		Sonderwaffen.schuss(self)   # Rohrpost-Waffen: eigener Schuss (Strahl, Niete, Bohrer)
+	else:
+		_schuss_strahlen()
 	if werte.repetieren:
 		# Pumpgun: kurz nach dem Knall durchladen, dabei fliegt die Hülse
 		get_tree().create_timer(0.24, false).timeout.connect(_durchladen)
-	elif not werte.ist_schrot():
+	elif not werte.ist_schrot() and werte.sonder == "":
 		Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 	geschossen.emit()
@@ -583,6 +592,25 @@ func _laser_aktualisieren() -> void:
 
 func position_visier() -> Vector3:
 	return _pos_visier
+
+
+## Wo die Mündung gerade ist (Geschosse der Sonderwaffen starten dort ihr Bild).
+func muendung_ort() -> Vector3:
+	return _muendung.global_position
+
+
+## Trefferanzeige und Klang für Treffer, die nicht aus dem eigenen Strahl kommen (Geschosse und Splitter der Sonderwaffen).
+func treffer_melden(art: int) -> void:
+	if not is_inside_tree():
+		return
+	getroffen.emit(art)
+	match art:
+		KILL:
+			_spiele_klein(Klang.kill(), 1.0)
+		KOPF:
+			_spiele_klein(Klang.kopfschuss(), randf_range(0.97, 1.05))
+		_:
+			_spiele_klein(Klang.treffer(), randf_range(0.95, 1.1))
 
 
 ## Position zwischen Hüfte, Visier und Sprint; Schwanken, Wippen, Rückstoß und Nachladekippen.

@@ -363,6 +363,8 @@ func _lager() -> void:
 	# Wandwaffen: Pumpgun an der Südwand, Doppelflinte an der Ostwand neben dem Gang
 	bunker.wandkauf("pumpgun", _s(Vector3(-25.0, 0, 12)), Vector3(0, 0, -1))
 	bunker.wandkauf("doppelflinte", _s(Vector3(-14, 0, 8.4)), Vector3(-1, 0, 0))
+	# Rohrpost an der Westwand zwischen den Regalreihen (hier liegt die Kapsel zu Beginn)
+	bunker.rohrpost_station(_s(Vector3(-34, 0, 2.5)), Vector3(1, 0, 0), 6.0)
 	_rohr(_s(Vector3(-33.5, 5.4, -6)), _s(Vector3(-33.5, 5.4, 12)), 0.14)
 
 
@@ -409,6 +411,7 @@ func _labor() -> void:
 	_rohr(_s(Vector3(-34, 4.1, -31.6)), _s(Vector3(-16, 4.1, -31.6)), 0.1)
 	# Sturmgewehr an der Südwand neben dem Gang zum Lager
 	bunker.wandkauf("sturmgewehr", _s(Vector3(-19.5, 0, -14)), Vector3(0, 0, -1))
+	bunker.rohrpost_station(_s(Vector3(-16, 0, -23.5)), Vector3(-1, 0, 0), 4.5)
 
 
 func _tank(fuss: Vector3, farbe: Color) -> void:
@@ -518,6 +521,7 @@ func _reaktor() -> void:
 	_palette(_s(Vector3(6.5, 0, -41.5)), 30.0)
 	bau.modell(PROPS + "barrel.gltf", _s(Vector3(-10.8, 0, -18.0)), 0.0, 1.15)
 	bau.modell(PROPS + "barrel.gltf", _s(Vector3(-10.9, 0, -19.0)), 50.0, 1.15)
+	bunker.rohrpost_station(_s(Vector3(-8, 0, -46)), Vector3(0, 0, 1), 10.0)
 	_schild("REAKTORHALLE", _s(Vector3(0, 7.5, -45.97)), Vector3(0, 0, 1), 0.02, Color(0.85, 0.85, 0.8, 0.75))
 	_schild("ACHTUNG STRAHLUNG", _s(Vector3(0, 6.4, -45.97)), Vector3(0, 0, 1), 0.008, Color(0.95, 0.75, 0.15, 0.85))
 	# Flutlichter oben an den Wänden, aufs Zentrum gerichtet
@@ -665,6 +669,7 @@ func _kantine() -> void:
 	_rohr(_s(Vector3(14, 3.6, 11.55)), _s(Vector3(34, 3.6, 11.55)), 0.1)
 	# Wandwaffe: Maschinenpistole an der Westwand (die Schnellfeuerpistole hängt jetzt in der Werkstatt)
 	bunker.wandkauf("maschinenpistole", _s(Vector3(14, 0, 1.2)), Vector3(1, 0, 0))
+	bunker.rohrpost_station(_s(Vector3(24.5, 0, -6)), Vector3(0, 0, 1), 4.0)
 
 
 func _esstisch(ort: Vector3) -> void:

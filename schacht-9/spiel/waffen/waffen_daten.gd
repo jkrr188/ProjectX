@@ -30,6 +30,7 @@ extends Resource
 @export var halten: Vector3 = Vector3.ZERO  ## Verschiebung in der Hand (lange Waffen tiefer und weiter rechts)
 @export var visier_abstand: float = 0.24     ## beim Zielen: Griff so weit vor dem Auge (lange Waffen: Schaft unter der Wange)
 @export var fov_visier: float = 46.0         ## Sichtfeld beim Zielen (Optiken der Werkbank vergrößern)
+@export var sonder: String = ""             ## Sonderwaffe aus der Rohrpost (zerleger, nietkanone, bohrkopf): eigener Schuss und Modell aus Code
 
 
 func ist_schrot() -> bool:

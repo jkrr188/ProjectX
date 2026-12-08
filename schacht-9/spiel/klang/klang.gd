@@ -15,6 +15,10 @@ const SCHUSS := {
 	"mp": {"druck": 120.0, "knall": 75.0, "koerper": 22.0, "dauer": 0.5, "tief": 2.4, "laut": 0.62, "saat": 44},
 	"gedaempft": {"druck": 150.0, "knall": 140.0, "koerper": 45.0, "dauer": 0.3, "tief": 1.4, "laut": 0.38, "saat": 71},
 	"gewehr": {"druck": 75.0, "knall": 48.0, "koerper": 16.0, "dauer": 0.75, "tief": 3.4, "laut": 0.72, "saat": 57},
+	# Sonderwaffen aus der Rohrpost; „surren“ legt einen fallenden Ton darüber (Hz)
+	"zerleger": {"druck": 210.0, "knall": 95.0, "koerper": 30.0, "dauer": 0.7, "tief": 1.2, "laut": 0.5, "saat": 88, "surren": 1500.0},
+	"niete": {"druck": 52.0, "knall": 130.0, "koerper": 22.0, "dauer": 0.45, "tief": 4.8, "laut": 0.78, "saat": 99},
+	"bohrer": {"druck": 40.0, "knall": 60.0, "koerper": 6.0, "dauer": 0.9, "tief": 5.0, "laut": 0.62, "saat": 111, "surren": 260.0},
 }
 
 static var _cache := {}
@@ -223,6 +227,7 @@ static func _schuss(w: Dictionary) -> AudioStreamWAV:
 	var tief_stark: float = w.tief
 	var laut: float = w.laut
 	var ausklang_ab := 4.0 / dauer
+	var surren: float = w.get("surren", 0.0)
 	for i in n:
 		var t := float(i) / RATE
 		var r := z.randf_range(-1.0, 1.0)
@@ -232,7 +237,8 @@ static func _schuss(w: Dictionary) -> AudioStreamWAV:
 		var druck := sin(TAU * (druck_hz - druck_hz * 0.55 * t) * t) * exp(-t * 18.0) * 0.9
 		hall += (r - hall) * 0.03
 		var ausklang := hall * 1.6 * exp(-t * ausklang_ab) * smoothstep(0.0, 0.03, t)
-		p[i] = (knall * 0.9 + koerper + druck + ausklang) * laut
+		var ton := sin(TAU * surren * (1.0 - 0.45 * t / dauer) * t) * exp(-t * 7.0) * 0.45 if surren > 0.0 else 0.0
+		p[i] = (knall * 0.9 + koerper + druck + ausklang + ton) * laut
 	return _zu_wav(_weich(p))
 
 

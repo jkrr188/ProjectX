@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Bohrkopf"
+beschreibung = "Ein Bohrer fräst sich langsam durch eine ganze Reihe Zombies"
+art = "gewehr"
+schaden = 60.0
+kopf_faktor = 1.5
+feuerrate = 1.1
+magazin = 4
+reserve = 24
+nachladezeit = 3.0
+reichweite_voll = 30.0
+reichweite_null = 40.0
+min_faktor = 1.0
+streuung_huefte = 1.0
+streuung_visier = 0.15
+rueckstoss_hoch = 4.0
+rueckstoss_seite = 0.8
+halbautomatisch = true
+preis = 950
+klang = "bohrer"
+skala = 1.0
+halten = Vector3(0.03, -0.06, -0.02)
+visier_abstand = 0.05
+sonder = "bohrkopf"

@@ -20,12 +20,16 @@ static func waffenwand(wurzel: Node, mitte: Vector3, normale: Vector3, ebene := 
 	var tafeln: Array[Wandkauf] = []
 	var rechts := (-normale).cross(Vector3.UP).normalized()
 	var abstand := BREITE + 0.05
-	for i in Arsenal.ALLE.size():
-		var versatz := (i - (Arsenal.ALLE.size() - 1) / 2.0) * abstand
-		var w := Wandkauf.new().fuer_waffe(Arsenal.daten(Arsenal.ALLE[i]), null)
-		wurzel.add_child(w)
-		w.aufhaengen(mitte + rechts * versatz, normale, ebene, maske)
-		tafeln.append(w)
+	# unten die normalen Waffen, darüber in einer zweiten Reihe die Sonderwaffen
+	var reihen := [Arsenal.ALLE.filter(func(k: String): return not k in Arsenal.SONDER), Arsenal.SONDER]
+	for r in reihen.size():
+		var reihe: Array = reihen[r]
+		for i in reihe.size():
+			var versatz := (i - (reihe.size() - 1) / 2.0) * abstand
+			var w := Wandkauf.new().fuer_waffe(Arsenal.daten(reihe[i]), null)
+			wurzel.add_child(w)
+			w.aufhaengen(mitte + rechts * versatz + Vector3(0, r * (HOEHE + 0.12), 0), normale, ebene, maske)
+			tafeln.append(w)
 	return tafeln
 
 
@@ -87,10 +91,9 @@ func aufhaengen(boden: Vector3, normale: Vector3, ebene := 1, maske := 0xFFFFF) 
 		_kasten(Vector3(BREITE + 0.04, 0.025, 0.05), Vector3(0, y * HOEHE / 2.0, 0.005), kante, ebene)
 	for x in [-1.0, 1.0]:
 		_kasten(Vector3(0.025, HOEHE, 0.05), Vector3(x * BREITE / 2.0, 0, 0.005), kante, ebene)
-	if waffe.modell != "" and ResourceLoader.exists(waffe.modell):
-		var szene := load(waffe.modell) as PackedScene
-		var modell := szene.instantiate() as Node3D
-		var umriss := szene.instantiate() as Node3D
+	if waffe.sonder != "" or (waffe.modell != "" and ResourceLoader.exists(waffe.modell)):
+		var modell := Waffe.modell_von(waffe)
+		var umriss := Waffe.modell_von(waffe)
 		var box := Bau.umriss(modell)
 		var s := minf(waffe.skala * 1.7, minf(BREITE * 0.88 / maxf(box.size.x, 0.01), HOEHE * 0.72 / maxf(box.size.y, 0.01)))
 		var mitte := box.get_center() * s

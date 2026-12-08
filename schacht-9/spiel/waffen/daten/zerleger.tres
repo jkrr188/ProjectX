@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Zerleger"
+beschreibung = "Zerlegt Blockmänner in ihre Kästen, die Teile treffen weitere"
+art = "gewehr"
+schaden = 75.0
+kopf_faktor = 2.0
+feuerrate = 3.2
+magazin = 16
+reserve = 96
+nachladezeit = 2.2
+reichweite_voll = 30.0
+reichweite_null = 80.0
+min_faktor = 0.7
+streuung_huefte = 1.4
+streuung_visier = 0.2
+rueckstoss_hoch = 1.6
+rueckstoss_seite = 0.4
+halbautomatisch = true
+preis = 950
+klang = "zerleger"
+skala = 1.0
+halten = Vector3(0.03, -0.05, -0.02)
+visier_abstand = 0.05
+sonder = "zerleger"

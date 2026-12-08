@@ -70,6 +70,7 @@ var _wahrnehmen := 0.0
 var _umsehen := 0.0
 var _umsehen_dreh := 0.0
 var _zufall := RandomNumberGenerator.new()
+var _wegschub: Tween
 
 
 func einrichten(werte: Dictionary) -> Zombie:
@@ -496,13 +497,31 @@ func _sterben(zone: StringName, richtung: Vector3) -> void:
 		_figur.kopf_ab(get_parent(), richtung)
 	_spiele("Death", 1.0)
 	var weg := Vector3(richtung.x, 0, richtung.z).normalized() * 0.35
-	create_tween().tween_property(self, "global_position", global_position + weg, 0.35).set_ease(Tween.EASE_OUT)
+	_wegschub = create_tween()
+	_wegschub.tween_property(self, "global_position", global_position + weg, 0.35).set_ease(Tween.EASE_OUT)
 	_rufen(Klang.zombie_tod(), -1.0)
 	gestorben.emit(self, zone)
 	var t := create_tween()
 	t.tween_interval(LIEGEN_BLEIBEN)
 	t.tween_property(self, "global_position:y", global_position.y - 1.2, 1.6)
 	t.tween_callback(queue_free)
+
+
+## Nietkanone: Der Tote fliegt nach hinten. an_wand: Er bleibt mit dem Rücken an der Wand hängen (ort liegt auf der
+## Wand, auf Brusthöhe); sonst schlägt er dort auf dem Boden auf.
+func festnageln(ort: Vector3, richtung: Vector3, an_wand: bool) -> void:
+	if zustand != Zustand.TOT:
+		return
+	if _wegschub:
+		_wegschub.kill()
+	var ziel := ort - richtung * 0.3
+	ziel.y = clampf(ort.y - 1.15, global_position.y, global_position.y + 0.5) if an_wand else global_position.y
+	rotation.y = atan2(-richtung.x, -richtung.z)
+	_wegschub = create_tween()
+	_wegschub.tween_property(self, "global_position", ziel, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if an_wand and _anim:
+		_wegschub.tween_interval(0.12)
+		_wegschub.tween_callback(_anim.pause)   # hängt in der Haltung, in der ihn die Niete erwischt hat
 
 
 ## Aus der Partie nehmen, ohne dass es als Kill zählt (z. B. zu weit weg oder festgesteckt).

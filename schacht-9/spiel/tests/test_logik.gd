@@ -28,6 +28,7 @@ func _alle() -> void:
 	teste_rueckstoss(pistole)
 	teste_waffen()
 	teste_aufsaetze()
+	teste_rohrpost()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -55,7 +56,14 @@ func teste_waffen() -> void:
 			continue
 		pruefe(not namen.has(d.name), "Name %s ist eindeutig" % d.name)
 		namen[d.name] = true
-		pruefe(ResourceLoader.exists(d.modell), "Modell von %s liegt in assets/waffen" % d.name)
+		if d.sonder != "":
+			var m := Sonderwaffen.modell(d.sonder)
+			pruefe(m.find_children("*", "MeshInstance3D", true, false).size() >= 6, "Sonderwaffe %s hat ein Modell aus Code" % d.name)
+			var lang := Bau.umriss(m).size.x * d.skala
+			pruefe(lang > 0.4 and lang < 0.9, "Sonderwaffe %s ist so lang wie ein Gewehr (%.2f m)" % [d.name, lang])
+			m.free()
+		else:
+			pruefe(ResourceLoader.exists(d.modell), "Modell von %s liegt in assets/waffen" % d.name)
 		pruefe(d.magazin > 0 and d.reserve >= d.magazin * 3 and d.feuerrate > 0.5 and d.schaden > 0.0, "Werte von %s sind sinnvoll" % d.name)
 		pruefe(d.reichweite_null > d.reichweite_voll and d.min_faktor > 0.0 and d.min_faktor <= 1.0, "Reichweite von %s" % d.name)
 		pruefe(d.preis >= 300 and d.preis % 50 == 0, "Preis von %s (%d)" % [d.name, d.preis])
@@ -63,7 +71,7 @@ func teste_waffen() -> void:
 		pruefe(Klang.SCHUSS.has(d.klang), "Schussklang von %s (%s)" % [d.name, d.klang])
 		pruefe(d.beschreibung != "", "Beschreibung von %s" % d.name)
 		pruefe(d.ist_schrot() == (d.art == "schrot"), "nur Schrotflinten verschießen Schrot (%s)" % d.name)
-		pruefe(d.skala > 0.05 and d.skala < 0.2, "Größe in der Hand von %s" % d.name)
+		pruefe(d.skala > 0.05 and d.skala < 0.2 or d.sonder != "", "Größe in der Hand von %s" % d.name)
 	pruefe(Arsenal.ALLE[0] == Arsenal.START, "Dienstpistole ist die Standard-Startwaffe")
 	pruefe(Arsenal.daten("gibt_es_nicht").name == "Dienstpistole", "unbekannte Startwaffe: Dienstpistole")
 	var pump := Arsenal.daten("pumpgun")
@@ -146,7 +154,37 @@ func teste_aufsaetze() -> void:
 		for id: String in Aufsaetze.ALLE:
 			if Aufsaetze.passt(id, Arsenal.daten(kennung)) == "":
 				anzahl += 1
-		pruefe(anzahl >= 4, "an %s passen mindestens vier Aufsätze (%d)" % [kennung, anzahl])
+		if kennung in Arsenal.SONDER:
+			pruefe(anzahl == 0, "an die Sonderwaffe %s passen keine Aufsätze (%d)" % [kennung, anzahl])
+		else:
+			pruefe(anzahl >= 4, "an %s passen mindestens vier Aufsätze (%d)" % [kennung, anzahl])
+
+
+func teste_rohrpost() -> void:
+	for k in Arsenal.SONDER:
+		pruefe(k in Arsenal.ALLE and Arsenal.daten(k).sonder == k, "Sonderwaffe %s steht im Arsenal" % k)
+	# Auslosung: nie eine Waffe, die man trägt; Sonderwaffen kommen vor, die Dienstpistole selten
+	var z := RandomNumberGenerator.new()
+	z.seed = 7
+	var zaehler := {}
+	var getragen := ["dienstpistole", "pumpgun"]
+	for i in 4000:
+		var k := Rohrpostnetz.ziehen(z, getragen)
+		zaehler[k] = int(zaehler.get(k, 0)) + 1
+	pruefe(not zaehler.has("dienstpistole") and not zaehler.has("pumpgun"), "die Rohrpost liefert nichts, was man trägt")
+	pruefe(zaehler.size() == Arsenal.ALLE.size() - 2, "alle anderen Waffen kommen vor (%d)" % zaehler.size())
+	var sonder := 0
+	for k in Arsenal.SONDER:
+		sonder += int(zaehler.get(k, 0))
+	pruefe(sonder > 600 and sonder < 1400, "Sonderwaffen kommen etwa jedes fünfte Mal (%d von 4000)" % sonder)
+	pruefe(Rohrpostnetz.gewicht("zerleger", 1.0) > Rohrpostnetz.gewicht("zerleger"), "Glück macht Sonderwaffen häufiger")
+	pruefe(Rohrpostnetz.ziehen(z, Arsenal.ALLE) == Arsenal.START, "trägt man alles: Dienstpistole")
+	pruefe(not Rohrpostnetz.zieht_um(3, 4) and Rohrpostnetz.zieht_um(4, 4), "nach der Grenze zieht die Kapsel um")
+	# Geschoss: Kopf zählt mehr, Glieder weniger
+	nahe(Geschoss.zonen_faktor(&"kopf", 2.0), 2.0, "Niete in den Kopf: doppelt")
+	nahe(Geschoss.zonen_faktor(&"glied", 2.0), Schaden.FAKTOR_GLIED, "Niete ins Bein: wie bei Kugeln")
+	# Aufsätze passen nicht an Sonderwaffen
+	pruefe(Aufsaetze.passt("rotpunkt", Arsenal.daten("zerleger")) != "", "kein Rotpunkt auf dem Zerleger")
 
 
 func teste_wellen(p: WaffenDaten) -> void:

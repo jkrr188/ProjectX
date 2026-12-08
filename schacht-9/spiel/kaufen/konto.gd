@@ -41,6 +41,14 @@ func gutschrift(menge: int) -> void:
 	geaendert.emit(stand, menge)
 
 
+## Gibt Ausgegebenes zurück (z. B. wenn die Rohrpost gestört ist); zählt nicht als verdient.
+func erstatten(menge: int) -> void:
+	if menge <= 0:
+		return
+	stand += menge
+	geaendert.emit(stand, menge)
+
+
 func kann(kosten: int) -> bool:
 	return kosten >= 0 and stand >= kosten
 

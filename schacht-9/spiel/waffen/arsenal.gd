@@ -9,9 +9,11 @@ signal gewechselt(waffe: Waffe)
 
 const PLAETZE := 2
 const ORDNER := "res://waffen/daten/"
-## Alle Waffen in der Reihenfolge fürs Menü: erst Pistolen, dann Schrot, dann Dauerfeuer.
+## Alle Waffen in der Reihenfolge fürs Menü: erst Pistolen, dann Schrot, dann Dauerfeuer, zuletzt die Sonderwaffen.
 const ALLE := ["dienstpistole", "wachpistole", "schnellfeuerpistole", "revolver", "pumpgun", "doppelflinte",
-	"maschinenpistole", "sturmgewehr"]
+	"maschinenpistole", "sturmgewehr", "zerleger", "nietkanone", "bohrkopf"]
+## Sonderwaffen: im Bunker nur aus der Rohrpost, im Menü und an den Waffenwänden frei (Sonderwaffen).
+const SONDER := ["zerleger", "nietkanone", "bohrkopf"]
 const START := "dienstpistole"
 
 var waffen: Array[Waffe] = []
