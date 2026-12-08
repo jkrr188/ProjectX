@@ -407,7 +407,7 @@ func teste_werkbank(b: Bunker) -> void:
 	pruefe(w.gedaempft() and w.werte.klang == "gedaempft", "Sturmgewehr ist gedämpft")
 	pruefe(daempfer.hindernis(sp) == "Schon angebaut", "zweimal geht nicht")
 	# ein gedämpfter Schuss weckt einen Zombie in 15 m nicht, ein lauter schon
-	var z := _sucher(b, sp.global_position + Vector3(15, 0, 0))
+	var z := _sucher(b, sp, sp.global_position + Vector3(15, 0, 0))
 	if z:
 		w._abklingen = 0.0
 		w._zieh = 0.0
