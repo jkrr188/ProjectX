@@ -13,7 +13,7 @@ Alles, was nicht selbst gemacht ist, steht hier – mit Herkunft und Lizenz. Es 
 
 Selbst gemacht (keine fremden Quellen): Spielcode, Materialien und Shader, der Bunker (Wände, Böden, Schotte, Tanks,
 Reaktor, Regale, Lampen – alles aus Code gebaut), Schießstand, Symbol sowie die Klänge von Waffe, Trefferanzeige und
-Zombies (werden beim Start prozedural erzeugt, `skripte/klang.gd`).
+Zombies (werden beim Start prozedural erzeugt, `klang/klang.gd`).
 
 Die Kenney-Dateien tragen den Urheber in sich (Ogg-Kennung „ARTIST=Kenney“, Modelle mit Kenneys `colormap.png`); die
 Paketnamen sind nach Datei- und Ordnernamen zugeordnet. Alle Pakete von kenney.nl stehen unter CC0.

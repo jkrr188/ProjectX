@@ -3,7 +3,7 @@ extends Node3D
 ## Hauptszene: baut den Forschungsbunker aus dem Grundriss (BunkerPlan), richtet Licht, Nebel und
 ## Wegfindung ein und startet eine Partie im Wellen-Modus.
 
-const PISTOLE := preload("res://daten/waffen/dienstpistole.tres")
+const PISTOLE := preload("res://waffen/daten/dienstpistole.tres")
 const MUNITION_PREIS := 250
 
 var bau: Bau

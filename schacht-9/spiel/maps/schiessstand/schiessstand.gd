@@ -6,7 +6,7 @@ const BREITE := 20.0     ## x von -10 bis 10
 const VORNE := 8.0       ## z-Ende hinter dem Spieler
 const HINTEN := -46.0    ## z-Ende am Kugelfang
 const HOEHE := 6.0
-const PISTOLE := preload("res://daten/waffen/dienstpistole.tres")
+const PISTOLE := preload("res://waffen/daten/dienstpistole.tres")
 
 var _flackern: Array[Dictionary] = []
 var _rundumlicht: Node3D

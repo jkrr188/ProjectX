@@ -15,7 +15,7 @@ Nebel, Zombies, Wellen, Punkte, Schotte und HUD. Diese Seite erklärt, wie die T
   [Lager] ── Schott ─ [Eingang] ─ Schott ── [Kantine]
 ```
 
-Meter, Boden auf y = 0, Norden ist −z. Alles steht in `spiel/skripte/bunker/plan.gd`:
+Meter, Boden auf y = 0, Norden ist −z. Alles steht in `spiel/maps/bunker/plan.gd`:
 
 | Konstante | Inhalt |
 |---|---|
@@ -28,20 +28,22 @@ Einstieg in seinem Bereich liegt.
 
 ## Wer macht was
 
+Pfade relativ zu `spiel/`; die ganze Ordnerübersicht steht in der [README](../README.md#aufbau-von-spiel).
+
 | Datei | Aufgabe |
 |---|---|
-| `bunker.gd` | Hauptszene: baut Räume und Wände aus dem Grundriss, Umgebung (Nebel, SDFGI, SSR), Navigationsnetz, startet die Partie |
-| `bau.gd` | Baukasten: Blöcke, Zylinder, Modelle. Alles Feste landet in `hindernisse` – daraus wird das Navigationsnetz gebacken |
-| `stoffe.gd` | Materialien (Beton, nasser Boden, Fliesen, Metall, Glas, Leuchtflächen), prozedural und zwischengespeichert |
-| `beleuchtung.gd` | Neonröhren, Hängelampen, Notlicht, Scheinwerfer, Rundumlicht; Stromnetz mit Einschalt-Folge und Flackern |
-| `einrichtung.gd` | Möbel, Maschinen, Tanks, Reaktor, Schilder und Lampen je Bereich; Geräusche der Umgebung |
-| `schott.gd`, `kaufpunkt.gd` | Panzerschott und alles, was man mit E benutzt (Schott, Munitionsschrank, Stromhebel) |
-| `einstieg.gd` | Schacht, Rohr oder Gitter mit Staubwolke; liefert Startlage und Ausgang für Zombies |
-| `regie.gd` | Wellen-Modus: schickt Zombies aus offenen Bereichen, verbucht Punkte, holt Nachzügler näher, meldet das Ende |
-| `../zombie.gd` | Zombie: auftauchen, Wegfindung mit Ausweichen, Schlag, Trefferreaktion, Tod |
+| `maps/bunker/bunker.gd` | Hauptszene: baut Räume und Wände aus dem Grundriss, Umgebung (Nebel, SDFGI, SSR), Navigationsnetz, startet die Partie |
+| `maps/baukasten/bau.gd` | Baukasten: Blöcke, Zylinder, Modelle. Alles Feste landet in `hindernisse` – daraus wird das Navigationsnetz gebacken |
+| `maps/baukasten/stoffe.gd` | Materialien (Beton, nasser Boden, Fliesen, Metall, Glas, Leuchtflächen), prozedural und zwischengespeichert |
+| `maps/baukasten/beleuchtung.gd` | Neonröhren, Hängelampen, Notlicht, Scheinwerfer, Rundumlicht; Stromnetz mit Einschalt-Folge und Flackern |
+| `maps/bunker/einrichtung.gd` | Möbel, Maschinen, Tanks, Reaktor, Schilder und Lampen je Bereich; Geräusche der Umgebung |
+| `maps/bunker/schott.gd`, `kaufen/kaufpunkt.gd` | Panzerschott und alles, was man mit E benutzt (Schott, Munitionsschrank, Stromhebel) |
+| `maps/baukasten/einstieg.gd` | Schacht, Rohr oder Gitter mit Staubwolke; liefert Startlage und Ausgang für Zombies |
+| `modi/wellen/regie.gd` | Wellen-Modus: schickt Zombies aus offenen Bereichen, verbucht Punkte, holt Nachzügler näher, meldet das Ende |
+| `gegner/zombie.gd` | Zombie: auftauchen, Wegfindung mit Ausweichen, Schlag, Trefferreaktion, Tod |
 
-Die Zahlen des Wellen-Modus (Anzahl, Leben, Tempo, Schaden je Schwierigkeit) stehen in `skripte/logik/wellen.gd`,
-Punkte in `logik/konto.gd`, das Leben des Spielers in `logik/gesundheit.gd`.
+Die Zahlen des Wellen-Modus (Anzahl, Leben, Tempo, Schaden je Schwierigkeit) stehen in `modi/wellen/wellen.gd`,
+Punkte in `kaufen/konto.gd`, das Leben des Spielers in `spieler/gesundheit.gd`.
 
 ## Regeln, die man kennen muss
 
@@ -57,7 +59,7 @@ Punkte in `logik/konto.gd`, das Leben des Spielers in `logik/gesundheit.gd`.
 
 Ziel sind mindestens 100 fps in 2560 × 1440 auf einer RTX 4060. Dafür: Verdecker an allen Wänden und Decken (was hinter Wänden
 liegt, wird nicht gezeichnet), Lampen blenden mit dem Abstand aus, nur wenige werfen Schatten, Materialien werden geteilt.
-Die Grafikstufen (F2, `skripte/grafik.gd`) schalten ab: Ultra alles, Hoch ohne SSIL und mit halb aufgelöster globaler
+Die Grafikstufen (F2, `kern/grafik.gd`) schalten ab: Ultra alles, Hoch ohne SSIL und mit halb aufgelöster globaler
 Beleuchtung, Mittel ohne SDFGI, Leistung zusätzlich ohne Schatten, SSR und SSAO und mit FSR 2.
 
 Gemessen wird auf Jonis Rechner – die Bau-Umgebung hat keine Grafikkarte.

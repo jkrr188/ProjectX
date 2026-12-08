@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://skripte/testraum.gd" id="1"]
+[ext_resource type="Script" path="res://maps/schiessstand/schiessstand.gd" id="1"]
 
 [node name="Testraum" type="Node3D"]
 script = ExtResource("1")

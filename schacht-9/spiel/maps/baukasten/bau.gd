@@ -3,7 +3,7 @@ extends RefCounted
 ## Baukasten für die Map: Blöcke, Zylinder und Modelle mit Kollision. Merkt sich jedes feste Teil als
 ## Quader, damit daraus das Navigationsnetz der Zombies gebacken werden kann.
 
-const ABGENUTZT := preload("res://shader/abgenutzt.gdshader")
+const ABGENUTZT := preload("res://maps/baukasten/abgenutzt.gdshader")
 
 var wurzel: Node3D
 ## Render-Ebenen für alles, was gerade gebaut wird (eine Ebene pro Bereich, siehe Bunker.ebene_von).

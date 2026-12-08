@@ -51,17 +51,54 @@ python3 schacht-9/pruefen.py                                       # alle Tests,
 python3 schacht-9/bauen.py                                         # App exportieren → build/schacht-9.zip
 ```
 
-Aufbau von `spiel/`:
+### Aufbau von `spiel/`
 
-| Ordner | Inhalt |
+Ein Ordner pro Bereich des Spiels. Was zu einer Sache gehört (Skript, Szene, Werte, Shader), liegt zusammen; nur fremde Dateien
+mit Lizenz (Modelle, Texturen, Klänge) bleiben gesammelt in `assets/`.
+
+```
+spiel/
+├── project.godot · icon.svg · CREDITS.md · export_presets.cfg
+├── kern/                 was überall gilt: Steuerung (Autoload „Eingabe“, eingabe.gd), Grafikstufen (grafik.gd)
+├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
+├── waffen/               Waffe in der Hand (waffe.gd), Werte (waffen_daten.gd), Schaden, Rückstoß, Magazin
+│   └── daten/            eine .tres pro Waffe (dienstpistole.tres)
+├── gegner/               Zombie, gemeinsamer Körper mit Trefferzonen, Übungsziel, Shader verwittert
+├── kaufen/               Punktekonto (konto.gd) und Kaufpunkte, die man mit E benutzt (kaufpunkt.gd)
+├── modi/
+│   └── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
+├── maps/
+│   ├── baukasten/        für jede Map: Bau (Blöcke, Modelle, Kollision, Navigation), Stoffe, Beleuchtung, Einstiege, Shader abgenutzt
+│   ├── bunker/           bunker.tscn (Hauptszene), bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
+│   └── schiessstand/     schiessstand.tscn und schiessstand.gd (F3)
+├── ui/                   HUD
+├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut
+├── klang/                Klänge (prozedural und aus assets/klang/)
+├── assets/               fremde Modelle und Klänge (CC0) nach Verwendung: waffen, gegner, klang, fabrik, station, props
+└── tests/                test_logik.gd, test_ablauf.gd (ganze Partie im Bunker), foto.gd (Bildschirmfotos), masse.gd
+```
+
+Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit) liegt im Ordner ihres Bereichs und wird in
+`tests/test_logik.gd` headless geprüft. Skripte finden sich über `class_name`, daher braucht ein neues Skript keine Pfade.
+
+**Physik** rechnet Godot selbst (120 Takte pro Sekunde, `project.godot`). Die Bewegung des Spielers steht in `spieler/spieler.gd`,
+alles Feste der Map entsteht über `maps/baukasten/bau.gd` (Kollision und Navigationsnetz der Zombies).
+Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körper.
+
+### Was kommt wohin
+
+| Neu | Ordner |
 |---|---|
-| `skripte/logik/` | Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit) – headless getestet |
-| `skripte/` | Spieler, Waffe, HUD, Effekte, Klänge, Zombies (`zombie.gd`, `zombie_koerper.gd`), Schießstand, Eingabe |
-| `skripte/bunker/` | Die Map: Grundriss (`plan.gd`), Baukasten, Materialien, Licht und Strom, Einrichtung, Schotte, Einstiege, Kaufpunkte, Regie der Wellen |
-| `szenen/` | `haupt.tscn` (Bunker) und `schiessstand.tscn`; beide bauen sich beim Start aus Code auf |
-| `daten/waffen/` | Waffenwerte als Ressourcen (`WaffenDaten`) |
-| `assets/` | Modelle und Klänge von Quaternius und Kenney (CC0), siehe `CREDITS.md` |
-| `shader/` | eigene Shader |
-| `tests/` | `test_logik.gd`, `test_ablauf.gd` (ganze Partie im Bunker), `foto.gd` (Bildschirmfotos zur Sichtkontrolle) |
+| Waffe | Werte als `waffen/daten/<name>.tres`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`) |
+| Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
+| Wandkauf, Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen) |
+| Spezialgegner, Bosse | `gegner/` |
+| Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
+| Run-Modus | `modi/runs/` neben `modi/wellen/` |
+| Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/` |
+| Menüs, Anzeigen | `ui/` |
+
+Nach dem Umzug in diese Ordner (Dezember 2026) kennt ein alter Godot-Zwischenspeicher noch die alten Pfade. Einmal
+`rm -rf schacht-9/spiel/.godot` oder `python3 schacht-9/pruefen.py` ausführen, dann baut Godot ihn neu.
 
 Spielstände und Einstellungen landen in `~/.local/share/schacht-9/`. Die exportierte App (`build/`) kommt nicht ins Git.

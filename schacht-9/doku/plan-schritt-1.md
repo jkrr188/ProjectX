@@ -1,5 +1,8 @@
 # Schacht 9 – Schritt 1: Grundgerüst – Umsetzungsplan
 
+> Pfade in diesem Plan sind von damals. Seit Dezember 2026 liegen die Dateien nach Bereichen geordnet, siehe
+> [README](../README.md#aufbau-von-spiel).
+
 > Ausführung: superpowers:executing-plans (native, Aufgabe für Aufgabe). Schritte mit `- [ ]`.
 
 **Ziel:** Ein spielbarer Testraum, in dem Bewegung und die Dienstpistole sich richtig gut anfühlen, als Linux-App mit Symbol.
