@@ -4,7 +4,7 @@ extends RefCounted
 ## Trefferzonen sind Area3D auf Ebene 4 mit den Metadaten „zone“ (kopf/koerper/glied) und „besitzer“.
 
 const SKALA := 1.35
-const VERWITTERT := preload("res://shader/verwittert.gdshader")
+const VERWITTERT := preload("res://gegner/verwittert.gdshader")
 const MODELLE := ["res://assets/gegner/zombie_basic.gltf", "res://assets/gegner/zombie_chubby.gltf",
 	"res://assets/gegner/zombie_ribcage.gltf", "res://assets/gegner/zombie_arm.gltf"]
 const SCHLEIFEN := ["Idle", "Walk", "Run", "Run_Arms", "Crawl"]

@@ -97,8 +97,13 @@ Starten: `python3 ctf-werkbank/starten.py` (Symbol: `--verknuepfung`). Nur Stand
 Zombie-Survival-Shooter in Godot 4.7.2 (Forward+, GDScript), Linux-App. Bauplan und Stand: `schacht-9/README.md`, Aufbau des Bunkers:
 `schacht-9/doku/schritt-2-bunker.md`. Tests: `python3 schacht-9/pruefen.py` (lädt Godot bei Bedarf selbst) – muss grün sein.
 
-- Szenen bauen sich aus Code auf (keine großen `.tscn`): Map in `spiel/skripte/bunker/` (Grundriss in `plan.gd`, alles Feste über
-  `Bau`, damit Kollision und Navigationsnetz stimmen), reine Rechenlogik in `spiel/skripte/logik/` mit Tests in `spiel/tests/test_logik.gd`.
+- `spiel/` ist nach Bereichen geordnet: `kern/` (Steuerung, Grafik), `spieler/`, `waffen/` (Werte in `waffen/daten/*.tres`), `gegner/`,
+  `kaufen/` (Konto, Kaufpunkte), `modi/wellen/`, `maps/<map>/` plus `maps/baukasten/`, `ui/`, `effekte/`, `klang/`; fremde Dateien nur in
+  `assets/`. Neues kommt in den Ordner seines Bereichs (Tabelle „Was kommt wohin“ in `schacht-9/README.md`), ein neuer Bereich bekommt einen
+  eigenen Ordner. Beim Verschieben alle `res://`-Pfade (`.gd`, `.tscn`, `.tres`, `project.godot`) mitziehen und `.uid`-Dateien mitnehmen.
+- Szenen bauen sich aus Code auf (keine großen `.tscn`): Map in `spiel/maps/<map>/` (Bunker: Grundriss in `plan.gd`), alles Feste über
+  `Bau` (`maps/baukasten/`), damit Kollision und Navigationsnetz stimmen. Rechenlogik ohne Szene liegt im Ordner ihres Bereichs
+  (z. B. `waffen/schaden.gd`, `modi/wellen/wellen.gd`) mit Tests in `spiel/tests/test_logik.gd`.
   Was im Bunker passiert, prüft `spiel/tests/test_ablauf.gd` – neue Mechaniken dort mit aufnehmen.
 - `pruefen.py` wertet jede Godot-Zeile mit `ERROR:` oder `SCRIPT ERROR` als rot, auch Warnungen beim Beenden.
 - Jede Lampe beleuchtet nur die Render-Ebene ihres Bereichs (`Bunker.ebene_von`), sonst scheint Licht durch Wände. Neue Lampen über `Beleuchtung`.

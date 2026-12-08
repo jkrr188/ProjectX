@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bildschirmfotos zur Sichtkontrolle (braucht ein Fenster, z. B. Xvfb):
 ##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
-## Schlüssel: szene=schiessstand · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
+## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -14,7 +14,8 @@ func _init() -> void:
 		wahl[teile[0]] = teile[1] if teile.size() > 1 else "1"
 	# auch bei sehr niedriger Bildrate (Software-Renderer) soll die Spielzeit normal weiterlaufen
 	Engine.max_physics_steps_per_frame = 240
-	change_scene_to_file.call_deferred("res://szenen/%s.tscn" % wahl.get("szene", "haupt"))
+	var karte: String = wahl.get("szene", "bunker")
+	change_scene_to_file.call_deferred("res://maps/%s/%s.tscn" % [karte, karte])
 	while current_scene == null or not current_scene.is_node_ready():
 		await process_frame
 	var szene := current_scene

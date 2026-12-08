@@ -107,7 +107,7 @@ func teste_kaufpunkt() -> void:
 # --- Bunker als Ganzes ---------------------------------------------------------------------------
 
 func teste_bunker() -> void:
-	change_scene_to_file("res://szenen/haupt.tscn")
+	change_scene_to_file("res://maps/bunker/bunker.tscn")
 	await warte_bis(func(): return current_scene is Bunker and current_scene.is_node_ready(), 20.0)
 	var b := current_scene as Bunker
 	pruefe(b != null, "Hauptszene ist der Bunker")

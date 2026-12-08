@@ -6,7 +6,7 @@ config_version=5
 
 config/name="Schacht 9"
 config/description="Zombie-Survival-Shooter im Forschungsbunker"
-run/main_scene="res://szenen/haupt.tscn"
+run/main_scene="res://maps/bunker/bunker.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="schacht-9"
 config/features=PackedStringArray("4.7", "Forward Plus")
@@ -14,7 +14,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-Eingabe="*res://skripte/eingabe.gd"
+Eingabe="*res://kern/eingabe.gd"
 
 [display]
 

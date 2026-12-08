@@ -22,7 +22,7 @@ func _init() -> void:
 
 
 func _alle() -> void:
-	var pistole: WaffenDaten = load("res://daten/waffen/dienstpistole.tres")
+	var pistole: WaffenDaten = load("res://waffen/daten/dienstpistole.tres")
 	teste_schaden(pistole)
 	teste_magazin(pistole)
 	teste_rueckstoss(pistole)
@@ -186,7 +186,7 @@ func teste_szene_zombie(p: WaffenDaten) -> void:
 
 ## Ganzer Ablauf im Testraum: auf den Kopf des nächsten Zombies zielen, schießen, Schaden prüfen.
 func teste_schuss_im_testraum() -> void:
-	change_scene_to_file("res://szenen/schiessstand.tscn")
+	change_scene_to_file("res://maps/schiessstand/schiessstand.tscn")
 	for i in 20:
 		await physics_frame
 	var szene := current_scene

@@ -13,8 +13,8 @@ const BELEGUNG := {
 const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
 const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
 const DATEI := "user://einstellungen.cfg"
-const BUNKER := "res://szenen/haupt.tscn"
-const SCHIESSSTAND := "res://szenen/schiessstand.tscn"
+const BUNKER := "res://maps/bunker/bunker.tscn"
+const SCHIESSSTAND := "res://maps/schiessstand/schiessstand.tscn"
 const GRUND_EMPFINDLICHKEIT := 0.0012   ## Bogenmaß pro Mauspunkt bei Stufe 1.0
 const SPERRE_NACH_FANG_MS := 200        ## so lange zählt ein Klick nach dem Zurückholen nicht als Schuss
 
