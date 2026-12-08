@@ -57,17 +57,27 @@ func warte_bis(bedingung: Callable, sekunden: float) -> bool:
 
 func teste_grundriss() -> void:
 	var raeume := BunkerPlan.RAEUME
-	pruefe(BunkerPlan.bereich_von(BunkerPlan.START) == BunkerPlan.EINGANG, "Start liegt in der Eingangsschleuse")
+	pruefe(BunkerPlan.bereich_von(BunkerPlan.START) == BunkerPlan.EINGANG, "Start liegt in der Schachthalle")
 	var bereiche := {}
 	for r in raeume:
 		bereiche[r.bereich] = true
-	pruefe(bereiche.size() == 6, "sechs Bereiche (%d)" % bereiche.size())
+	pruefe(bereiche.size() == BunkerPlan.NAMEN.size() and bereiche.size() == 7, "sieben Bereiche (%d)" % bereiche.size())
+	# jede Render-Ebene gehört genau einem Bereich und keine der Zombies, Waffe oder Effekte
+	var ebenen := 0
+	for i in BunkerPlan.NAMEN.size():
+		var e := Bunker.ebene_von(i)
+		pruefe(e & ebenen == 0 and e & Beleuchtung.ALLGEMEIN == 0, "eigene Render-Ebene für %s" % BunkerPlan.NAMEN[i])
+		ebenen |= e
+	# freie Plätze für Upgrade-Maschine und Werkbank liegen in der Werkstatt
+	for name in BunkerPlan.PLAETZE:
+		var platz: Dictionary = BunkerPlan.PLAETZE[name]
+		pruefe(BunkerPlan.bereich_von(platz.ort) == BunkerPlan.WERKSTATT, "Platz %s liegt in der Werkstatt" % name)
 	for i in raeume.size():
 		for j in range(i + 1, raeume.size()):
 			var a: Rect2 = raeume[i].rechteck
 			var b: Rect2 = raeume[j].rechteck
 			pruefe(a.intersection(b).get_area() < 0.01, "Räume überlappen nicht (%s, %s)" % [raeume[i].name, raeume[j].name])
-	# jeder Raum ist über Durchgänge von der Eingangsschleuse aus erreichbar
+	# jeder Raum ist über Durchgänge von der Schachthalle aus erreichbar
 	var erreicht := {0: true}
 	var offen := [0]
 	while not offen.is_empty():
@@ -121,7 +131,7 @@ func teste_bunker() -> void:
 	pruefe(b.schotte.size() == BunkerPlan.SCHOTTE.size(), "alle Schotte stehen (%d)" % b.schotte.size())
 	pruefe(b.einstiege.size() == BunkerPlan.EINSTIEGE.size(), "alle Einstiege stehen (%d)" % b.einstiege.size())
 	pruefe(b.konto.stand == Konto.START, "Partie beginnt mit 500 Punkten")
-	pruefe(b.offen.keys() == [BunkerPlan.EINGANG], "am Anfang ist nur die Eingangsschleuse offen")
+	pruefe(b.offen.keys() == [BunkerPlan.EINGANG], "am Anfang ist nur die Schachthalle offen")
 	var sp := b.spieler
 	pruefe(sp.global_position.distance_to(BunkerPlan.START) < 0.5, "Spieler startet in der Schleuse")
 	# Zombies kommen am Anfang nur aus der Schleuse und nie direkt neben dem Spieler
@@ -131,6 +141,7 @@ func teste_bunker() -> void:
 		if e:
 			pruefe(e.ausgang.distance_to(sp.global_position) >= Regie.MIN_ABSTAND, "Einstieg nicht zu nah am Spieler")
 	await teste_schott(b)
+	await teste_schachthalle(b)
 	await teste_welle(b)
 	await teste_munition(b)
 	await teste_wandkauf(b)
@@ -148,7 +159,7 @@ func _weg_erreicht(b: Bunker, von: Vector3, nach: Vector3) -> bool:
 func teste_schott(b: Bunker) -> void:
 	var lager := Vector3(-24, 0, 3)
 	await warte(0.3)
-	pruefe(not _weg_erreicht(b, Vector3(0, 0, 6), lager), "geschlossenes Schott versperrt den Weg ins Lager")
+	pruefe(not _weg_erreicht(b, BunkerPlan.START, lager), "geschlossenes Schott versperrt den Weg ins Lager")
 	var schott: Schott = null
 	for s in b.schotte:
 		if s.von == BunkerPlan.EINGANG and s.nach == BunkerPlan.LAGER:
@@ -164,7 +175,44 @@ func teste_schott(b: Bunker) -> void:
 	Engine.time_scale = 4.0
 	pruefe(await warte_bis(func(): return b.offen.get(BunkerPlan.LAGER, false), Schott.DAUER + 2.0), "Lager ist danach offen")
 	Engine.time_scale = 1.0
-	pruefe(await warte_bis(func(): return _weg_erreicht(b, Vector3(0, 0, 6), lager), 30.0), "Zombies finden jetzt den Weg ins Lager")
+	pruefe(await warte_bis(func(): return _weg_erreicht(b, BunkerPlan.START, lager), 30.0), "Zombies finden jetzt den Weg ins Lager")
+
+
+## Förderkorb in der Mitte der Schachthalle und die Werkstatt hinter dem Nordschott.
+func teste_schachthalle(b: Bunker) -> void:
+	var raum := b.get_world_3d().direct_space_state
+	var mitte := BunkerPlan.SCHACHT
+	var quer := func(maske: int) -> Dictionary:
+		return raum.intersect_ray(PhysicsRayQueryParameters3D.create(mitte + Vector3(-3, 1.4, 0), mitte + Vector3(3, 1.4, 0), maske))
+	pruefe(quer.call(Waffe.MASKE_SCHUSS).is_empty(), "durch das Gitter des Förderkorbs kann man schießen")
+	pruefe(not quer.call(Spieler.EBENE_SPERRE).is_empty(), "in den Förderkorb kommt der Spieler nicht hinein")
+	var karte := b.get_world_3d().navigation_map
+	pruefe(_weg_erreicht(b, mitte + Vector3(-3, 0, 0), mitte + Vector3(3, 0, 0)), "Ring um den Korb ist frei")
+	var weg := NavigationServer3D.map_get_path(karte, mitte + Vector3(-3, 0, 0), mitte + Vector3(3, 0, 0), true)
+	var laenge := 0.0
+	for i in range(1, weg.size()):
+		laenge += weg[i].distance_to(weg[i - 1])
+	pruefe(laenge > 7.0, "Zombies laufen um den Korb herum statt hindurch (%.1f m)" % laenge)
+	# Werkstatt: zu, bis das Schott gekauft ist; dann erreichbar, die freien Plätze stehen nicht zu
+	var werkstatt := Vector3(0, 0, -9)
+	pruefe(not _weg_erreicht(b, BunkerPlan.START, werkstatt), "Werkstatt ist am Anfang zu")
+	var schott: Schott = null
+	for s in b.schotte:
+		if s.von == BunkerPlan.EINGANG and s.nach == BunkerPlan.WERKSTATT:
+			schott = s
+	pruefe(schott != null and schott.kosten == 1000, "Schott zur Werkstatt kostet 1000")
+	if schott == null:
+		return
+	b.konto.gutschrift(1000)
+	pruefe(schott.kaufpunkt.benutzen(b.spieler), "Schott zur Werkstatt wird gekauft")
+	Engine.time_scale = 4.0
+	pruefe(await warte_bis(func(): return b.offen.get(BunkerPlan.WERKSTATT, false), Schott.DAUER + 2.0), "Werkstatt ist danach offen")
+	Engine.time_scale = 1.0
+	pruefe(await warte_bis(func(): return _weg_erreicht(b, BunkerPlan.START, werkstatt), 30.0), "Weg in die Werkstatt ist frei")
+	for name in BunkerPlan.PLAETZE:
+		var platz: Dictionary = BunkerPlan.PLAETZE[name]
+		var vorn: Vector3 = platz.ort + platz.blick * 1.6
+		pruefe(_weg_erreicht(b, BunkerPlan.START, vorn), "vor dem Platz %s ist Boden frei (%s)" % [name, vorn])
 
 
 func teste_welle(b: Bunker) -> void:
@@ -268,7 +316,7 @@ func teste_wandkauf(b: Bunker) -> void:
 		for andere in b.wandkaeufe:
 			if andere != w:
 				pruefe(andere.global_position.distance_to(w.global_position) > Wandkauf.BREITE, "Tafeln hängen nicht übereinander")
-	pruefe(im_eingang == 1, "erste Wandwaffe in der Eingangsschleuse")
+	pruefe(im_eingang == 1, "erste Wandwaffe in der Schachthalle")
 	var sp := b.spieler
 	var pump := _wandkauf(b, "pumpgun")
 	var ak := _wandkauf(b, "sturmgewehr")
@@ -365,8 +413,8 @@ func teste_verstecken(b: Bunker) -> void:
 	pruefe(b.hud.versteck != null and b.hud.versteck.visible, "HUD zeigt die Tarnung")
 	if b.hud.versteck:
 		pruefe(b.hud.versteck.size == b.hud.versteck.get_viewport_rect().size, "Tarnungsanzeige füllt das Bild (%s)" % b.hud.versteck.size)
-	# Licht im Bunker: unter den Neonröhren der Schleuse hell, hinten im Lager dunkel
-	sp.global_position = Vector3(0, 0.05, 6.0)
+	# Licht im Bunker: unter den Hängelampen der Schachthalle hell, hinten im Lager dunkel
+	sp.global_position = Vector3(-4.4, 0.05, 9.0)
 	sp.reset_physics_interpolation()
 	await warte(0.4)
 	var hell := sp.tarnung.licht
@@ -374,7 +422,7 @@ func teste_verstecken(b: Bunker) -> void:
 	sp.global_position = Vector3(-33.0, 0.05, -5.0)
 	sp.reset_physics_interpolation()
 	await warte(0.4)
-	pruefe(hell > 0.5 and sp.tarnung.licht < hell * 0.2, "Schleuse hell, Ecke im Lager dunkel (%.2f / %.2f)" % [hell, sp.tarnung.licht])
+	pruefe(hell > 0.5 and sp.tarnung.licht < hell * 0.2, "Schachthalle hell, Ecke im Lager dunkel (%.2f / %.2f)" % [hell, sp.tarnung.licht])
 	pruefe(sp.tarnung.sichtbarkeit < s_hell, "im Dunkeln ist der Spieler schlechter zu sehen")
 	# Lichtmesser: eigene Lampe weit außerhalb des Bunkers, eine Wand wirft Schatten
 	var lampe := OmniLight3D.new()

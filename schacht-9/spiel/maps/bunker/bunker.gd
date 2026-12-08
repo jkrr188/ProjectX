@@ -25,9 +25,12 @@ var _hall: Array[Dictionary] = []          ## Geräusche der Umgebung: {zeit, kl
 var _zufall := RandomNumberGenerator.new()
 
 
-## Render-Ebene eines Bereichs (Ebenen 4 bis 9).
+## Render-Ebene eines Bereichs: Ebenen 4 bis 9, die Werkstatt auf 11 (Ebene 10 gehört den Zombies).
 static func ebene_von(bereich: int) -> int:
-	return 1 << (3 + bereich)
+	var bit := 3 + bereich
+	if bit >= 9:
+		bit += 1
+	return 1 << bit
 
 
 ## Render-Ebene am Ort (0 außerhalb aller Räume). Für den Lichtmesser: Lampen leuchten nur in ihrem Bereich.
@@ -127,8 +130,14 @@ func _umgebung() -> void:
 func _stil(raum: Dictionary) -> Dictionary:
 	var beton := Stoffe.beton(Color(0.42, 0.41, 0.39), 0.85, 0.35)
 	match raum.name:
-		"eingang", "gang_lager", "gang_kantine":
+		"eingang":
+			return {"wand": Stoffe.beton(Color(0.34, 0.34, 0.33), 0.9, 0.3), "sockel": Stoffe.farbe(Color(0.2, 0.21, 0.17)), "hoehe": 1.2, "streifen": true}
+		"schleuse":
+			return {"wand": Stoffe.beton(Color(0.3, 0.3, 0.3), 0.9, 0.3), "sockel": Stoffe.warnstreifen(), "hoehe": 0.5, "streifen": false}
+		"gang_lager", "gang_kantine":
 			return {"wand": beton, "sockel": Stoffe.farbe(Color(0.16, 0.24, 0.24)), "hoehe": 1.4, "streifen": true}
+		"werkstatt", "gang_werkstatt":
+			return {"wand": Stoffe.beton(Color(0.44, 0.43, 0.4), 0.85, 0.35), "sockel": Stoffe.farbe(Color(0.14, 0.24, 0.3)), "hoehe": 1.5, "streifen": true}
 		"lager":
 			return {"wand": Stoffe.beton(Color(0.38, 0.38, 0.37), 0.9, 0.3), "sockel": Stoffe.farbe(Color(0.2, 0.25, 0.32)), "hoehe": 1.6, "streifen": true}
 		"kantine":
@@ -153,12 +162,14 @@ func _raum(i: int) -> void:
 	match raum.boden:
 		"fliesen":
 			boden = Stoffe.fliesen(Color(0.5, 0.52, 0.5) if raum.name == "kantine" else Color(0.66, 0.7, 0.7), 0.4, true)
+		"werk":
+			boden = Stoffe.nasser_boden(Color(0.36, 0.37, 0.36))
 		_:
 			boden = Stoffe.nasser_boden()
 	var b := bau.block(mitte + Vector3(0, -0.25, 0), Vector3(r.size.x, 0.5, r.size.y), boden)
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bau.block(mitte + Vector3(0, h + 0.25, 0), Vector3(r.size.x + 2 * w, 0.5, r.size.y + 2 * w), Stoffe.beton(Color(0.2, 0.2, 0.2), 0.9, 0.4))
-	_verdecker(mitte + Vector3(0, h + 0.25, 0), Vector3(r.size.x, 0.5, r.size.y))
+	_decke(r.grow(w), h, raum.get("deckenloch", Rect2()))
+	_verdecker(mitte + Vector3(0, h + 0.25, 0), Vector3(r.size.x, 0.5, r.size.y), raum.get("deckenloch", Rect2()))
 	var stil := _stil(raum)
 	for seite in BunkerPlan.seiten(r):
 		_wand(i, seite, stil)
@@ -172,6 +183,26 @@ func _raum(i: int) -> void:
 		sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		add_child(sonde)
 		_sonden.append(sonde)
+
+
+## Decke über dem Rechteck r, mit Loch (z. B. für den Förderschacht der Schachthalle).
+func _decke(r: Rect2, h: float, loch: Rect2) -> void:
+	for teil in _ohne_loch(r, loch):
+		var t: Rect2 = teil
+		bau.block(Vector3(t.get_center().x, h + 0.25, t.get_center().y), Vector3(t.size.x, 0.5, t.size.y), Stoffe.beton(Color(0.2, 0.2, 0.2), 0.9, 0.4))
+
+
+## Rechteck r ohne das Loch, als bis zu vier Streifen (Nord, Süd, West, Ost).
+static func _ohne_loch(r: Rect2, loch: Rect2) -> Array[Rect2]:
+	if loch.size == Vector2.ZERO:
+		return [r]
+	var teile: Array[Rect2] = [
+		Rect2(r.position.x, r.position.y, r.size.x, loch.position.y - r.position.y),
+		Rect2(r.position.x, loch.end.y, r.size.x, r.end.y - loch.end.y),
+		Rect2(r.position.x, loch.position.y, loch.position.x - r.position.x, loch.size.y),
+		Rect2(loch.end.x, loch.position.y, r.end.x - loch.end.x, loch.size.y),
+	]
+	return teile.filter(func(t: Rect2) -> bool: return t.size.x > 0.01 and t.size.y > 0.01)
 
 
 func _wand(i: int, seite: Dictionary, stil: Dictionary) -> void:
@@ -210,7 +241,14 @@ func _wandstueck(seite: Dictionary, a: float, b: float, y0: float, y1: float, st
 
 
 ## Verdecker für die Verdeckungsrechnung: was hinter Wänden liegt, wird gar nicht erst gezeichnet.
-func _verdecker(ort: Vector3, groesse: Vector3) -> void:
+## Mit loch (nur für Decken, Rechteck in x/z) bleibt die Stelle frei.
+func _verdecker(ort: Vector3, groesse: Vector3, loch := Rect2()) -> void:
+	if loch.size != Vector2.ZERO:
+		var flaeche := Rect2(ort.x - groesse.x / 2.0, ort.z - groesse.z / 2.0, groesse.x, groesse.z)
+		for teil in _ohne_loch(flaeche, loch):
+			var t: Rect2 = teil
+			_verdecker(Vector3(t.get_center().x, ort.y, t.get_center().y), Vector3(t.size.x, groesse.y, t.size.y))
+		return
 	var v := OccluderInstance3D.new()
 	var box := BoxOccluder3D.new()
 	box.size = groesse

@@ -1,6 +1,6 @@
 # Schacht 9 – Schritt 2: der Bunker
 
-Stand nach Schritt 2 des [Bauplans](https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb): Bunker-Map mit sechs Bereichen, Licht und
+Stand nach Schritt 2 des [Bauplans](https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb): Bunker-Map mit sieben Bereichen (seit Dezember 2026 mit Schachthalle und Werkstatt), Licht und
 Nebel, Zombies, Wellen, Punkte, Schotte und HUD. Diese Seite erklärt, wie die Teile zusammenhängen und wo man etwas ändert.
 
 ## Grundriss
@@ -9,11 +9,17 @@ Nebel, Zombies, Wellen, Punkte, Schotte und HUD. Diese Seite erklärt, wie die T
                 [Reaktorhalle]
                 /            \
   [Labor] ── Schott      Schott ── [Generatorraum]
-     |                                   |
-   Schott                              Schott
-     |                                   |
-  [Lager] ── Schott ─ [Eingang] ─ Schott ── [Kantine]
+     |          [Werkstatt]              |
+   Schott           |                  Schott
+     |            Schott                 |
+  [Lager] ── Schott ─ [Schachthalle] ─ Schott ── [Kantine]
+                       [Schleuse]
 ```
+
+Die Schachthalle (Start, früher Eingangsschleuse) ist 6 m hoch; in der Mitte steckt der Förderkorb, über ihm führt der Schacht durch
+ein Loch in der Decke (`deckenloch` in `RAEUME`, Lage in `BunkerPlan.SCHACHT`) 14 m nach oben. Das Gitter des Korbs ist eine Sperre nur
+für den Spieler (Ebene 16), Schüsse gehen hindurch. Die Werkstatt hält in `BunkerPlan.PLAETZE` je einen Platz für Upgrade-Maschine und
+Werkbank frei. Sie liegt auf Render-Ebene 11, weil Ebene 10 den Zombies gehört (`Bunker.ebene_von`).
 
 Meter, Boden auf y = 0, Norden ist −z. Alles steht in `spiel/maps/bunker/plan.gd`:
 

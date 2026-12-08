@@ -181,6 +181,63 @@ func scheinwerfer(fuss: Vector3, ziel: Vector3, energie := 9.0, schatten := true
 	return licht
 
 
+## Glühbirne im Drahtkorb (z. B. im Förderkorb). Ohne am_netz hängt sie am Akku und brennt immer.
+func kaefiglampe(ort: Vector3, energie := 1.4, reichweite := 5.0, flackert := false, am_netz := false, farbe := WARM) -> OmniLight3D:
+	var stoff := Stoffe.leucht(farbe, 6.0)
+	var birne := MeshInstance3D.new()
+	var kugel := SphereMesh.new()
+	kugel.radius = 0.06
+	kugel.height = 0.14
+	kugel.material = stoff
+	birne.mesh = kugel
+	birne.position = ort
+	birne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	birne.layers = bau.ebene
+	bau.wurzel.add_child(birne)
+	var korb := bau.zylinder(ort, 0.1, 0.2, Stoffe.gitter(), Vector3.UP, false, 8)
+	korb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bau.block(ort + Vector3(0, 0.12, 0), Vector3(0.16, 0.04, 0.16), Stoffe.metall(Color(0.15, 0.15, 0.15), 0.6), false, 0.0, false)
+	var licht := OmniLight3D.new()
+	licht.position = ort + Vector3(0, -0.1, 0)
+	licht.light_color = farbe
+	licht.light_energy = energie
+	licht.omni_range = reichweite
+	licht.omni_attenuation = 1.3
+	licht.light_size = 0.05
+	licht.light_volumetric_fog_energy = 1.5
+	Bau.ausblenden(licht)
+	licht.light_cull_mask = bau.ebene | ALLGEMEIN
+	bau.wurzel.add_child(licht)
+	if am_netz:
+		_anmelden(licht, stoff, true, flackert)
+	elif flackert:
+		_flackern.append({"licht": licht, "stoff": stoff, "energie": energie, "stoff_energie": 6.0, "zeit": 0.4, "immer": true})
+	return licht
+
+
+## Arbeitslicht hoch oben in einem Schacht, strahlt senkrecht nach unten (Akku, immer an).
+## Im Volumen-Nebel steht darunter eine Lichtsäule; mit Schatten zeichnen Gitter und Streben ihr Muster auf den Boden.
+func schachtlicht(ort: Vector3, energie := 16.0, winkel := 17.0, reichweite := 24.0, farbe := Color(0.78, 0.88, 1.0)) -> SpotLight3D:
+	bau.block(ort + Vector3(0, 0.18, 0), Vector3(0.7, 0.3, 0.7), Stoffe.metall(Color(0.16, 0.16, 0.16), 0.5), false, 0.0, false)
+	var scheibe := bau.block(ort, Vector3(0.6, 0.04, 0.6), Stoffe.leucht(farbe, 9.0), false, 0.0, false)
+	scheibe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var licht := SpotLight3D.new()
+	licht.position = ort + Vector3(0, -0.1, 0)
+	licht.rotation_degrees = Vector3(-90, 0, 0)
+	licht.light_color = farbe
+	licht.light_energy = energie
+	licht.spot_range = reichweite
+	licht.spot_angle = winkel
+	licht.spot_attenuation = 0.7
+	licht.light_size = 0.25
+	licht.light_volumetric_fog_energy = 3.5
+	_schatten(licht, true)
+	Bau.ausblenden(licht, 44.0)
+	licht.light_cull_mask = bau.ebene | ALLGEMEIN
+	bau.wurzel.add_child(licht)
+	return licht
+
+
 ## Rotierende Warnleuchte (immer an).
 func rundumlicht(ort: Vector3, energie := 10.0) -> void:
 	var dreh := Node3D.new()

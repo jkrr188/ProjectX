@@ -1,27 +1,44 @@
 class_name BunkerPlan
 extends RefCounted
-## Grundriss des Forschungsbunkers: sechs Bereiche aus Räumen und Gängen, Schotte zwischen den Bereichen
+## Grundriss des Forschungsbunkers: sieben Bereiche aus Räumen und Gängen, Schotte zwischen den Bereichen
 ## und die Einstiege, aus denen Zombies kriechen. Meter, Boden auf y = 0, Norden ist -z.
 ##
 ##                 [Reaktorhalle]
 ##                 /            \
 ##   [Labor] ── Schott      Schott ── [Generatorraum]
-##      |                                   |
-##    Schott                              Schott
-##      |                                   |
-##   [Lager] ── Schott ─ [Eingang] ─ Schott ── [Kantine]
+##      |         [Werkstatt]            |
+##    Schott          |                Schott
+##      |           Schott               |
+##   [Lager] ── Schott ─ [Schachthalle] ─ Schott ── [Kantine]
+##                          [Schleuse]
 ##
-## Wer alle Schotte öffnet, kann einmal im Kreis laufen.
+## Wer alle Schotte öffnet, kann einmal im Kreis laufen. Die Werkstatt ist ein Seitenflügel nördlich der
+## Schachthalle mit Platz für Upgrade-Maschine, Werkbank und Wandwaffen.
 
-enum { EINGANG, LAGER, KANTINE, LABOR, GENERATOR, REAKTOR }
+enum { EINGANG, LAGER, KANTINE, LABOR, GENERATOR, REAKTOR, WERKSTATT }
 
-const NAMEN := ["Eingangsschleuse", "Lager", "Kantine und Quartiere", "Labor", "Generatorraum", "Reaktorhalle"]
+const NAMEN := ["Schachthalle", "Lager", "Kantine und Quartiere", "Labor", "Generatorraum", "Reaktorhalle", "Werkstatt"]
 const WAND := 0.4
-const START := Vector3(0, 0.05, 9.0)
+## Start südlich des Förderkorbs, Blick nach Norden auf den Korb im Lichtschacht
+const START := Vector3(0, 0.05, 11.0)
+## Mitte des Förderschachts in der Schachthalle (Korb unten, Schacht durch die Decke nach oben)
+const SCHACHT := Vector3(0, 0, 6.0)
+const SCHACHT_GROESSE := 3.5
+
+## Freie Plätze für das, was in späteren Schritten dazukommt: ort auf dem Boden, blick zeigt zum Spieler hin.
+## Die Werkstatt hält sie frei (Sockel mit Anschlüssen bzw. Lochwand), dort wird das Gerät aufgestellt.
+const PLAETZE := {
+	"upgrade_maschine": {"ort": Vector3(0, 0, -12.6), "blick": Vector3(0, 0, 1)},
+	"werkbank": {"ort": Vector3(-9.9, 0, -9.0), "blick": Vector3(1, 0, 0)},
+}
 
 ## rechteck = (x, z, Breite, Tiefe). Gänge haben gang = true (keine Eckverlängerung der Wände).
 const RAEUME := [
-	{"name": "eingang", "bereich": EINGANG, "rechteck": Rect2(-7, 0, 14, 12), "hoehe": 4.5, "boden": "nass"},
+	{"name": "eingang", "bereich": EINGANG, "rechteck": Rect2(-7, 0, 14, 12), "hoehe": 6.0, "boden": "nass",
+		"deckenloch": Rect2(SCHACHT.x - SCHACHT_GROESSE / 2.0, SCHACHT.z - SCHACHT_GROESSE / 2.0, SCHACHT_GROESSE, SCHACHT_GROESSE)},
+	{"name": "schleuse", "bereich": EINGANG, "rechteck": Rect2(-3, 12, 6, 4.5), "hoehe": 3.6, "boden": "nass"},
+	{"name": "gang_werkstatt", "bereich": WERKSTATT, "rechteck": Rect2(-1.5, -3, 3, 3), "hoehe": 3.2, "boden": "nass", "gang": true},
+	{"name": "werkstatt", "bereich": WERKSTATT, "rechteck": Rect2(-11, -15, 22, 12), "hoehe": 5.5, "boden": "werk"},
 	{"name": "gang_lager", "bereich": LAGER, "rechteck": Rect2(-14, 3.5, 7, 3), "hoehe": 3.2, "boden": "nass", "gang": true},
 	{"name": "lager", "bereich": LAGER, "rechteck": Rect2(-34, -6, 20, 18), "hoehe": 6.0, "boden": "nass"},
 	{"name": "gang_labor", "bereich": LABOR, "rechteck": Rect2(-26, -14, 3, 8), "hoehe": 3.2, "boden": "nass", "gang": true},
@@ -38,6 +55,7 @@ const RAEUME := [
 const SCHOTTE := [
 	{"von": EINGANG, "nach": LAGER, "kosten": 750},
 	{"von": EINGANG, "nach": KANTINE, "kosten": 750},
+	{"von": EINGANG, "nach": WERKSTATT, "kosten": 1000},
 	{"von": LAGER, "nach": LABOR, "kosten": 1000},
 	{"von": KANTINE, "nach": GENERATOR, "kosten": 1000},
 	{"von": LABOR, "nach": REAKTOR, "kosten": 1250},
@@ -47,9 +65,12 @@ const SCHOTTE := [
 ## art: schacht = Lüftungsschacht unten in der Wand, rohr = großes Rohr, gitter = Bodengitter.
 ## ort liegt auf der Wandlinie (bzw. im Boden), blick zeigt in den Raum.
 const EINSTIEGE := [
-	{"bereich": EINGANG, "art": "schacht", "ort": Vector3(-4, 0, 0), "blick": Vector3(0, 0, 1)},
-	{"bereich": EINGANG, "art": "rohr", "ort": Vector3(4, 0, 0), "blick": Vector3(0, 0, 1)},
-	{"bereich": EINGANG, "art": "gitter", "ort": Vector3(5, 0, 7.5)},
+	{"bereich": EINGANG, "art": "schacht", "ort": Vector3(-3.3, 0, 0), "blick": Vector3(0, 0, 1)},
+	{"bereich": EINGANG, "art": "rohr", "ort": Vector3(7, 0, 1.6), "blick": Vector3(-1, 0, 0)},
+	{"bereich": EINGANG, "art": "gitter", "ort": Vector3(-4.2, 0, 9.4)},
+	{"bereich": WERKSTATT, "art": "schacht", "ort": Vector3(-11, 0, -13.2), "blick": Vector3(1, 0, 0)},
+	{"bereich": WERKSTATT, "art": "rohr", "ort": Vector3(7.5, 0, -15), "blick": Vector3(0, 0, 1)},
+	{"bereich": WERKSTATT, "art": "gitter", "ort": Vector3(6.5, 0, -6.0)},
 	{"bereich": LAGER, "art": "schacht", "ort": Vector3(-34, 0, 2), "blick": Vector3(1, 0, 0)},
 	{"bereich": LAGER, "art": "schacht", "ort": Vector3(-30, 0, 12), "blick": Vector3(0, 0, -1)},
 	{"bereich": LAGER, "art": "rohr", "ort": Vector3(-18, 0, -6), "blick": Vector3(0, 0, 1)},
