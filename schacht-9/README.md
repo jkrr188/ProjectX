@@ -14,6 +14,9 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 - **Map** mit sechs Bereichen im Kreis: Eingangsschleuse, Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle
 - **Schotte** zwischen den Bereichen kosten Punkte (750 bis 1250) und fahren rumpelnd hoch; Zombies kommen nur aus offenen Bereichen
 - **Wellen**: jede bringt mehr, zähere und schnellere Zombies; Punkte für Treffer (10) und Kills (60, Kopfschuss 100)
+- **Blockmänner**: Die Zombies sind kantige Figuren aus Kästen mit Pixeltexturen und glühenden Augen, in fünf Sorten aus
+  dem Bunker: Laborant (Kittel, Brille), Arbeiter (Overall, Helm), Wachmann (Weste, Mütze), Techniker und der seltene,
+  breite Koloss. Trefferzonen sind genau die Kästen; ein tödlicher Kopfschuss lässt den Kopf als Klotz davonfliegen.
 - **Strom**: Bis der Hebel im Generatorraum umgelegt ist, brennen nur Notlicht und Akku-Scheinwerfer. Danach springen
   die Lampen vom Generator aus nacheinander an, der Reaktor leuchtet.
 - **Munitionsschrank** in der Schleuse (250 Punkte), Benutzen mit E
@@ -63,7 +66,7 @@ spiel/
 ├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
 ├── waffen/               Waffe in der Hand (waffe.gd), Werte (waffen_daten.gd), Schaden, Rückstoß, Magazin
 │   └── daten/            eine .tres pro Waffe (dienstpistole.tres)
-├── gegner/               Zombie, gemeinsamer Körper mit Trefferzonen, Übungsziel, Shader verwittert
+├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
 ├── kaufen/               Punktekonto (konto.gd) und Kaufpunkte, die man mit E benutzt (kaufpunkt.gd)
 ├── modi/
 │   └── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
@@ -78,8 +81,8 @@ spiel/
 └── tests/                test_logik.gd, test_ablauf.gd (ganze Partie im Bunker), foto.gd (Bildschirmfotos), masse.gd
 ```
 
-Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit) liegt im Ordner ihres Bereichs und wird in
-`tests/test_logik.gd` headless geprüft. Skripte finden sich über `class_name`, daher braucht ein neues Skript keine Pfade.
+Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit, Kästen und Atlas der Blockmänner) liegt im
+Ordner ihres Bereichs und wird in `tests/test_logik.gd` headless geprüft. Skripte finden sich über `class_name`, daher braucht ein neues Skript keine Pfade.
 
 **Physik** rechnet Godot selbst (120 Takte pro Sekunde, `project.godot`). Die Bewegung des Spielers steht in `spieler/spieler.gd`,
 alles Feste der Map entsteht über `maps/baukasten/bau.gd` (Kollision und Navigationsnetz der Zombies).
@@ -92,7 +95,7 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 | Waffe | Werte als `waffen/daten/<name>.tres`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`) |
 | Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
 | Wandkauf, Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen) |
-| Spezialgegner, Bosse | `gegner/` |
+| Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
 | Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
 | Run-Modus | `modi/runs/` neben `modi/wellen/` |
 | Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/` |

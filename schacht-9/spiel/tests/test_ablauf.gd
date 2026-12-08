@@ -190,6 +190,7 @@ func teste_welle(b: Bunker) -> void:
 	pruefe(z.treffer(10.0, &"koerper", z.global_position, Vector3.FORWARD) == false, "leichter Treffer tötet nicht")
 	pruefe(b.konto.stand == stand + Konto.TREFFER, "Treffer bringt %d Punkte" % Konto.TREFFER)
 	pruefe(z.treffer(1000.0, &"kopf", z.global_position, Vector3.FORWARD), "Kopfschuss tötet")
+	pruefe(b.find_children("Kopf*", "RigidBody3D", false, false).size() == 1, "Kopfschuss schlägt den Blockkopf ab")
 	pruefe(b.konto.stand == stand + Konto.TREFFER + Konto.KILL_KOPF, "Kopfschuss-Kill bringt %d Punkte" % Konto.KILL_KOPF)
 	pruefe(not z.treffer(1000.0, &"kopf", z.global_position, Vector3.FORWARD), "Tote zählen nicht doppelt")
 	pruefe(r.statistik.kills == 1 and r.statistik.kopfschuesse == 1, "Statistik zählt Kill und Kopfschuss")

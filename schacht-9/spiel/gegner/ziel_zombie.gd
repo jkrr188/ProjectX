@@ -1,37 +1,42 @@
 class_name ZielZombie
 extends Node3D
 ## Zombie als Übungsziel: steht still, zuckt bei Treffern, fällt um und steht nach kurzer Zeit wieder auf.
-## Trefferzonen sind Area3D auf Ebene 4, die an den Knochen hängen und den Animationen folgen.
+## Aussehen wie die Zombies im Bunker (Blockmann). Trefferzonen sind die Kästen und folgen den Animationen.
+## Ein Kopfschuss-Kill schlägt den Kopf ab; beim Aufstehen ist er wieder dran.
 
 signal getoetet
 
 const AUFSTEHEN_NACH := 3.0
 
-@export var modell: String = "res://assets/gegner/zombie_basic.gltf"
+@export var sorte: String = ZombieKoerper.VARIANTEN[0]   ## leer: ohne Figur (für Tests)
 @export var max_leben := 100.0
 
 var leben := 100.0
 var tot := false
 var _animation: AnimationPlayer
+var _figur: Blockfigur
 var _zonen: Array[Area3D] = []
 
 
 func _ready() -> void:
 	leben = max_leben
-	if modell == "" or not ResourceLoader.exists(modell):
+	if sorte == "":
 		return
-	var figur := ZombieKoerper.laden(self, modell)
-	_animation = figur.find_child("AnimationPlayer", true, false)
+	_figur = ZombieKoerper.laden(self, sorte)
+	_animation = _figur.anim
 	if _animation:
 		_animation.animation_finished.connect(_animation_fertig)
 		_spiele("Idle", randf() * 2.0)
-	_zonen = ZombieKoerper.zonen(figur, self)
+	_zonen = _figur.zonen(self)
 	# fester Körper, damit man nicht hindurchläuft (Ebene 1 = Welt; Schüsse treffen vorher die Zonen)
 	var koerper := StaticBody3D.new()
 	koerper.collision_layer = 8
 	koerper.collision_mask = 0
 	var form := CollisionShape3D.new()
-	form.shape = ZombieKoerper._kapsel(0.35, 1.8)
+	var kapsel := CapsuleShape3D.new()
+	kapsel.radius = 0.35
+	kapsel.height = 1.8
+	form.shape = kapsel
 	form.position.y = 0.9
 	koerper.add_child(form)
 	add_child(koerper)
@@ -51,10 +56,12 @@ func nimm_schaden(menge: float, _zone: StringName = &"koerper") -> bool:
 
 
 ## Von der Waffe aufgerufen.
-func treffer(menge: float, zone: StringName, _punkt: Vector3, _richtung: Vector3) -> bool:
+func treffer(menge: float, zone: StringName, _punkt: Vector3, richtung: Vector3) -> bool:
 	var toedlich := nimm_schaden(menge, zone)
 	if toedlich:
 		ZombieKoerper.zonen_schalten(_zonen, false)
+		if zone == &"kopf" and _figur:
+			_figur.kopf_ab(get_parent(), richtung)
 		_spiele("Death")
 		get_tree().create_timer(AUFSTEHEN_NACH).timeout.connect(aufstehen)
 	elif not tot:
@@ -66,6 +73,8 @@ func aufstehen() -> void:
 	leben = max_leben
 	tot = false
 	ZombieKoerper.zonen_schalten(_zonen, true)
+	if _figur:
+		_figur.kopf_wieder()
 	_spiele("Idle")
 
 

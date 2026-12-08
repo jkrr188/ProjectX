@@ -21,14 +21,15 @@ func _init() -> void:
 	var szene := current_scene
 	if szene is Bunker and not wahl.has("welle"):
 		(szene as Bunker).regie.set_physics_process(false)   # ohne Zombies, damit niemand stört
+	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
+	if wahl.has("welle"):
+		spieler.gesundheit.wert = 1.0e9   # fürs Foto unverwundbar (gleich zu Beginn: langsame Bilder lassen viel Spielzeit vergehen)
 	for i in 10:
 		await process_frame
-	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
 	if wahl.has("strom") and szene is Bunker:
 		(szene as Bunker).licht.strom_an()
 	if wahl.has("welle") and szene is Bunker:
 		(szene as Bunker).regie._pause = 0.0
-		spieler.gesundheit.wert = 1.0e9   # fürs Foto unverwundbar
 	if wahl.has("zielen"):
 		spieler.waffe.zielen = 1.0
 		spieler.waffe.set_process(false)

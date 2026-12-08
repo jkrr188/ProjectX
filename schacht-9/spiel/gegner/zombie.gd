@@ -1,7 +1,7 @@
 class_name Zombie
 extends CharacterBody3D
 ## Zombie im Bunker: kriecht aus einem Einstieg, sucht mit der Wegfindung den Weg zum Spieler,
-## schlägt zu, zuckt bei Treffern und fällt um. Trefferzonen wie bei den Übungszielen.
+## schlägt zu, zuckt bei Treffern und fällt um. Aussehen und Trefferzonen: Blockmann (ZombieKoerper, Blockfigur).
 
 signal verletzt(zombie: Zombie, zone: StringName, menge: float, toedlich: bool)
 signal gestorben(zombie: Zombie, zone: StringName)
@@ -27,8 +27,8 @@ var agent: NavigationAgent3D
 ## Zeitpunkt (Sekunden seit Start), seit dem der Zombie nicht vorankommt; für die Regie.
 var steckt_seit := 0.0
 
-var _modell := ZombieKoerper.MODELLE[0]
-var _figur: Node3D
+var sorte: String = ZombieKoerper.VARIANTEN[0]
+var _figur: Blockfigur
 var _anim: AnimationPlayer
 var _zonen: Array[Area3D] = []
 var _form: CollisionShape3D
@@ -45,7 +45,7 @@ var _ort_pruefen := 2.0
 
 
 func einrichten(werte: Dictionary) -> Zombie:
-	_modell = werte.get("modell", _modell)
+	sorte = werte.get("sorte", sorte)
 	max_leben = werte.get("leben", max_leben)
 	leben = max_leben
 	tempo = werte.get("tempo", tempo)
@@ -67,13 +67,13 @@ func _ready() -> void:
 	_form.shape = kapsel
 	_form.position.y = 0.875
 	add_child(_form)
-	_figur = ZombieKoerper.laden(self, _modell)
+	_figur = ZombieKoerper.laden(self, sorte)
 	for v in _figur.find_children("*", "VisualInstance3D", true, false):
 		(v as VisualInstance3D).layers = EBENE_ZOMBIE
-	_anim = _figur.find_child("AnimationPlayer", true, false)
+	_anim = _figur.anim
 	if _anim:
 		_anim.animation_finished.connect(_animation_fertig)
-	_zonen = ZombieKoerper.zonen(_figur, self)
+	_zonen = _figur.zonen(self)
 	agent = NavigationAgent3D.new()
 	agent.path_desired_distance = 0.7
 	agent.target_desired_distance = 1.0
@@ -249,6 +249,8 @@ func _sterben(zone: StringName, richtung: Vector3) -> void:
 	_form.set_deferred("disabled", true)
 	agent.avoidance_enabled = false
 	ZombieKoerper.zonen_schalten(_zonen, false)
+	if zone == &"kopf":
+		_figur.kopf_ab(get_parent(), richtung)
 	_spiele("Death", 1.0)
 	var weg := Vector3(richtung.x, 0, richtung.z).normalized() * 0.35
 	create_tween().tween_property(self, "global_position", global_position + weg, 0.35).set_ease(Tween.EASE_OUT)

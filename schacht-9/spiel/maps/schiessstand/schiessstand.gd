@@ -239,13 +239,12 @@ func _ausstattung() -> void:
 
 
 func _ziele() -> void:
-	var gegner := ["res://assets/gegner/zombie_basic.gltf", "res://assets/gegner/zombie_chubby.gltf",
-		"res://assets/gegner/zombie_ribcage.gltf", "res://assets/gegner/zombie_arm.gltf"]
+	var gegner := ZombieKoerper.VARIANTEN
 	var i := 0
 	for d in [10.0, 25.0, 40.0]:
 		for x in [-2.0, 1.5] if d < 40.0 else [-3.5, 0.0, 3.5]:
 			var z := ZielZombie.new()
-			z.modell = gegner[i % gegner.size()]
+			z.sorte = gegner[i % gegner.size()]
 			z.position = Vector3(x + _zufall.randf_range(-0.4, 0.4), 0, 4.0 - d)
 			z.rotation_degrees.y = _zufall.randf_range(-20, 20)
 			add_child(z)

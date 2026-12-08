@@ -29,6 +29,8 @@ func _alle() -> void:
 	teste_wellen(pistole)
 	teste_konto()
 	teste_gesundheit()
+	teste_atlas()
+	await teste_blockmaenner()
 	for methode in get_method_list():
 		if String(methode.name).begins_with("teste_szene_"):
 			call(methode.name, pistole)
@@ -172,7 +174,7 @@ func teste_szene_klang(_p: WaffenDaten) -> void:
 
 func teste_szene_zombie(p: WaffenDaten) -> void:
 	var z := ZielZombie.new()
-	z.modell = ""
+	z.sorte = ""
 	var zaehler := [0]
 	z.getoetet.connect(func(): zaehler[0] += 1)
 	z.leben = 100.0
@@ -219,4 +221,130 @@ func teste_schuss_im_testraum() -> void:
 	pruefe(naechster.leben < vorher, "Zombie nimmt Schaden (%s → %s)" % [vorher, naechster.leben])
 	pruefe(zaehler[0] == 1, "Trefferanzeige meldet genau einen Treffer")
 	pruefe(not spieler.waffe.schiessen(), "Feuerrate verhindert sofortigen zweiten Schuss")
+	# zweiter Kopfschuss tötet: der Blockkopf fliegt davon und ist nach dem Aufstehen wieder dran
+	spieler.waffe._abklingen = 0.0
+	pruefe(spieler.waffe.schiessen(), "zweiter Schuss wird abgegeben")
+	pruefe(naechster.tot, "zweiter Kopfschuss tötet das Ziel")
+	pruefe(not naechster._figur.hat_kopf(), "Kopf ist abgeschlagen")
+	pruefe(szene.find_children("Kopf*", "RigidBody3D", false, false).size() == 1, "Kopf fliegt als Klotz durch den Raum")
+	naechster.aufstehen()
+	pruefe(naechster._figur.hat_kopf() and not naechster.tot, "nach dem Aufstehen ist der Kopf wieder dran")
 	spieler.waffe.daten.streuung_visier = 0.25
+
+
+func teste_atlas() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var groessen: Array[Vector2i] = []
+	for i in 90:
+		groessen.append(Vector2i(z.randi_range(2, 30), z.randi_range(2, 30)))
+	var atlas := ZombieKoerper.packen(groessen, 128)
+	var orte: Array[Vector2i] = atlas.orte
+	var format: Vector2i = atlas.groesse
+	pruefe(format.x == 128 and format.y >= 32 and (format.y & (format.y - 1)) == 0, "Atlas ist eine Zweierpotenz hoch (%s)" % format)
+	var ok_innen := true
+	var ok_frei := true
+	for i in groessen.size():
+		var a := Rect2i(orte[i] - Vector2i.ONE, groessen[i] + Vector2i(2, 2))
+		ok_innen = ok_innen and a.position.x >= 0 and a.position.y >= 0 and a.end.x <= format.x and a.end.y <= format.y
+		for j in range(i + 1, groessen.size()):
+			var b := Rect2i(orte[j] - Vector2i.ONE, groessen[j] + Vector2i(2, 2))
+			ok_frei = ok_frei and not a.intersects(b)
+	pruefe(ok_innen, "alle Flächen samt Rand liegen im Atlas")
+	pruefe(ok_frei, "keine Fläche überdeckt eine andere")
+	var zaehler := {}
+	for i in 3000:
+		var sorte := ZombieKoerper.zufall(z)
+		zaehler[sorte] = zaehler.get(sorte, 0) + 1
+	pruefe(zaehler.size() == ZombieKoerper.VARIANTEN.size(), "Zufall liefert alle Sorten")
+	pruefe(zaehler.get("koloss", 0) < zaehler.get("laborant", 0), "der Koloss kommt seltener")
+
+
+## Blockmänner: Kästen, Netze, Texturen, Trefferzonen und der abfliegende Kopf.
+func teste_blockmaenner() -> void:
+	var welt := Node3D.new()
+	root.add_child(welt)
+	for sorte: String in ZombieKoerper.VARIANTEN:
+		var f := ZombieKoerper.laden(welt, sorte)
+		pruefe(f.skelett != null and f.anim != null, "%s: Skelett und Animationen" % sorte)
+		if f.skelett == null or f.anim == null:
+			continue
+		for a in ["Idle", "Walk", "Run", "Run_Arms", "Crawl", "Punch", "HitReact", "Death"]:
+			pruefe(f.anim.has_animation(a), "%s: Animation %s vorhanden" % [sorte, a])
+		var netze := f.skelett.find_children("*", "MeshInstance3D", false, false)
+		pruefe(netze.size() == 2, "%s: nur Körper- und Kopfnetz, die Vorlage ist weg (%d)" % [sorte, netze.size()])
+		var bau := ZombieKoerper.bau_fuer(sorte, f.skelett)
+		var skala: float = bau.skala
+		var teile: Array = bau.teile
+		var arten := {}
+		var zonen := {}
+		var mitten := {}
+		var gut := true
+		for t: Dictionary in teile:
+			arten[t.art] = arten.get(t.art, 0) + 1
+			zonen[t.zone] = true
+			var g: Vector3 = t.groesse
+			gut = gut and g.x > 0.01 and g.y > 0.01 and g.z > 0.01 and f.skelett.find_bone(t.knochen) >= 0
+			mitten[t.art + String(t.seite_lr) + str(arten[t.art])] = ZombieKoerper._ruhe(f.skelett, t.knochen) * (t.lage as Transform3D).origin
+		pruefe(gut, "%s: alle Kästen haben Maße und hängen an echten Knochen" % sorte)
+		pruefe(arten.get("kopf", 0) == 1 and arten.get("brust", 0) == 1 and arten.get("becken", 0) == 1, "%s: ein Kopf, eine Brust, ein Becken" % sorte)
+		for glied in ["arm_o", "arm_u", "bein_o", "bein_u", "schuh"]:
+			pruefe(arten.get(glied, 0) == 2, "%s: zwei Teile %s" % [sorte, glied])
+		pruefe(zonen.has(&"kopf") and zonen.has(&"koerper") and zonen.has(&"glied"), "%s: Kopf-, Körper- und Gliedzonen" % sorte)
+		var stumpf: Dictionary = teile.filter(func(t: Dictionary) -> bool: return t.art == "stumpf")[0]
+		var kopf_teil: Dictionary = teile.filter(func(t: Dictionary) -> bool: return t.art == "kopf")[0]
+		var im_kopf := AABB(-(kopf_teil.groesse as Vector3) * 0.5, kopf_teil.groesse).grow(0.001)
+		var stumpf_im_kopf := (kopf_teil.lage as Transform3D).affine_inverse() * (stumpf.lage as Transform3D)
+		var drin := true
+		for ecke in 8:
+			var e := Vector3(1 if ecke & 1 else -1, 1 if ecke & 2 else -1, 1 if ecke & 4 else -1) * (stumpf.groesse as Vector3) * 0.5
+			drin = drin and im_kopf.has_point(stumpf_im_kopf * e)
+		pruefe(drin and stumpf.knochen == kopf_teil.knochen, "%s: Halsstumpf steckt unsichtbar im Kopf" % sorte)
+		var kopf: Vector3 = mitten["kopf1"]
+		pruefe(kopf.y > (mitten["brust1"] as Vector3).y and kopf.y > (mitten["becken1"] as Vector3).y, "%s: Kopf sitzt über dem Rumpf" % sorte)
+		pruefe(kopf.y * skala > 1.1 and kopf.y * skala < 2.2, "%s: Kopfhöhe passt zum Spieler (%.2f m)" % [sorte, kopf.y * skala])
+		for art in ["arm_o", "bein_u", "schuh"]:
+			var l: Vector3 = mitten[art + "L" + "1"]
+			var r: Vector3 = mitten[art + "R" + "2"]
+			pruefe(l.x > 0.0 and absf(l.x + r.x) < 0.02 and absf(l.y - r.y) < 0.02, "%s: %s links und rechts spiegelbildlich" % [sorte, art])
+		for t: Dictionary in teile:
+			if t.art == "schuh":
+				var unten := (mitten["schuh" + String(t.seite_lr) + ("1" if t.seite_lr == "L" else "2")] as Vector3).y - (t.groesse as Vector3).y * 0.5
+				pruefe(unten > -0.03 and unten < 0.05, "%s: Schuh steht auf dem Boden (%.3f)" % [sorte, unten])
+		var stoff: ShaderMaterial = bau.stoff
+		var atlas: Texture2D = stoff.get_shader_parameter("atlas")
+		pruefe(atlas != null and Vector2i(atlas.get_size()) == bau.atlas, "%s: Pixeltextur im Atlasformat" % sorte)
+		var leucht: Texture2D = stoff.get_shader_parameter("leucht")
+		var bild := leucht.get_image()
+		bild.clear_mipmaps()
+		var helle := 0
+		for y in bild.get_height():
+			for x in bild.get_width():
+				if bild.get_pixel(x, y).r > 0.3:
+					helle += 1
+		pruefe(helle >= 2 and helle < 40, "%s: nur die Augen leuchten (%d Pixel samt Rand)" % [sorte, helle])
+		var besitzer := RefCounted.new()
+		var z := f.zonen(besitzer)
+		var mit_zone := teile.filter(func(t: Dictionary) -> bool: return t.zone != &"")
+		pruefe(z.size() == mit_zone.size() and z.size() == teile.size() - 1, "%s: eine Trefferzone pro Kasten, nur der Halsstumpf ohne" % sorte)
+		var richtig := true
+		for flaeche in z:
+			richtig = richtig and flaeche.collision_layer == 4 and flaeche.get_meta("besitzer") == besitzer and flaeche.get_meta("zone") in [&"kopf", &"koerper", &"glied"]
+		pruefe(richtig, "%s: Zonen auf Ebene 4 mit Zone und Besitzer" % sorte)
+		await process_frame
+		var kopf_zone: Area3D = null
+		for flaeche in z:
+			if flaeche.get_meta("teil") == "kopf":
+				kopf_zone = flaeche
+		var klotz := f.kopf_ab(welt, Vector3(0, 0, -1))
+		pruefe(klotz != null and not f.hat_kopf() and klotz.get_parent() == welt, "%s: Kopf fliegt ab" % sorte)
+		if klotz and kopf_zone:
+			var abstand := klotz.global_position.distance_to((kopf_zone.get_child(0) as Node3D).global_position)
+			pruefe(abstand < 0.05, "%s: abgeflogener Kopf startet am Hals (%.3f)" % [sorte, abstand])
+			pruefe(klotz.linear_velocity.y > 0.0 and klotz.linear_velocity.z < 0.0, "%s: Kopf fliegt hoch und in Schussrichtung" % sorte)
+			pruefe(klotz.collision_layer == 0, "%s: abgeflogener Kopf hält keine Schüsse auf" % sorte)
+		pruefe(f.kopf_ab(welt, Vector3.FORWARD) == null, "%s: ohne Kopf fliegt nichts mehr" % sorte)
+		f.kopf_wieder()
+		pruefe(f.hat_kopf(), "%s: Kopf wieder dran" % sorte)
+	welt.queue_free()
+	await process_frame

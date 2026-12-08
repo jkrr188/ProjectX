@@ -41,6 +41,9 @@ Pfade relativ zu `spiel/`; die ganze Ordnerübersicht steht in der [README](../R
 | `maps/baukasten/einstieg.gd` | Schacht, Rohr oder Gitter mit Staubwolke; liefert Startlage und Ausgang für Zombies |
 | `modi/wellen/regie.gd` | Wellen-Modus: schickt Zombies aus offenen Bereichen, verbucht Punkte, holt Nachzügler näher, meldet das Ende |
 | `gegner/zombie.gd` | Zombie: auftauchen, Wegfindung mit Ausweichen, Schlag, Trefferreaktion, Tod |
+| `gegner/zombie_koerper.gd` | Blockmänner: Sorten (Maße, Farben, Kleidung), Kästen aus der Ruhelage des Skeletts, Atlas, gehäutete Netze |
+| `gegner/blockfigur.gd` | Ein Blockmann in der Szene: Trefferzonen = Kästen, Kopf abschießen und wieder aufsetzen |
+| `gegner/blockmaler.gd` | Pixeltexturen: Haut, Kleidung, Gesicht mit glühenden Augen, Blut und Dreck |
 
 Die Zahlen des Wellen-Modus (Anzahl, Leben, Tempo, Schaden je Schwierigkeit) stehen in `modi/wellen/wellen.gd`,
 Punkte in `kaufen/konto.gd`, das Leben des Spielers in `spieler/gesundheit.gd`.
