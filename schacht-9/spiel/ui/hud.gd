@@ -2,6 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Fadenkreuz, Trefferanzeige, Munition, Bildrate, Tastenhilfe und Pausenhinweis.
 ## In einer Partie zusätzlich: Punkte, Welle, Ansagen, Kaufhinweis, Verletzung (roter Rand und Richtung) und Partie-Ende.
+## In der Zombie-Grube (Schießbude): Punkte, Kopfschuss-Serie als großes „×3“ und Statistik oben links.
 
 const FARBE_TREFFER := Color(1, 1, 1)
 const FARBE_KOPF := Color(1.0, 0.82, 0.2)
@@ -50,6 +51,9 @@ var _ende: Control
 var _ende_text: Label
 var _ansage_tween: Tween
 var _plus_tween: Tween
+var _bude: Schiessbude
+var _statistik: Label
+var _faktor_gezeigt := 0
 
 
 func verbinden(w: Waffe) -> void:
@@ -77,6 +81,17 @@ func verbinden_partie(b: Bunker) -> void:
 	b.regie.partie_vorbei.connect(_partie_vorbei)
 	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
 	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
+
+
+## Schießbude in der Zombie-Grube: Punkte, Serie und Statistik anzeigen.
+func verbinden_schiessbude(s: Schiessbude) -> void:
+	_bude = s
+	_punkte.visible = true
+	_statistik.visible = true
+	_punkte.text = "0"
+	s.wertung.geaendert.connect(_punkte_neu)
+	s.wertung.serie_erreicht.connect(func(n: int): ansage("%d Kopfschüsse in Folge" % n, FARBE_KOPF))
+	ansage("Zombie-Grube · nur zum Spaß", Color(0.9, 0.88, 0.8))
 
 
 ## Große Ansage in der Bildmitte oben, blendet nach ein paar Sekunden aus.
@@ -134,14 +149,14 @@ func _ready() -> void:
 	_hilfe.offset_right = 900
 	_hilfe.offset_bottom = -36
 	_hilfe.modulate = Color(1, 1, 1, 0.5)
-	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Schießstand/Bunker · F11 Vollbild · Esc Pause"
+	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü · F11 Vollbild · Esc Pause"
 	_pause = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_pause.offset_left = -500
-	_pause.offset_right = 500
+	_pause.offset_left = -700
+	_pause.offset_right = 700
 	_pause.offset_top = -40
 	_pause.offset_bottom = 40
-	_pause.text = "Pause – zum Weiterspielen ins Fenster klicken"
+	_pause.text = "Pause – zum Weiterspielen ins Fenster klicken · F3 Hauptmenü"
 	_meldung = _label(26, HORIZONTAL_ALIGNMENT_CENTER)
 	_meldung.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_meldung.offset_left = -400
@@ -177,6 +192,10 @@ func _ready() -> void:
 	_stufe.position = Vector2(20, 36)
 	_stufe.modulate = Color(1, 1, 1, 0.45)
 	_stufe.visible = false
+	_statistik = _label(20, HORIZONTAL_ALIGNMENT_LEFT)
+	_statistik.position = Vector2(20, 40)
+	_statistik.modulate = Color(1, 1, 1, 0.75)
+	_statistik.visible = false
 	_ansage = _label(54, HORIZONTAL_ALIGNMENT_CENTER)
 	_ansage.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_ansage.offset_left = -700
@@ -242,6 +261,8 @@ func _process(delta: float) -> void:
 		var schwach := 1.0 - _spieler.gesundheit.anteil()
 		_rand_stoff.set_shader_parameter("staerke", clampf(schwach * 1.3 + _blitz, 0.0, 1.0))
 		_kauf_hinweis()
+	if _bude:
+		_bude_anzeigen()
 	for s in _schlaege:
 		s.zeit -= delta
 	_schlaege = _schlaege.filter(func(s): return s.zeit > 0.0)
@@ -273,6 +294,22 @@ func _punkte_neu(stand: int, aenderung: int) -> void:
 	_plus_tween = create_tween().set_parallel()
 	_plus_tween.tween_property(_punkte_plus, "modulate:a", 0.0, 0.9).set_delay(0.3)
 	_plus_tween.tween_property(_punkte_plus, "offset_top", PLUS_OBEN - 20.0, 1.2)
+
+
+func _bude_anzeigen() -> void:
+	var w := _bude.wertung
+	_statistik.text = "Kills %d · Kopfschüsse %d · Trefferquote %d %% · beste Serie %d" % [
+		w.kills, w.kopfschuesse, roundi(w.quote() * 100.0), w.beste_serie]
+	# die laufende Kopfschuss-Serie steht groß da, wo im Bunker die Welle steht
+	var faktor := w.faktor() if w.serie >= 2 else 0
+	if faktor == _faktor_gezeigt:
+		return
+	_faktor_gezeigt = faktor
+	_welle.visible = faktor > 0
+	if faktor > 0:
+		_welle.text = "×%d" % faktor
+		_welle.modulate = FARBE_KOPF
+		_welle_puls()
 
 
 func _welle_puls() -> void:
@@ -351,7 +388,7 @@ func _ende_aktualisieren(statistik: Dictionary) -> void:
 	for i in Wellen.STUFEN_NAMEN.size():
 		var name: String = Wellen.STUFEN_NAMEN[i]
 		stufen.append("[%s]" % name if i == Steuerung.schwierigkeit else name)
-	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n\nEnter: neue Partie\n1 / 2 / 3: Schwierigkeit  %s" % [
+	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
 		statistik.get("welle", 0), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
 		zeit / 60, zeit % 60, " · ".join(stufen)]
 

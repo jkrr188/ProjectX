@@ -146,3 +146,15 @@ static func ausblenden(licht: Light3D, ab := 26.0) -> void:
 	licht.distance_fade_begin = ab
 	licht.distance_fade_length = 8.0
 	licht.distance_fade_shadow = minf(ab - 4.0, 20.0)
+
+
+## Flächen eines Quaders (für das Backen des Navigationsnetzes aus den festen Teilen).
+static func quader_flaechen(g: Vector3) -> PackedVector3Array:
+	var h := g / 2.0
+	var p := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
+	var seiten := [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]
+	var flaechen := PackedVector3Array()
+	for s in seiten:
+		flaechen.append_array([p[s[0]], p[s[1]], p[s[2]], p[s[0]], p[s[2]], p[s[3]]])
+	return flaechen

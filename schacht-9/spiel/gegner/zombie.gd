@@ -1,7 +1,8 @@
 class_name Zombie
 extends CharacterBody3D
 ## Zombie im Bunker: kriecht aus einem Einstieg, sucht mit der Wegfindung den Weg zum Spieler,
-## schlägt zu, zuckt bei Treffern und fällt um. Trefferzonen wie bei den Übungszielen.
+## schlägt zu, zuckt bei Treffern und fällt um. Aussehen und Trefferzonen: Blockmann (ZombieKoerper, Blockfigur).
+## Harmlos (Zombie-Grube): greift nie an, sondern bleibt unter dem Spieler stehen und greift ins Leere.
 
 signal verletzt(zombie: Zombie, zone: StringName, menge: float, toedlich: bool)
 signal gestorben(zombie: Zombie, zone: StringName)
@@ -15,20 +16,22 @@ const ANGRIFF_TREFFER := 0.38      ## Sekunden bis der Schlag sitzt
 const ANGRIFF_DAUER := 0.85
 const ANGRIFF_PAUSE := 0.45       ## Atempause nach einem Schlag, bevor der nächste beginnt
 const LIEGEN_BLEIBEN := 6.0
+const HALT_HARMLOS := Vector2(2.5, 7.0)   ## harmlos: Abstand zum Spieler, in dem er stehen bleibt (von, bis)
 
 var leben := 100.0
 var max_leben := 100.0
 var tempo := 1.2
 var gang := Wellen.Gang.SCHLURFEN
 var schaden := 40.0
+var harmlos := false
 var ziel: Spieler
 var zustand := Zustand.AUFTAUCHEN
 var agent: NavigationAgent3D
 ## Zeitpunkt (Sekunden seit Start), seit dem der Zombie nicht vorankommt; für die Regie.
 var steckt_seit := 0.0
 
-var _modell := ZombieKoerper.MODELLE[0]
-var _figur: Node3D
+var sorte: String = ZombieKoerper.VARIANTEN[0]
+var _figur: Blockfigur
 var _anim: AnimationPlayer
 var _zonen: Array[Area3D] = []
 var _form: CollisionShape3D
@@ -42,15 +45,19 @@ var _angriff_pause := 0.0
 var _stolpern := 0.0
 var _letzter_ort := Vector3.ZERO
 var _ort_pruefen := 2.0
+var _versatz := Vector3.ZERO       ## harmlose Zombies verteilen sich um den Punkt unter dem Spieler
+var _steht := false
+var _halt := 0.0                   ## harmlos: so weit vom Spieler (waagrecht) bleibt er stehen, damit man ihn sieht
 
 
 func einrichten(werte: Dictionary) -> Zombie:
-	_modell = werte.get("modell", _modell)
+	sorte = werte.get("sorte", sorte)
 	max_leben = werte.get("leben", max_leben)
 	leben = max_leben
 	tempo = werte.get("tempo", tempo)
 	gang = werte.get("gang", gang)
 	schaden = werte.get("schaden", schaden)
+	harmlos = werte.get("harmlos", harmlos)
 	ziel = werte.get("ziel")
 	return self
 
@@ -67,13 +74,13 @@ func _ready() -> void:
 	_form.shape = kapsel
 	_form.position.y = 0.875
 	add_child(_form)
-	_figur = ZombieKoerper.laden(self, _modell)
+	_figur = ZombieKoerper.laden(self, sorte)
 	for v in _figur.find_children("*", "VisualInstance3D", true, false):
 		(v as VisualInstance3D).layers = EBENE_ZOMBIE
-	_anim = _figur.find_child("AnimationPlayer", true, false)
+	_anim = _figur.anim
 	if _anim:
 		_anim.animation_finished.connect(_animation_fertig)
-	_zonen = ZombieKoerper.zonen(_figur, self)
+	_zonen = _figur.zonen(self)
 	agent = NavigationAgent3D.new()
 	agent.path_desired_distance = 0.7
 	agent.target_desired_distance = 1.0
@@ -93,6 +100,11 @@ func _ready() -> void:
 	_stimme.bus = &"Raum"
 	add_child(_stimme)
 	_naechste_stimme = randf_range(0.5, 4.0)
+	if harmlos:
+		schaden = 0.0
+		var winkel := randf() * TAU
+		_versatz = Vector3(cos(winkel), 0.0, sin(winkel)) * randf_range(0.5, 2.0)
+		_halt = randf_range(HALT_HARMLOS.x, HALT_HARMLOS.y)
 
 
 ## Kriecht aus dem Einstieg bzw. steigt aus dem Gitter. Danach beginnt die Jagd.
@@ -149,10 +161,13 @@ func _jagen(delta: float) -> void:
 	_pfad_zeit -= delta
 	if _pfad_zeit <= 0.0:
 		_pfad_zeit = randf_range(0.2, 0.35)
-		agent.target_position = ziel.global_position
+		agent.target_position = ziel.global_position + _versatz
 	var zum_spieler := ziel.global_position - global_position
 	zum_spieler.y = 0.0
-	if zum_spieler.length() < ANGRIFF_ABSTAND and absf(ziel.global_position.y - global_position.y) < 1.2:
+	if harmlos:
+		if _harmlos_angekommen(delta, zum_spieler):
+			return
+	elif zum_spieler.length() < ANGRIFF_ABSTAND and absf(ziel.global_position.y - global_position.y) < 1.2:
 		if _angriff_pause <= 0.0:
 			_angriff_beginnen()
 		else:
@@ -173,6 +188,27 @@ func _jagen(delta: float) -> void:
 		if global_position.distance_to(_letzter_ort) > 0.6:
 			steckt_seit = _jetzt()
 		_letzter_ort = global_position
+
+
+## Harmlos: ein paar Meter vor dem Spieler (oder am Ende des Wegs) stehen bleiben, hochschauen und ins Leere greifen.
+## Erst wenn der Spieler deutlich weitergeht, läuft er nach. Gibt true zurück, solange der Zombie steht.
+func _harmlos_angekommen(delta: float, zum_spieler: Vector3) -> bool:
+	var weite := zum_spieler.length()
+	var da := agent.is_navigation_finished() or weite < _halt + (1.5 if _steht else 0.0) \
+		or global_position.distance_to(agent.get_final_position()) < 0.8
+	if not da:
+		if _steht:
+			_steht = false
+			_gehen()
+		return false
+	agent.velocity = Vector3.ZERO
+	steckt_seit = _jetzt()   # steht mit Absicht, steckt nicht fest
+	if zum_spieler.length() > 0.1:
+		rotation.y = lerp_angle(rotation.y, atan2(zum_spieler.x, zum_spieler.z), 1.0 - exp(-6.0 * delta))
+	if not _steht:
+		_steht = true
+		_spiele("Idle_Attack", randf_range(0.8, 1.05))
+	return true
 
 
 ## Bewegung mit der von der Ausweich-Logik korrigierten Geschwindigkeit.
@@ -249,6 +285,8 @@ func _sterben(zone: StringName, richtung: Vector3) -> void:
 	_form.set_deferred("disabled", true)
 	agent.avoidance_enabled = false
 	ZombieKoerper.zonen_schalten(_zonen, false)
+	if zone == &"kopf":
+		_figur.kopf_ab(get_parent(), richtung)
 	_spiele("Death", 1.0)
 	var weg := Vector3(richtung.x, 0, richtung.z).normalized() * 0.35
 	create_tween().tween_property(self, "global_position", global_position + weg, 0.35).set_ease(Tween.EASE_OUT)
@@ -282,6 +320,7 @@ func _gehen() -> void:
 
 func _animation_fertig(name: StringName) -> void:
 	if name == &"HitReact" and zustand == Zustand.JAGEN:
+		_steht = false
 		_gehen()
 
 

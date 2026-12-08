@@ -108,7 +108,7 @@ func _spawne() -> bool:
 	e.frei_ab = jetzt + EINSTIEG_PAUSE
 	var gangart := Wellen.gang(welle, stufe, _zufall.randf())
 	var z := Zombie.new().einrichten({
-		"modell": ZombieKoerper.MODELLE[_zufall.randi() % ZombieKoerper.MODELLE.size()],
+		"sorte": ZombieKoerper.zufall(_zufall),
 		"leben": Wellen.leben(welle, stufe),
 		"tempo": Wellen.tempo(gangart, _zufall.randf()),
 		"gang": gangart,
