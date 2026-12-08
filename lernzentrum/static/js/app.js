@@ -2,7 +2,7 @@
 import { aufgabeKarte } from "./aufgabe.js";
 import { berichtAbschnitt, berichtKnopf } from "./bericht.js";
 import { blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
-import { buehne, klausurSteht, klausurTab, punktetabelle } from "./klausur.js";
+import { buehne, heutePlan, klausurSteht, klausurTab, naechsterSchritt, punktetabelle, tagesplan } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
 
@@ -84,11 +84,13 @@ async function dashboard() {
     main.replaceChildren(
         ...(klausuren.length ? klausuren.flatMap((f) => [
             buehne(f, [
-                el("a", { class: "btn primary gross", href: `#/fach/${f.id}/klausur` }, "Weiterlernen"),
+                el("a", { class: "btn primary gross", href: naechsterSchritt(f, f.statistik)?.link || `#/fach/${f.id}/klausur`,
+                    title: naechsterSchritt(f, f.statistik)?.text || "" }, "Weiterlernen"),
                 el("a", { class: "btn gross", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
                 (f.statistik.fehler || {}).faellig ? el("a", { class: "btn gross", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "",
                 berichtKnopf(f.id, "Ergebnisse für Claude kopieren", "btn gross"),
             ]),
+            heutePlan(f, f.statistik),
             el("section", { class: "abschnitt" },
                 el("div", { class: "rand" }, "Die Klausuraufgaben", el("small", {}, "Klick auf eine Aufgabe, um genau diesen Typ zu üben")),
                 punktetabelle(f, f.statistik)),
@@ -156,7 +158,7 @@ async function fachSeite(id, tab, rest) {
 function uebenTab(box, d, rest) {
     const id = d.fach.id;
     if (rest[0] === "fehler") return fehlerRunde(box, d);
-    if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean));
+    if (rest[0]) return trainieren(box, id, rest[0].split(",").filter(Boolean), false, !!tagesplan(d.fach));
     const klausurAktiv = klausurSteht(d.fach.klausur);
     const modus = speicher.get("ueben.modus", "alle");
     const G = d.generatoren.filter((g) => modus === "alle" || g.modus === modus);
@@ -234,13 +236,13 @@ async function fehlerRunde(box, d) {
 
 const RUNDE = 10;
 
-async function trainieren(box, fachId, gens, gewichtet = false) {
+async function trainieren(box, fachId, gens, gewichtet = false, mitPlan = false) {
     let richtig = 0, gesamt = 0, rundeRichtig = 0, rundeFalsch = 0;
     const zaehler = el("span", { class: "zaehler" }, "");
     const spur = el("span", { class: "spur", title: "Strichliste dieser Runde (10 Aufgaben)" });
     const bereich = el("div");
     box.replaceChildren(el("div", { class: "row runden-leiste" },
-        el("a", { href: `#/fach/${fachId}/ueben` }, "← Themen"), spur, zaehler,
+        el("a", { href: `#/fach/${fachId}/ueben` }, "← Themen"), mitPlan ? el("a", { href: "#/" }, "Tagesplan") : "", spur, zaehler,
         gens.length > 1 ? el("span", {}, `${gens.length} Aufgabentypen gemischt`) : "",
         el("span", { style: { flex: 1 } }), el("button", { class: "btn ghost sm", type: "button", onclick: tastenHilfe }, "Tastenkürzel")), bereich);
     const rundenEnde = () => {

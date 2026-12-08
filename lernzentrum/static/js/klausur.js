@@ -17,7 +17,8 @@ const tageBis = (iso) => Math.round((new Date(iso + "T12:00:00") - new Date(heut
 
 export async function klausurTab(box, d, rest, ctx) {
     if (rest[0] === "start") return probeklausur(box, d, ctx);
-    return uebersicht(box, d);
+    uebersicht(box, d);
+    if (rest[0] === "randnotizen") requestAnimationFrame(() => box.querySelector("#randnotizen")?.scrollIntoView({ block: "start" }));
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +83,7 @@ function uebersicht(box, d) {
             el("a", { class: "btn primary gross", href: `#/fach/${id}/klausur/start` }, "Probeklausur schreiben"), dauerWahl,
             el("a", { class: "btn gross", href: `#/fach/${id}/ueben` }, "Themen üben"),
         ], kl.hilfsmittel ? el("p", { class: "muted" }, "Erlaubt: ", kl.hilfsmittel) : ""),
+        heutePlan(d.fach, d.statistik),
         el("section", { class: "abschnitt" },
             el("div", { class: "rand" }, "Die Klausuraufgaben", el("small", {}, verlauf.length ? "Probeklausuren bisher: " + verlauf.map((k) => `${zahl(k.punkte)}/${zahl(k.max)}`).join(", ")
                 : "Klick auf eine Aufgabe, um genau diesen Typ zu üben")),
@@ -107,69 +109,154 @@ export function buehne(fach, knoepfe, zusatz = "") {
         rest >= 0 ? el("div", { class: "hero-zahl", "aria-hidden": "true" }, el("b", {}, rest), el("span", {}, rest === 1 ? "Tag bis zur Klausur" : "Tage bis zur Klausur")) : "");
 }
 
-function fortschritt(item, d) {
-    const proAufgabe = d.statistik.aufgaben || {};
+/**
+ * Wie weit ist ein Punkt des Lernplans? nurHeute: nur was heute gerechnet wurde zählt (Tagesplan).
+ * Ohne automatische Prüfung: null – dann hakt man selbst ab.
+ */
+function fortschritt(item, statistik, sheets = [], nurHeute = false) {
+    const proAufgabe = (nurHeute ? statistik.aufgaben_heute : statistik.aufgaben) || {};
     if (item.generator) {
         const ids = [].concat(item.generator);
+        const ziel = item.ziel || 1;
         const richtig = ids.reduce((s, g) => s + (proAufgabe[g]?.richtig || 0), 0);
-        return { fertig: richtig >= (item.ziel || 1), text: `${Math.min(richtig, item.ziel || 1)} von ${item.ziel || 1}` };
+        return { fertig: richtig >= ziel, text: `${Math.min(richtig, ziel)} von ${ziel}` };
+    }
+    if (item.aufgabe) {
+        const a = proAufgabe[item.aufgabe];
+        return { fertig: (a?.richtig || 0) > 0, text: a?.richtig ? "gelöst" : a?.versuche ? "noch nicht richtig" : "" };
     }
     if (item.sheet) {
-        const alle = d.sheets.flatMap((s) => s.aufgaben).filter((a) => a.id.startsWith(item.sheet));
+        const alle = sheets.flatMap((s) => s.aufgaben).filter((a) => a.id.startsWith(item.sheet));
         const fertig = alle.filter((a) => proAufgabe[a.id]).length;
         return { fertig: alle.length > 0 && fertig >= alle.length, text: `${fertig} von ${alle.length}` };
     }
     if (item.probeklausur) {
-        const n = (d.statistik.klausuren || []).length;
+        const n = (statistik.klausuren || []).filter((k) => !nurHeute || (k.zeit || "").startsWith(heuteISO())).length;
         return { fertig: n > 0, text: n ? `${n}-mal geschrieben` : "" };
     }
     return null;
+}
+
+/** Alle Punkte eines Lernplan-Tags mit Speicher-Schlüssel – Tage mit Blöcken haben eigene Schlüssel. */
+function planEintraege(fachId, tag) {
+    if (!tag.bloecke) return tag.aufgaben.map((item, i) => ({ item, key: `plan.${fachId}.${tag.datum}.${i}` }));
+    return tag.bloecke.flatMap((b, bi) => b.aufgaben.map((item, i) => ({ item, key: `plan.${fachId}.${tag.datum}.b${bi}.${i}`, block: bi })));
+}
+
+/** Eine abhakbare Zeile. Automatisch erledigte Punkte lassen sich nicht wieder abwählen. */
+function planZeile({ item, key }, f, fachId, beiAenderung) {
+    const eintrag = { item, fertig: !!(f?.fertig || speicher.get(key, false)) };
+    const haken = el("input", { type: "checkbox", checked: eintrag.fertig, title: f?.fertig ? "Automatisch erledigt" : "Abhaken" });
+    if (f?.fertig) haken.disabled = true;
+    const text = item.link ? el("a", { href: item.link }, item.text) : el("span", {}, item.text);
+    const zeile = el("label", { class: "plan-item" + (eintrag.fertig ? " fertig" : "") + (item.pause ? " pause" : "") }, haken, text,
+        f?.text ? el("span", { class: "pill" }, f.text) : "");
+    haken.addEventListener("change", () => {
+        speicher.set(key, haken.checked);
+        eintrag.fertig = haken.checked;
+        zeile.classList.toggle("fertig", haken.checked);
+        beiAenderung();
+    });
+    if (item.bericht) {
+        const knopf = berichtKnopf(fachId, "Kopieren", "btn sm");
+        knopf.addEventListener("click", () => {
+            if (haken.checked) return;
+            haken.checked = true;
+            haken.dispatchEvent(new Event("change"));
+        });
+        zeile.append(knopf);
+    }
+    eintrag.zeile = zeile;
+    return eintrag;
+}
+
+/** Lernplan-Tag für heute, wenn er in Blöcke geteilt ist. */
+export const tagesplan = (fach) => (fach.lernplan?.tage || []).find((t) => t.datum === heuteISO() && t.bloecke) || null;
+
+/** Der nächste offene Punkt des Tagesplans, der irgendwohin führt (für „Weiterlernen“). */
+export function naechsterSchritt(fach, statistik) {
+    const tag = tagesplan(fach);
+    if (!tag) return null;
+    return planEintraege(fach.id, tag).find((e) => e.item.link && !(fortschritt(e.item, statistik, [], true)?.fertig || speicher.get(e.key, false)))?.item || null;
+}
+
+/**
+ * Der Plan für heute: die Blöcke nebeneinander in ihrer Reihenfolge, der erste offene Block ist hervorgehoben.
+ * Übungsziele zählen nur, was heute richtig war; der Rest wird abgehakt.
+ */
+export function heutePlan(fach, statistik) {
+    const tag = tagesplan(fach);
+    if (!tag) return "";
+    const id = fach.id;
+    const zaehler = el("small");
+    const weiter = el("small");
+    const eintraege = planEintraege(id, tag);
+    const spalten = tag.bloecke.map((b, bi) => {
+        const stand = el("span", { class: "pill zaehler" });
+        const zeit = el("span", { class: "plan-datum" });
+        const zeilen = eintraege.filter((e) => e.block === bi).map((e) => planZeile(e, fortschritt(e.item, statistik, [], true), id, () => zeigen()));
+        const box = el("div", { class: "plan-tag plan-block" },
+            el("div", { class: "plan-kopf" }, zeit, stand),
+            el("div", { class: "plan-titel" }, b.titel),
+            b.fuer ? el("div", { class: "plan-fuer" }, b.fuer) : "",
+            el("div", { class: "plan-liste" }, zeilen.map((z) => z.zeile)));
+        return { b, box, stand, zeit, zeilen };
+    });
+    const zeigen = () => {
+        const alle = spalten.flatMap((s) => s.zeilen);
+        const offen = alle.filter((z) => !z.fertig);
+        zaehler.textContent = `${alle.length - offen.length} von ${alle.length} erledigt`;
+        const aktuell = spalten.find((s) => s.zeilen.some((z) => !z.fertig));
+        spalten.forEach((s) => {
+            const fertig = s.zeilen.filter((z) => z.fertig).length;
+            const alleFertig = fertig === s.zeilen.length;
+            s.stand.textContent = `${fertig} von ${s.zeilen.length}`;
+            s.box.classList.toggle("heute", s === aktuell);
+            s.box.classList.toggle("erledigt", alleFertig);
+            s.zeit.textContent = s === aktuell ? `Jetzt dran, ${s.b.zeit}` : alleFertig ? "Erledigt" : s.b.zeit;
+        });
+        const naechstes = offen.find((z) => z.item.link);
+        weiter.replaceChildren(...(naechstes ? ["Als Nächstes: ", el("a", { href: naechstes.item.link }, naechstes.item.text)]
+            : offen.length ? [] : ["Alles geschafft. Jetzt gut schlafen."]));
+    };
+    zeigen();
+    return el("section", { class: "abschnitt heute-plan" },
+        el("div", { class: "rand" }, "Dein Plan für heute", zaehler, weiter),
+        el("div", { class: "plan-grid tagesbloecke", style: { "--bloecke": spalten.length } }, spalten.map((s) => s.box)),
+        el("p", { class: "muted klein", style: { marginTop: "14px" } },
+            "Übungsziele haken sich von selbst ab, sobald du heute genug Aufgaben richtig hast. Pausen und alles andere hakst du selbst ab."));
 }
 
 function lernplan(d) {
     const id = d.fach.id;
     const heute = heuteISO();
     const tage = d.fach.lernplan.tage;
-    let gesamt = 0, erledigt = 0;
     const zaehler = el("small");
-    const zeigeZaehler = () => (zaehler.textContent = `${erledigt} von ${gesamt} erledigt`);
     const tagZeilen = tage.map((tag) => {
-        let tagFertig = 0;
         const stand = el("span", { class: "pill zaehler" });
-        const zeigeStand = () => (stand.textContent = `${tagFertig} von ${tag.aufgaben.length}`);
-        const items = tag.aufgaben.map((item, i) => {
-            const key = `plan.${id}.${tag.datum}.${i}`;
-            const f = fortschritt(item, d);
-            const manuell = speicher.get(key, false);
-            const fertig = f ? f.fertig || manuell : manuell;
-            const haken = el("input", { type: "checkbox", checked: fertig, title: f?.fertig ? "Automatisch erledigt" : "Abhaken" });
-            if (f?.fertig) haken.disabled = true;
-            haken.addEventListener("change", () => {
-                speicher.set(key, haken.checked);
-                zeile.classList.toggle("fertig", haken.checked);
-                const schritt = haken.checked ? 1 : -1;
-                erledigt += schritt;
-                tagFertig += schritt;
-                zeigeZaehler();
-                zeigeStand();
-            });
-            const text = item.link ? el("a", { href: item.link }, item.text) : el("span", {}, item.text);
-            const zeile = el("label", { class: "plan-item" + (fertig ? " fertig" : "") }, haken, text, f?.text ? el("span", { class: "pill" }, f.text) : "");
-            gesamt++;
-            if (fertig) { erledigt++; tagFertig++; }
-            return zeile;
-        });
-        zeigeStand();
+        const nurHeute = !!tag.bloecke && tag.datum === heute;
+        const zeilen = planEintraege(id, tag).map((e) => planZeile(e, fortschritt(e.item, d.statistik, d.sheets, nurHeute), id, () => zeigen()));
         const klasse = tag.datum === heute ? " heute" : tag.datum < heute ? " vergangen" : "";
-        return el("div", { class: "plan-tag" + klasse },
+        const box = el("div", { class: "plan-tag" + klasse },
             el("div", { class: "plan-kopf" }, el("span", { class: "plan-datum" }, tag.datum === heute ? "Heute" : datumText(tag.datum)), stand),
             el("div", { class: "plan-titel" }, tag.titel),
-            el("div", { class: "plan-liste" }, items));
+            el("div", { class: "plan-liste" }, zeilen.map((z) => z.zeile)));
+        return { box, stand, zeilen };
     });
-    zeigeZaehler();
+    const zeigen = () => {
+        let gesamt = 0, erledigt = 0;
+        tagZeilen.forEach((t) => {
+            const fertig = t.zeilen.filter((z) => z.fertig).length;
+            t.stand.textContent = `${fertig} von ${t.zeilen.length}`;
+            gesamt += t.zeilen.length;
+            erledigt += fertig;
+        });
+        zaehler.textContent = `${erledigt} von ${gesamt} erledigt`;
+    };
+    zeigen();
     return el("section", { class: "abschnitt" },
         el("div", { class: "rand" }, d.fach.lernplan.titel || "Lernplan", zaehler),
-        el("div", { class: "plan-grid" }, tagZeilen),
+        el("div", { class: "plan-grid" }, tagZeilen.map((t) => t.box)),
         el("p", { class: "muted klein", style: { marginTop: "14px" } }, "Übungsziele haken sich von selbst ab, sobald genug Aufgaben richtig sind. Den Rest hakst du ab."));
 }
 
@@ -191,7 +278,7 @@ function training(trainer) {
 }
 
 function randnotizen(notizen) {
-    return el("section", { class: "abschnitt" },
+    return el("section", { class: "abschnitt", id: "randnotizen" },
         el("div", { class: "rand" }, "Randnotizen fürs Skript", el("small", {}, "kurz genug zum Abschreiben")),
         el("table", { class: "randnotizen" }, notizen.map((n) => el("tr", {}, el("td", {}, n.seite), el("td", {}, n.wo), el("td", {}, n.text)))));
 }

@@ -201,6 +201,13 @@ def statistik(fach: str | None = None) -> dict:
         a["richtig"] += v["richtig"]
     karten = {k: v for k, v in data["karten"].items() if fach is None or k.startswith(fach + ":")}
     heute_ = heute()
+    # Nur heute: damit der Tagesplan zählt, was seit heute früh geschafft ist
+    pro_aufgabe_heute: dict[str, dict] = {}
+    for v in vs:
+        if v["zeit"].startswith(heute_):
+            a = pro_aufgabe_heute.setdefault(v["aufgabe"], {"versuche": 0, "richtig": 0})
+            a["versuche"] += 1
+            a["richtig"] += v["richtig"]
     return {
         "versuche": len(vs), "richtig": sum(v["richtig"] for v in vs),
         "heute": sum(1 for v in vs if v["zeit"].startswith(heute_)),
@@ -209,6 +216,7 @@ def statistik(fach: str | None = None) -> dict:
         "karten_gelernt": len(karten), "karten_faellig": sum(1 for k in karten.values() if k.get("faellig", heute_) <= heute_),
         "serie": serie(data),
         "aufgaben": pro_aufgabe,
+        "aufgaben_heute": pro_aufgabe_heute,
         "fehler": {"faellig": len(fehler_liste(fach)), "gesamt": len(fehler_liste(fach, False))},
         "blatt": {k.split(":", 1)[1]: v for k, v in data.get("blatt", {}).items() if fach is None or k.startswith(fach + ":")},
         "klausuren": [k for k in data.get("klausuren", []) if fach is None or k["fach"] == fach][-10:],

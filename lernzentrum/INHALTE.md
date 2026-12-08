@@ -43,6 +43,23 @@ Im Üben-Tab stehen die Klausurthemen dann oben.
 "randnotizen": [{"seite": "S. 2", "wo": "Subjunktion", "text": "¬(A→B) ⇔ A ∧ ¬B"}]
 ```
 
+Ein Lernplan-Tag kann statt `aufgaben` auch `bloecke` haben – dann erscheint er an diesem Tag als **„Dein Plan für heute“**
+auf der Startseite und im Klausur-Tab, Blöcke nebeneinander, der erste offene Block gelb hervorgehoben:
+
+```json
+{"datum": "2026-12-08", "titel": "…", "bloecke": [
+  {"titel": "Beweise", "zeit": "bis ca. 16:00", "fuer": "Klausuraufgabe 1 und 4", "aufgaben": [
+    {"text": "Grenzwert per Definition im Klausur-Stil", "link": "#/fach/analysis/ueben/ana.kl_eps", "generator": "ana.kl_eps", "ziel": 2},
+    {"text": "Betragsungleichung aus Blatt 1", "link": "#/fach/analysis/sheets/ana-b1-2", "aufgabe": "ana-b1-2"},
+    {"text": "Ergebnis kopieren und Claude schicken", "bericht": true},
+    {"text": "10 Minuten Pause", "pause": true}
+  ]}
+]}
+```
+
+Im Tagesplan zählt nur, was **heute** richtig war. `aufgabe` (eine Sheet-Aufgabe) hakt sich ab, sobald sie heute richtig ist,
+`bericht` zeigt den Kopier-Knopf für Claude, `pause` ist leise gesetzt. `#/fach/<id>/klausur/randnotizen` springt zu den Randnotizen.
+
 Probeklausur: pro Block wird ein zufälliger Generator gezogen (bzw. `quiz` Fragen aus den Klausurthemen).
 Lernplan-Punkte mit `generator` (auch Liste) + `ziel` haken sich nach so vielen richtigen Aufgaben ab,
 `sheet` (ID-Präfix) nach Bearbeitung aller passenden Sheet-Aufgaben, `probeklausur` nach der ersten Probeklausur.

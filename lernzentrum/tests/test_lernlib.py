@@ -124,6 +124,32 @@ def test_inhalte():
         assert len(ids) == len(set(ids)), f"{fach.name}: doppelte Aufgaben-IDs"
 
 
+def test_lernplan():
+    """Lernplan und Tagesplan: jede Übung, auf die ein Punkt zeigt, gibt es wirklich."""
+    gens = {g["id"] for f in (ROOT / "faecher").iterdir() for g in aufgaben.liste(f.name)}
+    for fach in sorted((ROOT / "faecher").iterdir()):
+        info = json.loads((fach / "fach.json").read_text(encoding="utf-8"))
+        if "lernplan" not in info:
+            continue
+        sheet_ids = {a["id"] for f in (fach / "aufgaben").glob("*.json") for a in json.loads(f.read_text(encoding="utf-8"))["aufgaben"]}
+        for tag in info["lernplan"]["tage"]:
+            assert ("aufgaben" in tag) != ("bloecke" in tag), f"{tag['datum']}: entweder aufgaben oder bloecke"
+            for b in tag.get("bloecke", []):
+                assert b.get("titel") and b.get("zeit") and b.get("aufgaben"), f"{tag['datum']}: Block unvollständig"
+            punkte = tag.get("aufgaben") or [p for b in tag["bloecke"] for p in b["aufgaben"]]
+            for punkt in punkte:
+                assert punkt.get("text"), tag["datum"]
+                generatoren = punkt.get("generator", [])
+                for g in [generatoren] if isinstance(generatoren, str) else generatoren:
+                    assert g in gens, f"{tag['datum']}: Generator {g} fehlt"
+                if "aufgabe" in punkt:
+                    assert punkt["aufgabe"] in sheet_ids, f"{tag['datum']}: Aufgabe {punkt['aufgabe']} fehlt"
+                link = punkt.get("link", "")
+                if "/ueben/" in link and not link.endswith("/fehler"):
+                    for g in link.split("/ueben/")[1].split(","):
+                        assert g in gens, f"{tag['datum']}: Link auf unbekannten Generator {g}"
+
+
 def test_reihen():
     """Konvergenz-Trainer: Kenngrößen stimmen numerisch (Quotient, Wurzel, Grenzwerte, Reihenwerte)."""
     import math
