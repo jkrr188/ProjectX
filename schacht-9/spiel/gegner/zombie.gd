@@ -3,14 +3,17 @@ extends CharacterBody3D
 ## Zombie im Bunker: kriecht aus einem Einstieg, sucht mit der Wegfindung den Weg zum Spieler,
 ## schlägt zu, zuckt bei Treffern und fällt um. Aussehen und Trefferzonen: Blockmann (ZombieKoerper, Blockfigur).
 ## Er jagt nur, wen er bemerkt hat (Tarnung): Sehen hängt von Abstand, Blickfeld, freier Sicht und davon ab, wie gut
-## der Spieler zu sehen ist (Licht, Ducken); Lärm lockt ihn an. Sonst sucht er: wandert der Witterung nach,
-## bleibt stehen und sieht sich um. Wer im Dunkeln geduckt still hält, an dem läuft er vorbei.
+## der Spieler zu sehen ist (Licht, Ducken); Lärm lockt ihn an. Er weiß nur, was er selbst sieht oder hört: ohne
+## freie Sicht und ohne Geräusch verliert er die Spur und sucht dort, wo er den Spieler zuletzt sah. Ohne Spur streift
+## er im weiten Umkreis herum (Witterung). Wer im Dunkeln geduckt still hält, an dem läuft er vorbei.
 ## Harmlos (Zombie-Grube): greift nie an, sondern bleibt unter dem Spieler stehen und greift ins Leere.
 
 signal verletzt(zombie: Zombie, zone: StringName, menge: float, toedlich: bool)
 signal gestorben(zombie: Zombie, zone: StringName)
 
 enum Zustand { AUFTAUCHEN, JAGEN, ANGRIFF, TOT, SUCHEN }
+## Warum er sucht: ohne Spur (Witterung), einem Geräusch nach oder dort, wo er den Spieler aus den Augen verlor.
+enum Grund { WITTERUNG, GERAEUSCH, VERLOREN }
 
 const EBENE_ZOMBIE := 512          ## Render-Ebene 10: von allen Lampen beleuchtet
 const ANGRIFF_ABSTAND := 1.45
@@ -60,6 +63,7 @@ var aufmerksamkeit := 0.0
 ## Wo er den Spieler zuletzt gesehen oder gehört hat bzw. wohin er beim Suchen geht.
 var spur := Vector3.ZERO
 var alarmiert := false             ## von Lärm angelockt: läuft mit vollem Tempo zur Spur
+var such_grund := Grund.WITTERUNG
 var _spur_rest := 0                ## so viele Stellen sucht er um die Spur herum ab, bevor er wieder der Witterung folgt
 var _zuletzt_gesehen := 0.0
 var _wahrnehmen := 0.0
@@ -232,14 +236,15 @@ func _laufen(delta: float, wie_schnell: float) -> void:
 # --- Suchen, Sehen, Hören --------------------------------------------------------------------------
 
 ## Zur Stelle gehen und dort suchen. rest = so viele Stellen in der Nähe sucht er danach noch ab.
-## alarmiert: von Lärm angelockt, läuft mit vollem Tempo.
-func suchen_bei(ort: Vector3, rest := 2, ist_alarmiert := false) -> void:
+## alarmiert: von Lärm angelockt, läuft mit vollem Tempo. grund: wem er folgt (für die Anzeige im HUD).
+func suchen_bei(ort: Vector3, rest := 2, ist_alarmiert := false, grund := Grund.WITTERUNG) -> void:
 	if zustand == Zustand.TOT or harmlos:
 		return
 	zustand = Zustand.SUCHEN
 	spur = ort
 	_spur_rest = rest
 	alarmiert = ist_alarmiert
+	such_grund = grund
 	_umsehen = 0.0
 	agent.target_position = spur
 	_gehen()
@@ -278,7 +283,7 @@ func _naechste_spur() -> void:
 	if _spur_rest > 0:
 		var winkel := _zufall.randf() * TAU
 		var ort := spur + Vector3(cos(winkel), 0.0, sin(winkel)) * _zufall.randf_range(2.5, 5.0)
-		suchen_bei(ort, _spur_rest - 1, false)
+		suchen_bei(ort, _spur_rest - 1, false, such_grund)
 	else:
 		suchen_bei(ziel.tarnung.witterung(ziel.global_position, ziel.tarnung.uhr, _zufall), 0, false)
 
@@ -295,13 +300,14 @@ func _wahrnehmung(dt: float) -> void:
 	var abstand := augen.distance_to(kopf)
 	var weite := Tarnung.erkennungsweite(t.sichtbarkeit)
 	if zustand == Zustand.JAGEN or zustand == Zustand.ANGRIFF:
-		var haelt := abstand < Tarnung.NAHSINN * 2.5 or (abstand < weite * 1.5 + 3.0 and sieht_frei(augen))
-		if haelt:
+		# nur mit freier Sicht: durch Wände weiß er nichts, und wer sich gut versteckt, ist schneller weg
+		if abstand < Tarnung.halteweite(t.sichtbarkeit) and sieht_frei(augen):
 			_zuletzt_gesehen = jetzt
 			spur = ziel.global_position
 		elif zustand == Zustand.JAGEN and jetzt - _zuletzt_gesehen > Tarnung.VERLIEREN:
 			aufmerksamkeit = 0.5
-			suchen_bei(spur, 3, false)
+			suchen_bei(spur, 3, false, Grund.VERLOREN)
+			t.melden_spur(false, jetzt)
 			return
 		t.melden(1.0, true, jetzt)
 		return
@@ -317,8 +323,11 @@ func _wahrnehmung(dt: float) -> void:
 		aufmerksamkeit = maxf(aufmerksamkeit - Tarnung.ABNAHME * dt, 0.0)
 	if aufmerksamkeit >= 1.0:
 		entdecken()
-	elif aufmerksamkeit > 0.0:
+		return
+	if aufmerksamkeit > 0.0:
 		t.melden(aufmerksamkeit, false, jetzt)
+	if such_grund != Grund.WITTERUNG:
+		t.melden_spur(such_grund == Grund.GERAEUSCH, jetzt)
 
 
 ## Freie Sicht von den Augen auf Kopf oder Brust des Spielers (nur Wände und feste Teile verdecken).
@@ -332,7 +341,8 @@ func sieht_frei(augen: Vector3) -> bool:
 	return false
 
 
-## Hat den Spieler bemerkt: knurrt, jagt und ruft die Zombies in der Nähe mit.
+## Hat den Spieler bemerkt: knurrt und jagt. Zombies in der Nähe hören das Knurren und kommen nachsehen
+## (jagen aber erst, wenn sie den Spieler selbst sehen).
 func entdecken(rufen := true) -> void:
 	if zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN or harmlos:
 		return
@@ -353,7 +363,15 @@ func entdecken(rufen := true) -> void:
 		_rufen(Klang.zombie_stimme(), 2.0)
 		for z in get_tree().get_nodes_in_group(Tarnung.GRUPPE_HOERER):
 			if z != self and (z as Node3D).global_position.distance_to(global_position) < Tarnung.ALARM_UMKREIS:
-				z.entdecken(false)
+				z.alarm(spur)
+
+
+## Ein anderer Zombie hat den Spieler entdeckt: zur Stelle laufen und selbst nachsehen.
+func alarm(ort: Vector3) -> void:
+	if harmlos or zustand in [Zustand.TOT, Zustand.AUFTAUCHEN, Zustand.JAGEN, Zustand.ANGRIFF]:
+		return
+	suchen_bei(ort, 2, true, Grund.GERAEUSCH)
+	aufmerksamkeit = maxf(aufmerksamkeit, 0.4)
 
 
 ## Lärm gehört. genau: so nah, dass er weiß, wo der Spieler steht; sonst läuft er zur Stelle und sucht.
@@ -371,8 +389,10 @@ func hoeren(ort: Vector3, genau: bool) -> void:
 		return
 	var ungenau := global_position.distance_to(ort) * 0.08
 	var winkel := _zufall.randf() * TAU
-	suchen_bei(ort + Vector3(cos(winkel), 0.0, sin(winkel)) * ungenau, 2, true)
+	suchen_bei(ort + Vector3(cos(winkel), 0.0, sin(winkel)) * ungenau, 2, true, Grund.GERAEUSCH)
 	aufmerksamkeit = maxf(aufmerksamkeit, 0.3)
+	if ziel:
+		ziel.tarnung.melden_spur(true, ziel.tarnung.uhr)
 
 
 ## Harmlos: ein paar Meter vor dem Spieler (oder am Ende des Wegs) stehen bleiben, hochschauen und ins Leere greifen.

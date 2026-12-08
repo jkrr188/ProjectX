@@ -2,7 +2,8 @@ class_name Tarnung
 extends RefCounted
 ## Verstecken im Dunkeln. Wie gut der Spieler gerade zu sehen ist (Licht am Platz, Haltung, Bewegung), wie weit ein
 ## Zombie ihn dann erkennt und wie schnell er aufmerksam wird. Dazu Lärm (Schüsse, Schritte), auf den Zombies hören,
-## und die Witterung: Zombies ohne Spur wandern in die Nähe des Spielers, mit der Zeit immer enger.
+## und die Witterung: Zombies ohne Spur streifen im weiten Umkreis des Spielers herum, erst nach langer Zeit enger.
+## Grundsatz: Ein Zombie weiß nur, was er selbst sieht oder hört. Ohne Sicht und ohne Geräusch verliert er die Spur.
 ## Reine Rechenlogik plus der Zustand des Spielers; das Licht misst der Lichtmesser.
 
 const GRUPPE_HOERER := &"hoerer"     ## Zombies, die sehen, hören und suchen (harmlose nicht)
@@ -16,11 +17,12 @@ const TEMPO_BEZUG := 4.5             ## Gehtempo des Spielers
 
 # --- Sehen -------------------------------------------------------------------------------------
 const SICHT_WEITE := 26.0            ## so weit erkennt ein Zombie einen voll sichtbaren Spieler
-const NAHSINN := 1.6                 ## so nah bemerkt er ihn immer, auch von hinten
+const NAHSINN := 1.2                 ## direkt daneben bemerkt er ihn immer, auch von hinten (aber nicht durch Wände)
 const BLICKKEGEL := 0.4              ## Kosinus des halben Blickwinkels (etwa 66°)
 const ABNAHME := 0.3                 ## Aufmerksamkeit pro Sekunde, wenn er nichts mehr sieht
-const VERLIEREN := 3.0               ## so lange ohne Sicht, bis ein jagender Zombie zur letzten Stelle geht und sucht
-const ALARM_UMKREIS := 8.0           ## wer entdeckt, ruft die Zombies in diesem Umkreis mit
+const HALTEN := 1.4                  ## wer jagt, behält den Spieler bis HALTEN × Erkennungsweite + 1 m im Auge (nur mit freier Sicht)
+const VERLIEREN := 2.5               ## so lange ohne Sicht und Geräusch, bis ein jagender Zombie die Spur verliert
+const ALARM_UMKREIS := 8.0           ## wer entdeckt, knurrt: Zombies in diesem Umkreis kommen nachsehen
 
 # --- Hören (Hörweite in Metern) ------------------------------------------------------------------
 const LAERM_SCHUSS := 30.0
@@ -30,20 +32,27 @@ const LAERM_LANDUNG := 7.0
 const GENAU_ANTEIL := 0.35           ## wer näher als dieser Teil der Hörweite ist, weiß genau, wo der Spieler steht
 
 # --- Witterung ---------------------------------------------------------------------------------
-const WITTERUNG_WEIT := 9.0          ## Umkreis um den Spieler, in den suchende Zombies wandern …
-const WITTERUNG_ENG := 2.0           ## … und wie eng er nach WITTERUNG_DAUER Sekunden unentdeckt geworden ist
-const WITTERUNG_DAUER := 60.0
+const WITTERUNG_WEIT := 14.0         ## Umkreis um den Spieler, in dem Zombies ohne Spur herumstreifen …
+const WITTERUNG_ENG := 2.5           ## … und wie eng er nach WITTERUNG_DAUER Sekunden unentdeckt geworden ist
+const WITTERUNG_DAUER := 150.0       ## wird erst gegen Ende spürbar enger (quadratisch)
+const WITTERUNG_INNEN := 0.6         ## Ziele liegen nicht näher als dieser Anteil des Umkreises: vorbei, nicht hin
 
 ## Stufen für die Anzeige im HUD (nach Sichtbarkeit)
 const STUFEN := ["Versteckt", "Im Schatten", "Sichtbar", "Gut sichtbar"]
 const STUFEN_GRENZEN := [0.08, 0.2, 0.45]
+## Was die Zombies gerade tun (Anzeige, geht der Stufe vor)
+const ENTDECKT := "Entdeckt"         ## einer jagt den Spieler
+const GEHOERT := "Gehört"            ## einer hat ein Geräusch gehört und kommt nachsehen
+const GESUCHT := "Gesucht"           ## einer hat die Spur verloren und sucht, wo er ihn zuletzt gesehen hat
 
 var uhr := 0.0                       ## Spielzeit in Sekunden (der Spieler stellt sie weiter; steht in der Pause)
 var licht := 0.0                     ## gemessene Helligkeit am Spieler
 var sichtbarkeit := 1.0              ## 0 = unsichtbar, 1 = hell beleuchtet und in Bewegung
 var duckt := false
 var _gejagt_bis := -1.0
-var _unentdeckt_seit := -1.0         ## ab dem ersten Suchen bzw. der letzten Jagd
+var _gehoert_bis := -1.0
+var _gesucht_bis := -1.0
+var _unentdeckt_seit := -1.0         ## ab dem ersten Suchen, der letzten Jagd oder dem Beginn der Welle
 var _beachtet := 0.0
 var _beachtet_bis := -1.0
 
@@ -64,6 +73,11 @@ static func erkennungsweite(s: float) -> float:
 	return NAHSINN + SICHT_WEITE * clampf(s, 0.0, 1.0)
 
 
+## Bis zu diesem Abstand behält ein jagender Zombie den Spieler im Auge (freie Sicht vorausgesetzt).
+static func halteweite(s: float) -> float:
+	return erkennungsweite(s) * HALTEN + 1.0
+
+
 ## Zuwachs der Aufmerksamkeit pro Sekunde: am Rand der Erkennungsweite langsam, nah sehr schnell, im Nahsinn sofort.
 static func zunahme(abstand: float, weite: float) -> float:
 	if abstand < NAHSINN:
@@ -75,7 +89,8 @@ static func zunahme(abstand: float, weite: float) -> float:
 
 
 static func witterung_radius(unentdeckt: float) -> float:
-	return lerpf(WITTERUNG_WEIT, WITTERUNG_ENG, clampf(unentdeckt / WITTERUNG_DAUER, 0.0, 1.0))
+	var t := clampf(unentdeckt / WITTERUNG_DAUER, 0.0, 1.0)
+	return lerpf(WITTERUNG_WEIT, WITTERUNG_ENG, t * t)
 
 
 static func stufe_von(s: float) -> int:
@@ -115,8 +130,35 @@ func melden(wert: float, jagt: bool, jetzt: float) -> void:
 		_beachtet_bis = jetzt + 0.4
 
 
+## Ein Zombie folgt einer Spur: gehoert = einem Geräusch, sonst der Stelle, an der er den Spieler zuletzt sah.
+func melden_spur(gehoert_: bool, jetzt: float) -> void:
+	if gehoert_:
+		_gehoert_bis = jetzt + 0.6
+	else:
+		_gesucht_bis = jetzt + 0.6
+
+
 func gejagt(jetzt: float) -> bool:
 	return jetzt <= _gejagt_bis
+
+
+func gehoert(jetzt: float) -> bool:
+	return jetzt <= _gehoert_bis
+
+
+func gesucht(jetzt: float) -> bool:
+	return jetzt <= _gesucht_bis
+
+
+## Text für die Anzeige: was die Zombies tun (Entdeckt, Gehört, Gesucht), sonst die Stufe der Sichtbarkeit.
+func anzeige(jetzt: float) -> String:
+	if gejagt(jetzt):
+		return ENTDECKT
+	if gehoert(jetzt):
+		return GEHOERT
+	if gesucht(jetzt):
+		return GESUCHT
+	return STUFEN[stufe()]
 
 
 ## Größte Aufmerksamkeit eines Zombies, der den Spieler noch nicht jagt (für den Ring um das Auge im HUD).
@@ -130,9 +172,14 @@ func unentdeckt(jetzt: float) -> float:
 	return maxf(jetzt - _unentdeckt_seit, 0.0)
 
 
-## Punkt, zu dem ein Zombie ohne Spur wandert: irgendwo im Umkreis des Spielers, mit der Zeit enger.
+## Neue Welle: die Witterung beginnt wieder weit.
+func neu_wittern() -> void:
+	_unentdeckt_seit = uhr
+
+
+## Punkt, zu dem ein Zombie ohne Spur streift: auf einem Ring um den Spieler (vorbei, nicht direkt hin), mit der Zeit enger.
 func witterung(ort: Vector3, jetzt: float, zufall: RandomNumberGenerator) -> Vector3:
 	var r := witterung_radius(unentdeckt(jetzt))
 	var winkel := zufall.randf() * TAU
-	var weite := r * sqrt(zufall.randf_range(0.25, 1.0))
+	var weite := zufall.randf_range(r * WITTERUNG_INNEN, r)
 	return ort + Vector3(cos(winkel), 0.0, sin(winkel)) * weite

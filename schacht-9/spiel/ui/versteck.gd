@@ -2,7 +2,8 @@ class_name VersteckAnzeige
 extends Control
 ## Anzeige der Tarnung unten in der Mitte: ein Auge, das sich öffnet, je besser man zu sehen ist, darunter vier
 ## Striche und die Stufe (Versteckt, Im Schatten, Sichtbar, Gut sichtbar). Bemerkt ein Zombie etwas, füllt sich ein
-## gelber Ring um das Auge; jagt einer, wird alles rot („Entdeckt“). Gut versteckt dunkelt der Bildrand leicht ab.
+## gelber Ring um das Auge. Folgt einer einem Geräusch oder sucht, wo er den Spieler verloren hat, wird das Auge gelb
+## („Gehört“, „Gesucht“); jagt einer, wird alles rot („Entdeckt“). Gut versteckt dunkelt der Bildrand leicht ab.
 
 const WEISS := Color(0.93, 0.91, 0.86)
 const GELB := Color(1.0, 0.74, 0.22)
@@ -68,10 +69,12 @@ func _draw() -> void:
 	if tarnung == null:
 		return
 	var gejagt := tarnung.gejagt(tarnung.uhr)
+	var text := tarnung.anzeige(tarnung.uhr)
+	var spur := text == Tarnung.GEHOERT or text == Tarnung.GESUCHT
 	var mitte := Vector2(size.x / 2.0, size.y - UNTEN)
 	var gross := 1.0 + ease(_puls, 0.4) * 0.35
-	var farbe := ROT if gejagt else WEISS
-	var deckkraft := 0.95 if gejagt else lerpf(0.55, 0.95, clampf(_offen * 2.0, 0.0, 1.0))
+	var farbe := ROT if gejagt else (GELB if spur else WEISS)
+	var deckkraft := 0.95 if gejagt or spur else lerpf(0.55, 0.95, clampf(_offen * 2.0, 0.0, 1.0))
 	farbe.a = deckkraft
 	# Auge: Mandelform aus zwei Lidern, Öffnung nach Sichtbarkeit
 	var offen := lerpf(0.1, 1.0, pow(clampf(_offen, 0.0, 1.0), 0.6))
@@ -116,8 +119,7 @@ func _draw() -> void:
 			f.a = 0.9
 		draw_rect(Rect2(x0 + i * 28.0 - 1.0, y0 - 1.0, 24.0, 8.0), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(x0 + i * 28.0, y0, 22.0, 6.0), f)
-	var text: String = "Entdeckt" if gejagt else Tarnung.STUFEN[stufe]
-	var text_farbe := ROT if gejagt else Color(WEISS, 0.85)
+	var text_farbe := ROT if gejagt else (GELB if spur else Color(WEISS, 0.85))
 	var breite := _schrift.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var ort := Vector2(mitte.x - breite / 2.0, y0 + 32.0)
 	draw_string_outline(_schrift, ort, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))

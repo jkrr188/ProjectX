@@ -70,6 +70,7 @@ func _naechste_welle() -> void:
 	statistik.welle = welle
 	zu_spawnen = Wellen.anzahl(welle)
 	_bis_naechster = 1.5
+	bunker.spieler.tarnung.neu_wittern()   # neue Zombies streifen erst wieder weit herum
 	laeuft = true
 	welle_beginnt.emit(welle)
 
