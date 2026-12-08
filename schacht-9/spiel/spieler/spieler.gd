@@ -16,6 +16,7 @@ const LUFTSTEUERUNG := 2.5
 const SPRUNG := 4.6
 const KOPF_STEHEN := 1.62
 const KOPF_DUCKEN := 1.0
+const EBENE_SPERRE := 16       ## unsichtbare Sperren nur für den Spieler (Schüsse und Zombies gehen hindurch)
 const ANTEIL_BLEIBT := 0.35   ## Teil des Rückstoßes, der die Blickrichtung dauerhaft hebt
 const BLICK_WINKEL := 0.55    ## Kaufpunkt gilt als „im Blick“ ab diesem Skalarprodukt (etwa 57°)
 
@@ -45,8 +46,9 @@ var _schritte: AudioStreamPlayer
 
 
 func _ready() -> void:
+	Steuerung.fangen()
 	collision_layer = 2
-	collision_mask = 1 | 8
+	collision_mask = 1 | 8 | EBENE_SPERRE
 	floor_snap_length = 0.3
 	_form = CapsuleShape3D.new()
 	_form.radius = 0.38

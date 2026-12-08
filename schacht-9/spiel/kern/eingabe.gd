@@ -1,6 +1,7 @@
 class_name Steuerung
 extends Node
 ## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit, Grafikstufe und Schwierigkeit.
+## Im Hauptmenü (Gruppe „menue“) bleibt die Maus frei und es gibt keine Pause; F3 führt aus jeder Map dorthin zurück.
 ## Einstellungen werden in user://einstellungen.cfg gespeichert (~/.local/share/schacht-9/).
 
 const BELEGUNG := {
@@ -13,7 +14,10 @@ const BELEGUNG := {
 const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
 const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
 const DATEI := "user://einstellungen.cfg"
+const MENUE := "res://ui/menue.tscn"
+const GRUPPE_MENUE := &"menue"
 const BUNKER := "res://maps/bunker/bunker.tscn"
+const GRUBE := "res://maps/grube/grube.tscn"
 const SCHIESSSTAND := "res://maps/schiessstand/schiessstand.tscn"
 const GRUND_EMPFINDLICHKEIT := 0.0012   ## Bogenmaß pro Mauspunkt bei Stufe 1.0
 const SPERRE_NACH_FANG_MS := 200        ## so lange zählt ein Klick nach dem Zurückholen nicht als Schuss
@@ -48,8 +52,6 @@ func _ready() -> void:
 		m.button_index = MAUS[aktion]
 		InputMap.action_add_event(aktion, m)
 	_laden()
-	if DisplayServer.get_name() != "headless":
-		_fangen()
 
 
 func _aktion(name: String) -> void:
@@ -58,14 +60,7 @@ func _aktion(name: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		get_tree().paused = true
-	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		_fangen()
-		get_tree().paused = false
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("vollbild"):
+	if event.is_action_pressed("vollbild"):
 		var w := get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 	elif event.is_action_pressed("grafik"):
@@ -73,12 +68,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		Grafik.anwenden(get_tree(), grafik_stufe)
 		melden("Grafik: %s" % Grafik.NAMEN[grafik_stufe])
 		_speichern()
-	elif event.is_action_pressed("szene"):
-		# zwischen Bunker (Partie) und Schießstand (in Ruhe üben) wechseln
-		var szene := get_tree().current_scene
-		var im_bunker := szene != null and szene.scene_file_path == BUNKER
+	elif im_menue():
+		return
+	elif event.is_action_pressed("pause"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().paused = true
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		fangen()
 		get_tree().paused = false
-		get_tree().change_scene_to_file(SCHIESSSTAND if im_bunker else BUNKER)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("szene"):
+		zum_menue()
 	elif event.is_action_pressed("maus_schneller", true) or event.is_action_pressed("maus_langsamer", true):
 		var faktor := 1.1 if event.is_action("maus_schneller") else 1.0 / 1.1
 		setze_maus_stufe(maus_stufe * faktor)
@@ -87,14 +87,35 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and not im_menue():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_tree().paused = true
 
 
-func _fangen() -> void:
+## Maus fangen (beim Start einer Map und nach einem Klick ins Fenster). Ohne Bildschirm nichts tun.
+static func fangen() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_gefangen_seit = Time.get_ticks_msec()
+
+
+## Läuft gerade das Hauptmenü?
+static func im_menue() -> bool:
+	var baum := Engine.get_main_loop() as SceneTree
+	return baum != null and baum.current_scene != null and baum.current_scene.is_in_group(GRUPPE_MENUE)
+
+
+## Map starten (aus dem Menü) bzw. zurück ins Hauptmenü (F3).
+static func wechseln(pfad: String) -> void:
+	var baum := Engine.get_main_loop() as SceneTree
+	baum.paused = false
+	baum.change_scene_to_file(pfad)
+
+
+static func zum_menue() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	wechseln(MENUE)
 
 
 static func setze_maus_stufe(wert: float) -> void:

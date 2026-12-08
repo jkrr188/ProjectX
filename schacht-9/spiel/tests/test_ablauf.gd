@@ -1,6 +1,6 @@
 extends SceneTree
 ## Ablauf im Bunker (headless): Grundriss, Kaufpunkte, Schotte und Wegfindung, eine Welle mit echtem Zombie,
-## Munitionsschrank, Strom und das Ende der Partie.
+## Munitionsschrank, Strom und das Ende der Partie. Danach Hauptmenü und Zombie-Grube (harmlose Zombies, Sperren, Wertung).
 ##   godot --headless --path schacht-9/spiel --script res://tests/test_ablauf.gd
 
 var fehler := 0
@@ -22,6 +22,8 @@ func _alle() -> void:
 	teste_grundriss()
 	teste_kaufpunkt()
 	await teste_bunker()
+	Engine.time_scale = 1.0
+	await teste_menue()
 	Engine.time_scale = 1.0
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
 	if current_scene:
@@ -198,11 +200,14 @@ func teste_welle(b: Bunker) -> void:
 	# festgesteckte Zombies werden zurückgezogen und später neu geschickt
 	if not r.lebend.is_empty():
 		var weg: Zombie = r.lebend[0]
-		var offen := r.zu_spawnen
+		# Summe aus Wartenden und Lebenden bleibt gleich (dazwischen kann schon der nächste auftauchen)
+		var summe := r.zu_spawnen + r.lebend.size()
+		var kennung := weg.get_instance_id()
 		weg.zurueckziehen()
 		await process_frame
 		await process_frame
-		pruefe(r.zu_spawnen == offen + 1, "zurückgezogener Zombie kommt später wieder")
+		var raus := r.lebend.all(func(k: Zombie): return k.get_instance_id() != kennung)
+		pruefe(raus and r.zu_spawnen + r.lebend.size() == summe, "zurückgezogener Zombie kommt später wieder")
 	Engine.time_scale = 1.0
 
 
@@ -265,3 +270,112 @@ func teste_tod(b: Bunker) -> void:
 	pruefe(b.spieler.gesundheit.wert == 0.0, "Tote nehmen keinen Schaden mehr")
 	await warte(0.5)
 	pruefe(b.hud._ende.visible, "Endbildschirm erscheint")
+
+
+# --- Hauptmenü und Zombie-Grube ------------------------------------------------------------------
+
+func teste_menue() -> void:
+	pruefe(ProjectSettings.get_setting("application/run/main_scene") == Steuerung.MENUE, "Spiel startet im Hauptmenü")
+	Steuerung.zum_menue()
+	await warte_bis(func(): return current_scene is Hauptmenue and current_scene.is_node_ready(), 10.0)
+	var m := current_scene as Hauptmenue
+	pruefe(m != null, "Hauptmenü lädt")
+	if m == null:
+		return
+	pruefe(not paused, "im Menü ist nichts pausiert")
+	pruefe(Steuerung.im_menue(), "Steuerung erkennt das Menü")
+	pruefe(m.eintraege.size() == 3, "drei Maps zur Wahl")
+	pruefe(m.figur != null and m.figur.anim != null and m.figur.anim.is_playing(), "Blockmann im Menü bewegt sich")
+	var vorher := Steuerung.schwierigkeit
+	m.stufen[2].pressed.emit()
+	pruefe(Steuerung.schwierigkeit == 2, "Schwierigkeit im Menü wählbar")
+	Steuerung.setze_schwierigkeit(vorher)
+	m.eintraege[1].pressed.emit()
+	await warte_bis(func(): return current_scene is Grube and current_scene.is_node_ready(), 20.0)
+	var g := current_scene as Grube
+	pruefe(g != null, "Knopf startet die Zombie-Grube")
+	if g:
+		pruefe(not Steuerung.im_menue(), "in der Grube gilt wieder die Spielsteuerung")
+		await teste_grube(g)
+
+
+func teste_grube(g: Grube) -> void:
+	pruefe(await warte_bis(g.navigation_bereit, 60.0), "Navigationsnetz der Grube wird gebacken")
+	pruefe(g.einstiege.size() == 10, "zehn Einstiege in der Grube (%d)" % g.einstiege.size())
+	var sp := g.spieler
+	pruefe(sp.global_position.distance_to(Grube.START) < 0.5, "Spieler startet auf der Galerie")
+	# Galerie, Steg und Kanzel liegen für die Wegfindung außer Reichweite
+	var karte := g.get_world_3d().navigation_map
+	await warte_bis(func(): return NavigationServer3D.map_get_closest_point(karte, Grube.START) != Vector3.ZERO, 10.0)
+	for ort in [Grube.START, Vector3(0, 0, -10), Vector3(0, 0, -19)]:
+		var nah := NavigationServer3D.map_get_closest_point(karte, ort)
+		pruefe(nah.y < -Grube.TIEFE + 1.0, "Zombies kommen nicht nach oben (%s → %s)" % [ort, nah])
+	# Geländer: hält den Spieler, lässt Schüsse durch
+	await physics_frame
+	var raum := g.get_world_3d().direct_space_state
+	var quer := PhysicsRayQueryParameters3D.create(Vector3(5, 1.2, 2.5), Vector3(5, 1.2, -1.0), Spieler.EBENE_SPERRE)
+	pruefe(not raum.intersect_ray(quer).is_empty(), "unsichtbare Sperre am Geländer")
+	var schuss := PhysicsRayQueryParameters3D.create(Vector3(5, 1.2, 2.5), Vector3(5, -2.0, -4.0), Waffe.MASKE_SCHUSS)
+	schuss.collide_with_areas = true
+	pruefe(raum.intersect_ray(schuss).is_empty(), "Schüsse gehen über das Geländer in die Grube")
+	pruefe(sp.test_move(Transform3D(Basis.IDENTITY, Vector3(5, 0.05, 2.0)), Vector3(0, 0, -2.0)), "Spieler kann nicht in die Grube fallen")
+	pruefe(sp.test_move(Transform3D(Basis.IDENTITY, Vector3(0, 0.05, -10.0)), Vector3(2.0, 0, 0)), "Steg hat Sperren an der Seite")
+	pruefe(not sp.test_move(Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 2.0)), Vector3(0, 0, -6.0)), "über den Steg geht es zur Kanzel")
+	# Zombies tauchen auf, sind harmlos und bleiben unten
+	var b := g.bude
+	Engine.time_scale = 4.0
+	pruefe(await warte_bis(func(): return b.lebend.size() >= 2, 15.0), "Zombies kommen in die Grube (%d)" % b.lebend.size())
+	if b.lebend.is_empty():
+		Engine.time_scale = 1.0
+		return
+	var erster: Zombie = b.lebend[0]
+	pruefe(erster.harmlos and erster.schaden == 0.0, "Zombies in der Grube sind harmlos")
+	pruefe(await warte_bis(func(): return b.lebend.size() >= Schiessbude.START_ANZAHL, 30.0),
+		"%d Zombies gleichzeitig in der Grube (%d)" % [Schiessbude.START_ANZAHL, b.lebend.size()])
+	# sie laufen bis ein paar Meter vor den Spieler und bleiben dort stehen
+	var nah_genug := Zombie.HALT_HARMLOS.y + 2.0
+	var vorne := func() -> Zombie:
+		for k in b.lebend:
+			var weg := Vector2(k.global_position.x - sp.global_position.x, k.global_position.z - sp.global_position.z)
+			if k.zustand == Zombie.Zustand.JAGEN and weg.length() < nah_genug:
+				return k
+		return null
+	pruefe(await warte_bis(func(): return vorne.call() != null and b.lebend.size() >= 3, 45.0), "Zombies kommen vor den Spieler")
+	var z: Zombie = vorne.call()
+	if z == null:
+		Engine.time_scale = 1.0
+		return
+	pruefe(await warte_bis(func(): return z._steht, 10.0), "vorne bleibt er stehen und greift ins Leere")
+	pruefe(b.lebend.all(func(k: Zombie): return k.global_position.y < -Grube.TIEFE + 0.5), "alle Zombies bleiben unten in der Grube")
+	# selbst direkt neben dem Spieler schlägt er nicht zu
+	var leben := sp.gesundheit.wert
+	z.global_position = sp.global_position + Vector3(0, 0, -1.0)
+	z.reset_physics_interpolation()
+	await warte(3.0)
+	pruefe(sp.gesundheit.wert == leben and z.zustand != Zombie.Zustand.ANGRIFF, "kein Körperkontakt: Spieler bleibt unverletzt")
+	Engine.time_scale = 1.0
+	# Wertung: Treffer, Kopfschuss-Kill, Kopf fliegt
+	var w := b.wertung
+	pruefe(z.treffer(5.0, &"brust", z.global_position, Vector3.FORWARD) == false, "leichter Treffer")
+	pruefe(z.treffer(1000.0, &"kopf", z.global_position, Vector3.FORWARD), "Kopfschuss tötet")
+	pruefe(w.kills == 1 and w.kopfschuesse == 1 and w.serie == 1, "Wertung zählt Kill und Kopfschuss")
+	pruefe(w.punkte == 2 * Wertung.TREFFER + Wertung.KOPF_KILL, "Punkte für Treffer und Kopfschuss (%d)" % w.punkte)
+	pruefe(g.find_children("Kopf*", "RigidBody3D", false, false).size() == 1, "Kopf fliegt in der Grube")
+	pruefe(not b.lebend.has(z), "toter Zombie zählt nicht mehr")
+	# ein echter Schuss in die Decke: zählt als Fehlschuss, Munition geht nie aus
+	w.schuss()   # die Treffer oben gehörten zu einem Schuss
+	pruefe(w.serie == 1, "Schuss mit Treffer hält die Serie")
+	sp.waffe.kamera.global_rotation = Vector3(deg_to_rad(80.0), 0, 0)
+	var schuesse := w.schuesse
+	pruefe(sp.waffe.schiessen(), "Pistole schießt")
+	pruefe(w.schuesse == schuesse + 1 and w.serie == 0, "Fehlschuss zählt und beendet die Serie")
+	sp.waffe.magazin.reserve = 0
+	await warte(0.2)
+	pruefe(sp.waffe.munition_voll(), "Munition geht in der Grube nie aus (%d)" % sp.waffe.magazin.reserve)
+	# mit der Zeit kommen mehr Zombies auf einmal
+	var anfang := b.soll_anzahl()
+	b.zeit += Schiessbude.MEHR_ALLE * 3.0
+	pruefe(b.soll_anzahl() == anfang + 3, "nach einer Minute drei Zombies mehr")
+	b.zeit = 1.0e6
+	pruefe(b.soll_anzahl() == Schiessbude.MAX_ANZAHL, "höchstens %d auf einmal" % Schiessbude.MAX_ANZAHL)
+	pruefe(g.hud._statistik.visible and g.hud._punkte.visible, "HUD zeigt Punkte und Statistik")

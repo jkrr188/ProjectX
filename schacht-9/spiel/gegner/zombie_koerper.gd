@@ -10,7 +10,7 @@ const SKELETTE := {
 	"schlank": "res://assets/gegner/zombie_basic.gltf",
 	"schwer": "res://assets/gegner/zombie_chubby.gltf",
 }
-const SCHLEIFEN := ["Idle", "Walk", "Run", "Run_Arms", "Crawl"]
+const SCHLEIFEN := ["Idle", "Idle_Attack", "Walk", "Run", "Run_Arms", "Crawl"]
 const SHADER := preload("res://gegner/blockmann.gdshader")
 const DICHTE := 44.0          ## Pixel pro Meter (vor der Skalierung) – grob genug für den Look der frühen 2000er
 const ATLAS_BREITE := 128

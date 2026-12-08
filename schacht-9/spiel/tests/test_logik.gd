@@ -28,6 +28,7 @@ func _alle() -> void:
 	teste_rueckstoss(pistole)
 	teste_wellen(pistole)
 	teste_konto()
+	teste_wertung()
 	teste_gesundheit()
 	teste_atlas()
 	await teste_blockmaenner()
@@ -91,6 +92,46 @@ func teste_konto() -> void:
 	pruefe(not k.ausgeben(-5), "Negative Kosten gibt es nicht")
 	k.gutschrift(0)
 	pruefe(meldungen.size() == 2 and meldungen[1] == [350, -250], "Änderungen werden gemeldet (%s)" % [meldungen])
+
+
+func teste_wertung() -> void:
+	var w := Wertung.new()
+	var serien: Array[int] = []
+	w.serie_erreicht.connect(func(n: int): serien.append(n))
+	pruefe(w.treffer_melden(&"koerper", false) == Wertung.TREFFER, "Treffer bringt %d" % Wertung.TREFFER)
+	w.schuss()
+	pruefe(w.schuesse == 1 and w.treffer == 1 and w.serie == 0, "Schuss mit Treffer gezählt")
+	pruefe(w.treffer_melden(&"kopf", true) == Wertung.TREFFER + Wertung.KOPF_KILL, "erster Kopfschuss-Kill einfach")
+	w.schuss()
+	pruefe(w.serie == 1, "Treffer-Schuss beendet die Serie nicht")
+	pruefe(w.treffer_melden(&"kopf", true) == Wertung.TREFFER + 2 * Wertung.KOPF_KILL, "zweiter Kopfschuss-Kill doppelt")
+	w.schuss()
+	pruefe(w.treffer_melden(&"kopf", true) == Wertung.TREFFER + 3 * Wertung.KOPF_KILL, "dritter dreifach")
+	w.schuss()
+	pruefe(serien == [3], "Serie 3 wird angesagt (%s)" % [serien])
+	w.schuss()
+	pruefe(w.serie == 0 and w.beste_serie == 3, "Fehlschuss beendet die Serie, beste bleibt")
+	pruefe(w.treffer_melden(&"kopf", true) == Wertung.TREFFER + Wertung.KOPF_KILL, "neue Serie beginnt einfach")
+	pruefe(w.treffer_melden(&"brust", true) == Wertung.TREFFER + Wertung.KILL, "Kill ohne Kopfschuss")
+	pruefe(w.serie == 0, "Kill ohne Kopfschuss beendet die Serie")
+	for i in 7:
+		w.treffer_melden(&"kopf", true)
+	pruefe(w.faktor() == Wertung.MAX_FAKTOR and w.serie == 7, "Vervielfacher höchstens %d" % Wertung.MAX_FAKTOR)
+	pruefe(serien == [3, 3, 5], "Serien 3 und 5 angesagt (%s)" % [serien])
+	pruefe(w.kills == 12 and w.kopfschuesse == 11, "Kills und Kopfschüsse gezählt (%d, %d)" % [w.kills, w.kopfschuesse])
+	nahe(w.quote(), 1.0, "Trefferquote höchstens 1")
+	var leer := Wertung.new()
+	nahe(leer.quote(), 0.0, "ohne Schuss keine Quote")
+	leer.schuss()
+	leer.schuss()
+	leer.treffer_melden(&"bein", false)
+	leer.schuss()
+	nahe(leer.quote(), 1.0 / 3.0, "ein Treffer bei drei Schüssen")
+	var summe := [0]
+	w.geaendert.connect(func(p: int, plus: int): summe[0] = p - plus)
+	var vorher := w.punkte
+	w.treffer_melden(&"arm", false)
+	pruefe(summe[0] == vorher, "Signal meldet Stand und Änderung")
 
 
 func teste_gesundheit() -> void:

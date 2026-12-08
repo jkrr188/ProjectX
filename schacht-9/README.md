@@ -22,7 +22,13 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 - **Munitionsschrank** in der Schleuse (250 Punkte), Benutzen mit E
 - **HUD**: Punkte, Welle, Munition, Kaufhinweis, roter Rand und Richtungsanzeige bei Schlägen; das Leben heilt nach
   kurzer Ruhe von selbst. Nach dem Tod: Statistik, Schwierigkeit mit 1/2/3 wählen, Enter startet neu.
-- Der **Schießstand** aus Schritt 1 ist geblieben: F3 wechselt zwischen Bunker und Schießstand.
+- **Hauptmenü** beim Start: Bunker, Zombie-Grube oder Schießstand wählen, dazu die Schwierigkeit der Wellen. Rechts steht
+  ein Blockmann und zeigt, was einen erwartet. F3 führt aus jeder Map zurück ins Menü.
+- **Zombie-Grube** zum Spaß, ohne Körperkontakt: Man steht auf einer Galerie und einem Steg mit Kanzel über einer vier Meter
+  tiefen Grube. Unten kommen ohne Ende harmlose Zombies aus Rohren und Gittern, bleiben ein paar Meter vor einem stehen
+  und greifen ins Leere. Munition geht nie aus; Punkte, Kills, Trefferquote und eine Kopfschuss-Serie (bis ×5) zählen mit.
+  Gelbe Geländer halten den Spieler über eine unsichtbare Sperre, Schüsse gehen durch.
+- Der **Schießstand** aus Schritt 1 ist geblieben: stehende Ziele zum Üben.
 - Bewegung und Dienstpistole wie in Schritt 1 (Zielen, Rückstoß, Trefferanzeige, Schadenszahlen)
 - Bildrate oben links; Ziel sind mindestens 100 fps in 2560 × 1440 (RTX 4060). F2 schaltet die Grafikstufe:
   Ultra, Hoch (Standard), Mittel, Leistung (mit FSR 2).
@@ -42,7 +48,7 @@ Godot muss dafür nicht installiert sein (es gibt kein `apt`-Paket): `bauen.py` 
 `~/.cache/schacht-9/` und holt aus dem Vorlagenpaket nur die Linux-Vorlage (rund 75 MB statt 1,3 GB).
 
 Steuerung: WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen ·
-R nachladen · E benutzen (Schott, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Schießstand/Bunker ·
+R nachladen · E benutzen (Schott, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
 Esc Pause · F11 Vollbild
 
 ## Entwickeln
@@ -69,24 +75,27 @@ spiel/
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
 ├── kaufen/               Punktekonto (konto.gd) und Kaufpunkte, die man mit E benutzt (kaufpunkt.gd)
 ├── modi/
-│   └── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
+│   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
+│   └── schiessbude/      Spaß-Modus der Zombie-Grube: Nachschub (schiessbude.gd) und Punkte mit Kopfschuss-Serie (wertung.gd)
 ├── maps/
 │   ├── baukasten/        für jede Map: Bau (Blöcke, Modelle, Kollision, Navigation), Stoffe, Beleuchtung, Einstiege, Shader abgenutzt
-│   ├── bunker/           bunker.tscn (Hauptszene), bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
-│   └── schiessstand/     schiessstand.tscn und schiessstand.gd (F3)
-├── ui/                   HUD
+│   ├── bunker/           bunker.tscn, bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
+│   ├── grube/            grube.tscn und grube.gd: Zombie-Grube (Galerie, Steg, Kanzel, Geländer mit Sperre)
+│   └── schiessstand/     schiessstand.tscn und schiessstand.gd
+├── ui/                   Hauptmenü (menue.tscn, Startszene) und HUD
 ├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut
 ├── klang/                Klänge (prozedural und aus assets/klang/)
 ├── assets/               fremde Modelle und Klänge (CC0) nach Verwendung: waffen, gegner, klang, fabrik, station, props
-└── tests/                test_logik.gd, test_ablauf.gd (ganze Partie im Bunker), foto.gd (Bildschirmfotos), masse.gd
+└── tests/                test_logik.gd, test_ablauf.gd (Partie im Bunker, Hauptmenü, Zombie-Grube), foto.gd (Bildschirmfotos), masse.gd
 ```
 
-Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Gesundheit, Kästen und Atlas der Blockmänner) liegt im
+Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Wertung der Grube, Gesundheit, Kästen und Atlas der Blockmänner) liegt im
 Ordner ihres Bereichs und wird in `tests/test_logik.gd` headless geprüft. Skripte finden sich über `class_name`, daher braucht ein neues Skript keine Pfade.
 
 **Physik** rechnet Godot selbst (120 Takte pro Sekunde, `project.godot`). Die Bewegung des Spielers steht in `spieler/spieler.gd`,
 alles Feste der Map entsteht über `maps/baukasten/bau.gd` (Kollision und Navigationsnetz der Zombies).
-Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körper.
+Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körper, 16 Sperren nur für den Spieler
+(`Spieler.EBENE_SPERRE`, z. B. über den Geländern der Grube: Schüsse und Zombies gehen hindurch).
 
 ### Was kommt wohin
 
@@ -97,8 +106,8 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 | Wandkauf, Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen) |
 | Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
 | Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
-| Run-Modus | `modi/runs/` neben `modi/wellen/` |
-| Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/` |
+| Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |
+| Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/`; im Hauptmenü als Eintrag in `Hauptmenue.EINTRAEGE` |
 | Menüs, Anzeigen | `ui/` |
 
 Nach dem Umzug in diese Ordner (Dezember 2026) kennt ein alter Godot-Zwischenspeicher noch die alten Pfade. Einmal

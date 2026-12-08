@@ -32,7 +32,7 @@ static func ebene_von(bereich: int) -> int:
 
 func _ready() -> void:
 	_zufall.randomize()
-	_hall_bus()
+	Klang.raum_hall()
 	bau = Bau.new(self)
 	licht = Beleuchtung.new(bau)
 	add_child(licht)
@@ -112,24 +112,6 @@ func _umgebung() -> void:
 	welt.environment = u
 	welt.add_to_group(Grafik.GRUPPE_UMGEBUNG)
 	add_child(welt)
-
-
-## Hall für alle Geräusche im Raum (Schritte der Zombies, Schotte, Tropfen …).
-func _hall_bus() -> void:
-	if AudioServer.get_bus_index(&"Raum") >= 0:
-		return
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, &"Raum")
-	AudioServer.set_bus_send(i, &"Master")
-	var hall := AudioEffectReverb.new()
-	hall.room_size = 0.7
-	hall.damping = 0.45
-	hall.wet = 0.28
-	hall.dry = 0.9
-	hall.spread = 0.8
-	hall.predelay_msec = 30.0
-	AudioServer.add_bus_effect(i, hall)
 
 
 # --- Räume -------------------------------------------------------------------------------------
@@ -312,11 +294,11 @@ func navigation_backen() -> void:
 	_backt = true
 	var quelle := NavigationMeshSourceGeometryData3D.new()
 	for h in bau.hindernisse:
-		quelle.add_faces(_quader(h.groesse), h.xform)
+		quelle.add_faces(Bau.quader_flaechen(h.groesse), h.xform)
 	for s in schotte:
 		if not s.offen:
 			var g := Vector3(s.breite, s.hoehe, Schott.DICKE + 0.1)
-			quelle.add_faces(_quader(g), s.transform * Transform3D(Basis.IDENTITY, Vector3(0, s.hoehe / 2.0, 0)))
+			quelle.add_faces(Bau.quader_flaechen(g), s.transform * Transform3D(Basis.IDENTITY, Vector3(0, s.hoehe / 2.0, 0)))
 	var netz := NavigationMesh.new()
 	# Werte als Vielfache der Zellgröße, sonst rundet Godot sie mit Warnung
 	netz.agent_radius = 0.5
@@ -336,17 +318,6 @@ func navigation_backen() -> void:
 
 func navigation_bereit() -> bool:
 	return _navigation.navigation_mesh != null and _navigation.navigation_mesh.get_polygon_count() > 0
-
-
-static func _quader(g: Vector3) -> PackedVector3Array:
-	var h := g / 2.0
-	var p := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
-		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
-	var seiten := [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]
-	var flaechen := PackedVector3Array()
-	for s in seiten:
-		flaechen.append_array([p[s[0]], p[s[1]], p[s[2]], p[s[0]], p[s[2]], p[s[3]]])
-	return flaechen
 
 
 # --- Klänge der Umgebung -----------------------------------------------------------------------

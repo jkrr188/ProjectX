@@ -32,7 +32,7 @@ Pfade relativ zu `spiel/`; die ganze Ordnerübersicht steht in der [README](../R
 
 | Datei | Aufgabe |
 |---|---|
-| `maps/bunker/bunker.gd` | Hauptszene: baut Räume und Wände aus dem Grundriss, Umgebung (Nebel, SDFGI, SSR), Navigationsnetz, startet die Partie |
+| `maps/bunker/bunker.gd` | Map des Wellen-Modus: baut Räume und Wände aus dem Grundriss, Umgebung (Nebel, SDFGI, SSR), Navigationsnetz, startet die Partie |
 | `maps/baukasten/bau.gd` | Baukasten: Blöcke, Zylinder, Modelle. Alles Feste landet in `hindernisse` – daraus wird das Navigationsnetz gebacken |
 | `maps/baukasten/stoffe.gd` | Materialien (Beton, nasser Boden, Fliesen, Metall, Glas, Leuchtflächen), prozedural und zwischengespeichert |
 | `maps/baukasten/beleuchtung.gd` | Neonröhren, Hängelampen, Notlicht, Scheinwerfer, Rundumlicht; Stromnetz mit Einschalt-Folge und Flackern |

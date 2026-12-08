@@ -22,6 +22,24 @@ static func vorbereiten() -> void:
 		_hole(StringName("tod%d" % i), func(): return _knurren(1.2, 95.0 + 8.0 * i, 80 + i, -0.5))
 
 
+## Bus „Raum“ mit Hall für alle Geräusche in einer Map (Schritte der Zombies, Schotte, Tropfen …). Einmal anlegen genügt.
+static func raum_hall() -> void:
+	if AudioServer.get_bus_index(&"Raum") >= 0:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, &"Raum")
+	AudioServer.set_bus_send(i, &"Master")
+	var hall := AudioEffectReverb.new()
+	hall.room_size = 0.7
+	hall.damping = 0.45
+	hall.wet = 0.28
+	hall.dry = 0.9
+	hall.spread = 0.8
+	hall.predelay_msec = 30.0
+	AudioServer.add_bus_effect(i, hall)
+
+
 static func schuss() -> AudioStreamWAV:
 	return _hole(&"schuss", func(): return _schuss())
 

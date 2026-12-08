@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bildschirmfotos zur Sichtkontrolle (braucht ein Fenster, z. B. Xvfb):
 ##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
-## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
+## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -15,10 +15,19 @@ func _init() -> void:
 	# auch bei sehr niedriger Bildrate (Software-Renderer) soll die Spielzeit normal weiterlaufen
 	Engine.max_physics_steps_per_frame = 240
 	var karte: String = wahl.get("szene", "bunker")
-	change_scene_to_file.call_deferred("res://maps/%s/%s.tscn" % [karte, karte])
+	var pfad := Steuerung.MENUE if karte == "menue" else "res://maps/%s/%s.tscn" % [karte, karte]
+	change_scene_to_file.call_deferred(pfad)
 	while current_scene == null or not current_scene.is_node_ready():
 		await process_frame
 	var szene := current_scene
+	if szene is Hauptmenue:
+		var bis := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
+		while Time.get_ticks_msec() < bis:
+			await process_frame
+		get_root().get_texture().get_image().save_png("%s/menue.png" % ordner)
+		print("Foto: %s/menue.png" % ordner)
+		quit()
+		return
 	if szene is Bunker and not wahl.has("welle"):
 		(szene as Bunker).regie.set_physics_process(false)   # ohne Zombies, damit niemand stört
 	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
