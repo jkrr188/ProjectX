@@ -29,6 +29,7 @@ extends Resource
 @export var skala: float = 0.108            ## Größe des Modells in der Hand
 @export var halten: Vector3 = Vector3.ZERO  ## Verschiebung in der Hand (lange Waffen tiefer und weiter rechts)
 @export var visier_abstand: float = 0.24     ## beim Zielen: Griff so weit vor dem Auge (lange Waffen: Schaft unter der Wange)
+@export var fov_visier: float = 46.0         ## Sichtfeld beim Zielen (Optiken der Werkbank vergrößern)
 
 
 func ist_schrot() -> bool:

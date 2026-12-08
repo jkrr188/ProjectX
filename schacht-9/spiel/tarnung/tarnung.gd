@@ -24,6 +24,7 @@ const ALARM_UMKREIS := 8.0           ## wer entdeckt, ruft die Zombies in diesem
 
 # --- Hören (Hörweite in Metern) ------------------------------------------------------------------
 const LAERM_SCHUSS := 30.0
+const LAERM_GEDAEMPFT := 6.0          ## Schuss mit Schalldämpfer (Werkbank)
 const LAERM_SPRINT := 10.0
 const LAERM_GEHEN := 5.0
 const LAERM_LANDUNG := 7.0

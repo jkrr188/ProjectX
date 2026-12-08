@@ -13,6 +13,7 @@ const SCHUSS := {
 	"revolver": {"druck": 62.0, "knall": 38.0, "koerper": 9.0, "dauer": 1.3, "tief": 4.2, "laut": 0.85, "saat": 21},
 	"schrot": {"druck": 48.0, "knall": 26.0, "koerper": 7.0, "dauer": 1.4, "tief": 5.5, "laut": 0.9, "saat": 33},
 	"mp": {"druck": 120.0, "knall": 75.0, "koerper": 22.0, "dauer": 0.5, "tief": 2.4, "laut": 0.62, "saat": 44},
+	"gedaempft": {"druck": 150.0, "knall": 140.0, "koerper": 45.0, "dauer": 0.3, "tief": 1.4, "laut": 0.38, "saat": 71},
 	"gewehr": {"druck": 75.0, "knall": 48.0, "koerper": 16.0, "dauer": 0.75, "tief": 3.4, "laut": 0.72, "saat": 57},
 }
 

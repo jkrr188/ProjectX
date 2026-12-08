@@ -145,6 +145,7 @@ func teste_bunker() -> void:
 	await teste_welle(b)
 	await teste_munition(b)
 	await teste_wandkauf(b)
+	await teste_werkbank(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_tod(b)
@@ -363,6 +364,79 @@ func teste_wandkauf(b: Bunker) -> void:
 	pruefe(await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0), "Pumpgun bereit")
 	# Dauerfeuer: das Sturmgewehr schießt, solange man drückt, die Pistole nur einmal pro Klick
 	pruefe(not Arsenal.daten("sturmgewehr").halbautomatisch, "Sturmgewehr hat Dauerfeuer")
+
+
+func _aufsatzkauf(b: Bunker, id: String) -> Aufsatzkauf:
+	for k in b.werkbank.kaeufe:
+		if k.aufsatz == id:
+			return k
+	return null
+
+
+func teste_werkbank(b: Bunker) -> void:
+	pruefe(b.werkbank != null and b.werkbank.kaeufe.size() == Aufsaetze.ALLE.size(), "Werkbank bietet alle Aufsätze an")
+	if b.werkbank == null:
+		return
+	var platz: Dictionary = BunkerPlan.PLAETZE.werkbank
+	pruefe(BunkerPlan.bereich_von(b.werkbank.global_position + platz.blick * 1.0) == BunkerPlan.WERKSTATT, "Werkbank steht in der Werkstatt")
+	var karte := b.get_world_3d().navigation_map
+	var vorn: Vector3 = b.werkbank.global_position + platz.blick * 1.2
+	var nah := NavigationServer3D.map_get_closest_point(karte, vorn)
+	pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor der Werkbank ist Platz")
+	var sp := b.spieler
+	# Spieler vor die Bank, Blick auf den Schalldämpfer: Kaufpunkt wird gefunden
+	var daempfer := _aufsatzkauf(b, "schalldaempfer")
+	sp.global_position = vorn + Vector3(0, 0.05, 0)
+	sp.velocity = Vector3.ZERO
+	sp.reset_physics_interpolation()
+	await warte(0.2)
+	var weg := daempfer.global_position - sp.kamera.global_position
+	sp._blick = Vector2(rad_to_deg(atan2(-weg.x, -weg.z)), rad_to_deg(asin(weg.normalized().y)))
+	await warte(0.1)
+	sp._kaufpunkt_suchen()
+	pruefe(sp.kaufpunkt == daempfer, "Blick auf den Schalldämpfer wählt ihn aus (%s)" % [sp.kaufpunkt.text if sp.kaufpunkt else "nichts"])
+	sp.arsenal.wechseln(0)
+	var w := sp.waffe
+	pruefe(w.daten.name == "Sturmgewehr", "Sturmgewehr in der Hand")
+	b.konto.ausgeben(b.konto.stand)
+	pruefe(daempfer.hindernis(sp) == "Zu wenig Punkte" and daempfer.text == "Schalldämpfer für Sturmgewehr", "Text nennt die Waffe (%s)" % daempfer.text)
+	b.konto.gutschrift(5000)
+	pruefe(daempfer.benutzen(sp) and b.konto.stand == 5000 - 750, "Schalldämpfer gekauft (750)")
+	pruefe(w.gedaempft() and w.werte.klang == "gedaempft", "Sturmgewehr ist gedämpft")
+	pruefe(daempfer.hindernis(sp) == "Schon angebaut", "zweimal geht nicht")
+	# ein gedämpfter Schuss weckt einen Zombie in 15 m nicht, ein lauter schon
+	var z := _sucher(b, sp.global_position + Vector3(15, 0, 0))
+	if z:
+		w._abklingen = 0.0
+		w._zieh = 0.0
+		var vorher := z.zustand
+		pruefe(w.schiessen(), "gedämpft geschossen")
+		pruefe(z.zustand == vorher and z.aufmerksamkeit < 0.3, "Zombie in 15 m hört den gedämpften Schuss nicht")
+		Tarnung.laerm(b.get_tree(), sp.global_position, Tarnung.LAERM_SCHUSS)
+		pruefe(z.zustand != vorher or z.aufmerksamkeit >= 0.3, "einen lauten Schuss hört er")
+		z.queue_free()
+	# Magazin wächst, Laser und Zielfernrohr
+	var magazin := _aufsatzkauf(b, "magazin_gross")
+	pruefe(magazin.benutzen(sp) and w.magazin.groesse == 45, "großes Magazin: 45 Schuss (%d)" % w.magazin.groesse)
+	pruefe(_aufsatzkauf(b, "zielfernrohr").benutzen(sp) and w.werte.fov_visier < 20.0, "Zielfernrohr am Sturmgewehr")
+	w.set_process(false)   # sonst nimmt die Waffe das Zielen ohne gedrückte Taste gleich zurück
+	w.zielen = 1.0
+	pruefe(w.durchs_zielfernrohr(), "beim Zielen sieht man durchs Fernrohr")
+	await process_frame
+	await process_frame
+	pruefe(b.hud._fernrohr.visible, "HUD zeigt den Blick durchs Fernrohr")
+	w.zielen = 0.0
+	w.set_process(true)
+	pruefe(_aufsatzkauf(b, "rotpunkt").benutzen(sp) and not w.hat_aufsatz("zielfernrohr"), "Rotpunkt ersetzt das Fernrohr")
+	pruefe(w._anbau.get_child_count() >= 3, "Aufsätze sitzen sichtbar an der Waffe")
+	# Pistole: kein Griff, kein Fernrohr
+	sp.arsenal.wechseln(1)
+	pruefe(not sp.waffe.hat_aufsatz("rotpunkt"), "jede Waffe hat ihre eigenen Aufsätze")
+	pruefe(_aufsatzkauf(b, "zielfernrohr").hindernis(sp) == "Nur für Gewehre", "kein Zielfernrohr an der Pumpgun")
+	# Aufsätze bleiben beim Munitionskauf an der Wand
+	sp.arsenal.wechseln(0)
+	sp.arsenal.geben(Arsenal.daten("sturmgewehr"))
+	pruefe(sp.waffe.hat_aufsatz("schalldaempfer") and sp.waffe.magazin.groesse == 45, "Munition kaufen behält die Aufsätze")
 
 
 func teste_strom(b: Bunker) -> void:
