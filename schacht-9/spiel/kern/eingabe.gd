@@ -8,7 +8,7 @@ const BELEGUNG := {
 	"vor": [KEY_W], "zurueck": [KEY_S], "links": [KEY_A], "rechts": [KEY_D],
 	"springen": [KEY_SPACE], "sprinten": [KEY_SHIFT], "ducken": [KEY_CTRL, KEY_C],
 	"nachladen": [KEY_R], "benutzen": [KEY_E], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE], "grafik": [KEY_F2],
-	"szene": [KEY_F3], "waffe_1": [KEY_1], "waffe_2": [KEY_2],
+	"szene": [KEY_F3], "waffe_1": [KEY_1], "waffe_2": [KEY_2], "waffe_3": [KEY_3],
 }
 ## Diese Tasten zählen nach dem aufgedruckten Zeichen (deutsches Layout: + neben Ü, - neben .)
 const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
@@ -30,6 +30,7 @@ static var grafik_stufe := Grafik.HOCH
 static var schwierigkeit := Wellen.Stufe.NORMAL   ## gilt ab der nächsten Partie bzw. Welle
 static var startwaffe := Arsenal.START            ## Kennung der Waffe, mit der man in jede Map startet
 static var frei := true                           ## freier Modus: Startwaffe mit Aufsätzen und Resonanz aus dem Editor
+static var skilltree := Skilltree.new()
 static var ausruestung := {}                      ## Kennung → Eintrag aus dem Waffeneditor (siehe Ausruestung)
 static var meldung := ""
 static var meldung_bis := 0
@@ -143,12 +144,14 @@ static func setze_schwierigkeit(stufe: int) -> void:
 
 
 static func setze_startwaffe(name: String) -> void:
-	startwaffe = name if name in Arsenal.ALLE else Arsenal.START
+	startwaffe = name if name in Arsenal.startwahl(frei) else Arsenal.START
 	_speichern()
 
 
 static func setze_frei(an: bool) -> void:
 	frei = an
+	if startwaffe not in Arsenal.startwahl(frei):
+		startwaffe = Arsenal.START
 	_speichern()
 
 
@@ -174,7 +177,7 @@ static func ausruesten(w: Waffe) -> void:
 
 ## Daten der gewählten Startwaffe (für Bunker, Grube und Schießstand).
 static func startwaffe_daten() -> WaffenDaten:
-	return Arsenal.daten(startwaffe)
+	return Arsenal.daten(startwaffe if startwaffe in Arsenal.startwahl(frei) else Arsenal.START)
 
 
 static func melden(text: String) -> void:
@@ -186,17 +189,18 @@ func _laden() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(DATEI) != OK:
 		return
+	skilltree.laden(cfg)
 	setze_maus_stufe(float(cfg.get_value("maus", "stufe", 1.0)))
 	grafik_stufe = clampi(int(cfg.get_value("grafik", "stufe", Grafik.HOCH)), 0, Grafik.NAMEN.size() - 1)
 	schwierigkeit = clampi(int(cfg.get_value("partie", "schwierigkeit", Wellen.Stufe.NORMAL)), 0, Wellen.STUFEN_NAMEN.size() - 1)
 	var waffe := str(cfg.get_value("partie", "startwaffe", Arsenal.START))
-	startwaffe = waffe if waffe in Arsenal.ALLE else Arsenal.START
 	frei = bool(cfg.get_value("editor", "frei", true))
+	startwaffe = waffe if waffe in Arsenal.startwahl(frei) else Arsenal.START
 	var gespeichert: Variant = cfg.get_value("editor", "ausruestung", {})
 	ausruestung = {}
 	if gespeichert is Dictionary:
 		for kennung: Variant in gespeichert:
-			if kennung is String and kennung in Arsenal.ALLE:
+			if kennung is String and kennung in Arsenal.startwahl(true):
 				ausruestung[kennung] = Ausruestung.bereinigen(kennung, gespeichert[kennung])
 
 
@@ -208,4 +212,5 @@ static func _speichern() -> void:
 	cfg.set_value("partie", "startwaffe", startwaffe)
 	cfg.set_value("editor", "frei", frei)
 	cfg.set_value("editor", "ausruestung", ausruestung)
+	skilltree.speichern(cfg)
 	cfg.save(DATEI)

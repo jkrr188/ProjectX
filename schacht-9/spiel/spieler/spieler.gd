@@ -30,6 +30,8 @@ var kamera: Camera3D
 var waffe: Waffe                  ## die Waffe in der Hand (aus dem Arsenal)
 var arsenal: Arsenal              ## alle getragenen Waffen (höchstens zwei)
 var schritt_phase := 0.0
+var anzug := Anzug.new()
+var nachlade_faktor := 1.0
 var gesundheit := Gesundheit.new()
 var tarnung := Tarnung.new()
 var lichtmesser: Lichtmesser
@@ -50,6 +52,7 @@ var _schritt_nr := 0
 var _geraeusch: AudioStreamPlayer
 var _schritte: AudioStreamPlayer
 var _messen := 0.0
+var _kauf_suche := 0.0
 
 
 func _ready() -> void:
@@ -136,7 +139,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and not _war_am_boden:
 		_landung = clampf(-fall / 8.0, 0.0, 1.0)
 		if fall < -4.0:
-			Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_LANDUNG)
+			Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_LANDUNG * _trittlautstaerke())
 	_war_am_boden = is_on_floor()
 	_form.height = move_toward(_form.height, 1.2 if _duckt else 1.8, delta * 4.0)
 	get_child(0).position.y = _form.height / 2.0
@@ -149,19 +152,23 @@ func _physics_process(delta: float) -> void:
 			if not _duckt:
 				var rennt := tempo >= TEMPO_SPRINT * 0.8
 				_spiele(Klang.schritt(), -15.0 if rennt else -20.0, randf_range(0.9, 1.1), _schritte)
-				Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_SPRINT if rennt else Tarnung.LAERM_GEHEN)
+				Tarnung.laerm(get_tree(), global_position, (Tarnung.LAERM_SPRINT if rennt else Tarnung.LAERM_GEHEN) * _trittlautstaerke())
 	_neigung = lerpf(_neigung, -eingabe.x * 1.2, 1.0 - exp(-delta * 8.0))
 
 
 func _process(delta: float) -> void:
 	if not tot:
 		gesundheit.tick(delta)
-		_kaufpunkt_suchen()
+		var benutzen := Input.is_action_just_pressed("benutzen") and Steuerung.ist_gefangen()
+		_kauf_suche -= delta
+		if benutzen or _kauf_suche <= 0.0:
+			_kaufpunkt_suchen()
+			_kauf_suche = 0.05
 		_messen -= delta
 		if _messen <= 0.0:
 			_messen = Lichtmesser.TAKT
 			tarnung_messen()
-		if kaufpunkt and Input.is_action_just_pressed("benutzen") and Steuerung.ist_gefangen():
+		if kaufpunkt and benutzen:
 			if not kaufpunkt.benutzen(self):
 				_spiele(Klang.absage(), -8.0)
 	_rueckstoss = Rueckstoss.erholen(_rueckstoss, delta, 9.0)
@@ -196,7 +203,36 @@ func schaden_nehmen(menge: float, von: Vector3) -> void:
 	_spiele(Klang.spieler_treffer(), -4.0, randf_range(0.9, 1.05))
 	verletzt.emit(menge, von)
 	if toedlich:
-		sterben()
+		if anzug.injektor_bereit:
+			anzug.injektor_bereit = false
+			gesundheit.tot = false
+			gesundheit.heilen(gesundheit.maximum * 0.55)
+			Steuerung.melden("Notfallinjektor verbraucht")
+		else:
+			sterben()
+
+
+func _trittlautstaerke() -> float:
+	return 0.25 if anzug.hat("leisesohlen") else 1.0
+
+
+func modul_einsetzen(id: String) -> void:
+	if not anzug.einsetzen(id):
+		return
+	match id:
+		"panzerplatte":
+			gesundheit.maximum += 30.0
+			gesundheit.heilen(30.0)
+		"handschuh":
+			nachlade_faktor *= 0.75
+		"restlicht":
+			var licht := SpotLight3D.new()
+			licht.spot_range = 12.0
+			licht.spot_angle = 44.0
+			licht.light_color = Color(0.67, 0.93, 0.77)
+			licht.light_energy = 0.5
+			kamera.add_child(licht)
+	Steuerung.melden("%s eingebaut · %d/%d" % [Anzug.MODULE[id][0], anzug.belegt.size(), Anzug.PLAETZE])
 
 
 func sterben() -> void:

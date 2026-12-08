@@ -12,12 +12,17 @@ const ORDNER := "res://waffen/daten/"
 ## Alle Waffen in der Reihenfolge fürs Menü: erst Pistolen, dann Schrot, dann Dauerfeuer.
 const ALLE := ["dienstpistole", "wachpistole", "schnellfeuerpistole", "revolver", "pumpgun", "doppelflinte",
 	"maschinenpistole", "sturmgewehr"]
+const SONDER := ["zerleger", "nietkanone", "bohrkopf"]
 const START := "dienstpistole"
 
 var waffen: Array[Waffe] = []
 var aktiv := -1
 var spieler: Spieler
 var kamera: Camera3D
+
+
+static func startwahl(frei: bool) -> Array:
+	return ALLE + SONDER if frei else ALLE
 
 
 static func daten(name: String) -> WaffenDaten:
@@ -33,13 +38,13 @@ static func kennung(d: WaffenDaten) -> String:
 
 
 ## In welchen Platz eine neue Waffe kommt: dieselbe Waffe → ihr Platz, sonst ein freier, sonst der aktive.
-static func platz_fuer(belegt: Array, aktiver: int, neu: String) -> int:
+static func platz_fuer(belegt: Array, aktiver: int, neu: String, kapazitaet := PLAETZE) -> int:
 	var schon := belegt.find(neu)
 	if schon >= 0:
 		return schon
-	if belegt.size() < PLAETZE:
+	if belegt.size() < kapazitaet:
 		return belegt.size()
-	return clampi(aktiver, 0, PLAETZE - 1)
+	return clampi(aktiver, 0, kapazitaet - 1)
 
 
 func einrichten(besitzer: Spieler, cam: Camera3D) -> void:
@@ -67,7 +72,7 @@ func in_der_hand() -> Waffe:
 ## Gibt dem Spieler eine Waffe (oder füllt ihre Munition auf, wenn er sie schon hat) und nimmt sie in die Hand.
 ## ziehen = false: ohne Ziehen-Bewegung (Startwaffe).
 func geben(d: WaffenDaten, ziehen := true) -> Waffe:
-	var platz := platz_fuer(namen(), aktiv, kennung(d))
+	var platz := platz_fuer(namen(), aktiv, kennung(d), PLAETZE + int(spieler.anzug.hat("rueckenhalfter")))
 	if platz < waffen.size() and kennung(waffen[platz].daten) == kennung(d):
 		var da := waffen[platz]
 		da.nachladen_abbrechen()
@@ -127,6 +132,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		wechseln(0)
 	elif event.is_action_pressed("waffe_2"):
 		wechseln(1)
+	elif event.is_action_pressed("waffe_3"):
+		wechseln(2)
 	elif event.is_action_pressed("waffe_weiter"):
 		naechste(1)
 	elif event.is_action_pressed("waffe_zurueck"):

@@ -57,6 +57,8 @@ func vorbereiten(sp: Spieler) -> void:
 func _pruefen(sp: Spieler) -> String:
 	if sp == null or sp.arsenal == null:
 		return ""
+	if sp.waffe and sp.waffe.in_kammer:
+		return "Waffe wird aufgeladen"
 	var w := sp.arsenal.waffe_mit(waffe)
 	if w and w.munition_voll() and w.magazin.inhalt >= w.magazin.groesse:
 		return "Munition ist voll"

@@ -47,6 +47,7 @@ var _reserve: Label
 var _waffen_name: Label
 var _zweitwaffe: Label
 var _fps: Label
+var _anzeige_takt := 0.0
 var _pause: Label
 var _hilfe: Label
 var _rot: ColorRect
@@ -92,14 +93,13 @@ func _waffe_binden(w: Waffe) -> void:
 	waffe = w
 	waffe.munition_geaendert.connect(_munition_neu)
 	waffe.getroffen.connect(_getroffen)
-	_waffen_name.text = waffe.anzeige_name()
 	_munition_neu(waffe.magazin.inhalt, waffe.magazin.reserve)
-	var andere := ""
+	var andere := PackedStringArray()
 	if _spieler and _spieler.arsenal:
 		for x in _spieler.arsenal.waffen:
 			if x != w:
-				andere = x.daten.name
-	_zweitwaffe.text = "" if andere == "" else "Mausrad: %s" % andere
+				andere.append(x.daten.name)
+	_zweitwaffe.text = "" if andere.is_empty() else "Mausrad: %s" % " · ".join(andere)
 
 
 ## Partie im Bunker: Punkte, Wellen und Ende anzeigen.
@@ -197,7 +197,7 @@ func _ready() -> void:
 	_hilfe.offset_right = 900
 	_hilfe.offset_bottom = -36
 	_hilfe.modulate = Color(1, 1, 1, 0.5)
-	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · Mausrad oder 1/2 Waffe wechseln · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü · F11 Vollbild · Esc Pause"
+	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · Mausrad oder 1–3 Waffe wechseln · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü · F11 Vollbild · Esc Pause"
 	_pause = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_pause.offset_left = -700
@@ -307,7 +307,11 @@ func _process(delta: float) -> void:
 	_marker_zeit = maxf(_marker_zeit - delta, 0.0)
 	_kreuz.queue_redraw()
 	_marker.queue_redraw()
-	_fps.text = "%d fps · Grafik %s (F2)" % [Engine.get_frames_per_second(), Grafik.NAMEN[Steuerung.grafik_stufe]]
+	_anzeige_takt -= delta
+	var anzeigen := _anzeige_takt <= 0.0
+	if anzeigen:
+		_anzeige_takt = 0.10
+		_fps.text = "%d fps · Grafik %s (F2)" % [Engine.get_frames_per_second(), Grafik.NAMEN[Steuerung.grafik_stufe]]
 	_meldung.text = Steuerung.meldung
 	_meldung.visible = Time.get_ticks_msec() < Steuerung.meldung_bis
 	var pausiert := get_tree().paused
@@ -317,13 +321,8 @@ func _process(delta: float) -> void:
 	if _spieler:
 		var schwach := 1.0 - _spieler.gesundheit.anteil()
 		_rand_stoff.set_shader_parameter("staerke", clampf(schwach * 1.3 + _blitz, 0.0, 1.0))
-		_kauf_hinweis()
-	if waffe and is_instance_valid(waffe):
-		_waffen_name.text = waffe.anzeige_name()   # Resonanz kann den Namen jederzeit ändern
-		if waffe.resonanz != "":
-			_waffen_name.modulate = Resonanz.farbe_von(waffe.resonanz).lerp(Color.WHITE, 0.35)
-		else:
-			_waffen_name.modulate = Color.WHITE
+		if anzeigen or _spieler.kaufpunkt == null:
+			_kauf_hinweis()
 	_fernrohr.visible = waffe != null and is_instance_valid(waffe) and waffe.durchs_zielfernrohr() and not waffe.spieler.tot
 	if _fernrohr.visible:
 		(_fernrohr.material as ShaderMaterial).set_shader_parameter("groesse", _fernrohr.size)
@@ -331,8 +330,9 @@ func _process(delta: float) -> void:
 		_bude_anzeigen()
 	for s in _schlaege:
 		s.zeit -= delta
-	_schlaege = _schlaege.filter(func(s): return s.zeit > 0.0)
-	_richtung.queue_redraw()
+	if not _schlaege.is_empty():
+		_schlaege = _schlaege.filter(func(s): return s.zeit > 0.0)
+		_richtung.queue_redraw()
 
 
 func _kauf_hinweis() -> void:
@@ -474,6 +474,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _munition_neu(inhalt: int, reserve: int) -> void:
+	if is_instance_valid(waffe):
+		_waffen_name.text = waffe.anzeige_name()
+		_waffen_name.modulate = Color.WHITE if waffe.resonanz == "" else Resonanz.farbe_von(waffe.resonanz).lerp(Color.WHITE, 0.35)
 	_munition.text = str(inhalt)
 	_reserve.text = "/ %d" % reserve
 	var leer := inhalt <= maxi(2, waffe.daten.magazin / 5) if waffe else false

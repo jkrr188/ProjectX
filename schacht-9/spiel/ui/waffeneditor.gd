@@ -3,13 +3,23 @@ extends Control
 ## Waffeneditor im Hauptmenü: Startwaffe wählen, Aufsätze an alle sechs Plätze setzen und eine Resonanz mit Stufe wählen.
 ## Links dreht sich die echte Waffe mit allen Aufsätzen und dem Leuchten der Resonanz (mit der Maus drehbar),
 ## rechts stehen die Plätze untereinander, darunter die Werte im Vergleich zur nackten Waffe.
-## Die Liste der Waffen kommt aus Arsenal.ALLE: neue Waffen erscheinen hier von selbst.
+## Die Waffenliste richtet sich nach dem gewählten Spawn-Modus.
 ## Gespeichert wird bei jeder Änderung (Steuerung.setze_ausruestung); im freien Modus spawnt man so in jeder Map.
 
 signal geschlossen
 
 const BREITE_LINKS := 0.54          ## Anteil der Vorschau an der Breite
 const GROESSE := 1.9                 ## so lang erscheint die Waffe in der Vorschau
+const HINTERGRUND := """
+shader_type canvas_item;
+
+void fragment() {
+	vec2 ort = (UV - vec2(0.255, 0.48)) * vec2(1.7, 1.0);
+	float licht = pow(max(1.0 - length(ort) * 1.6, 0.0), 2.7);
+	vec3 grund = vec3(0.019, 0.022, 0.026);
+	COLOR = vec4(grund + licht * vec3(0.11, 0.125, 0.135), 1.0);
+}
+"""
 const PENDEL := 0.45                 ## so weit schwenkt die Waffe von selbst hin und her (Bogenmaß), solange niemand zieht
 ## Werte im Vergleich: Name, Feld, Einheit, größer ist besser?, Nachkommastellen
 const WERTE := [
@@ -39,6 +49,8 @@ var _zaehler: Label
 var _werte_zeilen := {}              ## Feld → [Label Wert, Label Unterschied]
 var _schrot_hinweis: Label
 var _modus_hinweis: Label
+var _aufsatzgruppe: VBoxContainer
+var _scroll: ScrollContainer
 var _dreher: Node3D
 var _ziehen := false
 var _blick := Vector2(PI / 2.0 - 0.3, 0.12)   ## Drehung der Vorschau (Gier, Nick): von der Seite, Lauf nach links
@@ -49,7 +61,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var grund := ColorRect.new()
-	grund.color = Color(0.022, 0.024, 0.028)
+	var stoff := ShaderMaterial.new()
+	stoff.shader = Shader.new()
+	stoff.shader.code = HINTERGRUND
+	grund.material = stoff
 	grund.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	grund.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grund)
@@ -58,7 +73,17 @@ func _ready() -> void:
 	_rechts()
 	kennung = Steuerung.startwaffe
 	_waffe_laden()
-	fertig.grab_focus.call_deferred()
+	_startfokus.call_deferred()
+
+
+func _startfokus() -> void:
+	var fokus := resonanz_knopf
+	for platz: String in Aufsaetze.PLAETZE:
+		if not reihen[platz].disabled:
+			fokus = reihen[platz]
+			break
+	fokus.grab_focus()
+	_scroll.scroll_vertical = 0
 
 
 func _process(delta: float) -> void:
@@ -81,10 +106,10 @@ func schliessen() -> void:
 
 # --- Bedienung (auch für die Tests) --------------------------------------------------------------
 
-## Nächste (1) oder vorige (-1) Waffe aus Arsenal.ALLE; sie wird zur Startwaffe.
+## Nächste (1) oder vorige (-1) Waffe des Modus; sie wird zur Startwaffe.
 func waffe_waehlen(schritt: int) -> void:
-	var i := Arsenal.ALLE.find(kennung)
-	kennung = Arsenal.ALLE[posmod(i + schritt, Arsenal.ALLE.size())]
+	var waffen := Arsenal.startwahl(Steuerung.frei)
+	kennung = waffen[posmod(waffen.find(kennung) + schritt, waffen.size())]
 	Steuerung.setze_startwaffe(kennung)
 	_waffe_laden()
 
@@ -120,6 +145,12 @@ func alles_abnehmen() -> void:
 
 # --- Ablauf --------------------------------------------------------------------------------------
 
+func modus_gewechselt() -> void:
+	kennung = Steuerung.startwaffe
+	_waffe_laden()
+	_scroll.scroll_vertical = 0
+
+
 func _waffe_laden() -> void:
 	eintrag = Steuerung.ausruestung_von(kennung)
 	if vorschau:
@@ -134,7 +165,8 @@ func _waffe_laden() -> void:
 	var d := vorschau.daten
 	waffen_name.text = d.name
 	_waffen_info.text = d.beschreibung
-	_zaehler.text = "%d / %d" % [Arsenal.ALLE.find(kennung) + 1, Arsenal.ALLE.size()]
+	var waffen := Arsenal.startwahl(Steuerung.frei)
+	_zaehler.text = "%d / %d" % [waffen.find(kennung) + 1, waffen.size()]
 	_uebernehmen(false)
 
 
@@ -146,14 +178,18 @@ func _uebernehmen(speichern := true) -> void:
 	Ausruestung.anwenden(vorschau, eintrag)
 	_einpassen()
 	var d := vorschau.daten
+	_aufsatzgruppe.visible = d.art != "sonder"
 	for platz: String in Aufsaetze.PLAETZE:
 		var id := Ausruestung.am_platz(eintrag.aufsaetze, platz)
 		var moeglich := Ausruestung.auswahl(platz, d)
 		var knopf: Button = reihen[platz]
 		var info: Label = _infos[platz]
 		knopf.disabled = moeglich.is_empty()
+		(knopf.get_parent().get_child(1) as Button).disabled = knopf.disabled
+		(knopf.get_parent().get_child(3) as Button).disabled = knopf.disabled
 		knopf.text = Aufsaetze.name_von(id) if id != "" else ("passt nicht" if moeglich.is_empty() else "—")
 		info.text = str(Aufsaetze.ALLE[id].info) if id != "" else ("%d zur Wahl" % moeglich.size() if moeglich.size() else "")
+		knopf.tooltip_text = info.text
 		info.add_theme_color_override("font_color", Color(Hauptmenue.KNOCHEN, 0.75) if id != "" else Color(1, 1, 1, 0.3))
 	var art: String = eintrag.resonanz
 	var farbe := Resonanz.farbe_von(art)
@@ -162,6 +198,7 @@ func _uebernehmen(speichern := true) -> void:
 	resonanz_knopf.add_theme_color_override("font_focus_color", farbe if art != "" else Hauptmenue.KNOCHEN)
 	resonanz_knopf.add_theme_color_override("font_hover_color", farbe if art != "" else Hauptmenue.KNOCHEN)
 	_resonanz_info.text = str(Resonanz.ARTEN[art].info) if art != "" else "Magie aus der Resonanzkammer: stärker plus Spezialeffekt"
+	resonanz_knopf.tooltip_text = _resonanz_info.text
 	_resonanz_info.add_theme_color_override("font_color", Color(farbe, 0.85) if art != "" else Color(1, 1, 1, 0.3))
 	for i in stufen.size():
 		stufen[i].disabled = art == ""
@@ -233,13 +270,13 @@ func _buehne() -> void:
 	var ansicht := SubViewport.new()
 	ansicht.own_world_3d = true
 	ansicht.transparent_bg = true
-	ansicht.msaa_3d = Viewport.MSAA_4X
+	ansicht.msaa_3d = Viewport.MSAA_2X
 	rahmen.add_child(ansicht)
 	var u := Environment.new()
 	u.background_mode = Environment.BG_CLEAR_COLOR
 	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	u.ambient_light_color = Color(0.4, 0.44, 0.52)
-	u.ambient_light_energy = 0.5
+	u.ambient_light_color = Color(0.62, 0.68, 0.78)
+	u.ambient_light_energy = 0.67
 	u.tonemap_mode = Environment.TONE_MAPPER_AGX
 	var welt := WorldEnvironment.new()
 	welt.environment = u
@@ -255,7 +292,7 @@ func _buehne() -> void:
 	sonne.rotation_degrees = Vector3(-50, 30, 0)
 	ansicht.add_child(sonne)
 	var gegen := OmniLight3D.new()
-	gegen.light_color = Color(1.0, 0.35, 0.2)
+	gegen.light_color = Color(1.0, 0.62, 0.38)
 	gegen.light_energy = 2.2
 	gegen.omni_range = 5.0
 	gegen.position = Vector3(-1.8, 0.6, -1.6)
@@ -281,15 +318,21 @@ func _ziehen_mit_maus(event: InputEvent) -> void:
 ## Links: Überschrift, darunter (unter der Bühne) die Wahl der Waffe.
 func _links() -> void:
 	var kopf := VBoxContainer.new()
-	kopf.position = Vector2(110, 50)
+	kopf.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	kopf.anchor_right = BREITE_LINKS
+	kopf.offset_left = 48
+	kopf.offset_right = -20
+	kopf.offset_top = 54
 	kopf.add_theme_constant_override("separation", 4)
 	kopf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(kopf)
-	kopf.add_child(menue._text("WAFFENEDITOR", 56, Hauptmenue.KNOCHEN))
-	kopf.add_child(menue._text("Startwaffe, Aufsätze und Resonanz – damit startest du in Bunker, Grube und Schießstand", 18, Color(Hauptmenue.KNOCHEN, 0.55)))
+	kopf.add_child(menue._text("WAFFENEDITOR", 49, Hauptmenue.KNOCHEN))
+	kopf.add_child(menue._text("Startwaffe, Aufsätze und Resonanz für den Freien Modus", 18, Color(Hauptmenue.KNOCHEN, 0.55)))
 	var unten := VBoxContainer.new()
-	unten.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	unten.offset_left = 110
+	unten.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	unten.anchor_right = BREITE_LINKS
+	unten.offset_left = 48
+	unten.offset_right = -28
 	unten.offset_top = -160
 	unten.offset_bottom = -40
 	unten.add_theme_constant_override("separation", 6)
@@ -297,21 +340,23 @@ func _links() -> void:
 	var reihe := HBoxContainer.new()
 	reihe.add_theme_constant_override("separation", 12)
 	unten.add_child(reihe)
-	var zurueck := menue._knopf("<", 30, Vector2(64, 64))
+	var zurueck := menue._knopf("<", 30, Vector2(48, 48))
 	zurueck.pressed.connect(waffe_waehlen.bind(-1))
 	reihe.add_child(zurueck)
-	waffen_name = menue._text("", 44, Hauptmenue.KNOCHEN)
-	waffen_name.custom_minimum_size = Vector2(440, 0)
+	waffen_name = menue._text("", 37, Hauptmenue.KNOCHEN)
+	waffen_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	waffen_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	waffen_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	waffen_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reihe.add_child(waffen_name)
-	var vor := menue._knopf(">", 30, Vector2(64, 64))
+	var vor := menue._knopf(">", 30, Vector2(48, 48))
 	vor.pressed.connect(waffe_waehlen.bind(1))
 	reihe.add_child(vor)
 	_zaehler = menue._text("", 18, Color(1, 1, 1, 0.4))
 	_zaehler.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reihe.add_child(_zaehler)
-	_waffen_info = menue._text("", 18, Color(1, 1, 1, 0.55))
+	_waffen_info = menue._text("", 17, Color(1, 1, 1, 0.55))
+	_waffen_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	unten.add_child(_waffen_info)
 	unten.add_child(menue._text("Mit gedrückter Maus drehen · Esc oder Fertig: zurück ins Menü", 15, Color(1, 1, 1, 0.3)))
 
@@ -322,17 +367,29 @@ func _rechts() -> void:
 	rand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rand.anchor_left = BREITE_LINKS
 	rand.add_theme_constant_override("margin_left", 10)
-	rand.add_theme_constant_override("margin_right", 70)
-	rand.add_theme_constant_override("margin_top", 150)
+	rand.add_theme_constant_override("margin_right", 28)
+	rand.add_theme_constant_override("margin_top", 184)
 	rand.add_theme_constant_override("margin_bottom", 40)
 	rand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rand)
+	var rahmen := VBoxContainer.new()
+	rahmen.add_theme_constant_override("separation", 12)
+	rand.add_child(rahmen)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	rahmen.add_child(_scroll)
 	var spalte := VBoxContainer.new()
+	spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spalte.add_theme_constant_override("separation", 8)
-	rand.add_child(spalte)
-	spalte.add_child(_ueberschrift("Aufsätze"))
+	_scroll.add_child(spalte)
+	_aufsatzgruppe = VBoxContainer.new()
+	_aufsatzgruppe.add_theme_constant_override("separation", 7)
+	spalte.add_child(_aufsatzgruppe)
+	_aufsatzgruppe.add_child(_ueberschrift("Aufsätze"))
 	for platz: String in Aufsaetze.PLAETZE:
-		var knopf := _blaetter_reihe(spalte, Aufsaetze.PLATZ_NAMEN[platz], aufsatz_waehlen.bind(platz))
+		var knopf := _blaetter_reihe(_aufsatzgruppe, Aufsaetze.PLATZ_NAMEN[platz], func(schritt: int): aufsatz_waehlen(platz, schritt))
 		reihen[platz] = knopf
 		_infos[platz] = knopf.get_parent().get_child(-1)
 	spalte.add_child(menue._abstand(6))
@@ -343,13 +400,13 @@ func _rechts() -> void:
 	stufen_reihe.add_theme_constant_override("separation", 10)
 	spalte.add_child(stufen_reihe)
 	var beschriftung := menue._text("Stufe", 20, Color(Hauptmenue.KNOCHEN, 0.6))
-	beschriftung.custom_minimum_size.x = 130
+	beschriftung.custom_minimum_size.x = 99
 	beschriftung.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stufen_reihe.add_child(beschriftung)
 	var gruppe := ButtonGroup.new()
 	gruppe.allow_unpress = false
 	for i in Resonanz.STUFEN:
-		var b := menue._knopf(Resonanz.ROEMISCH[i + 1], 22, Vector2(118, 46))
+		var b := menue._knopf(Resonanz.ROEMISCH[i + 1], 22, Vector2(74, 44))
 		b.toggle_mode = true
 		b.button_group = gruppe
 		b.pressed.connect(stufe_setzen.bind(i + 1))
@@ -358,7 +415,7 @@ func _rechts() -> void:
 	spalte.add_child(menue._abstand(6))
 	spalte.add_child(_ueberschrift("Werte"))
 	var tabelle := GridContainer.new()
-	tabelle.columns = 6
+	tabelle.columns = 3
 	tabelle.add_theme_constant_override("h_separation", 14)
 	tabelle.add_theme_constant_override("v_separation", 2)
 	spalte.add_child(tabelle)
@@ -379,22 +436,22 @@ func _rechts() -> void:
 	spalte.add_child(menue._abstand(4))
 	var knoepfe := HBoxContainer.new()
 	knoepfe.add_theme_constant_override("separation", 12)
-	spalte.add_child(knoepfe)
-	fertig = menue._knopf("Fertig", 24, Vector2(220, 54))
+	rahmen.add_child(knoepfe)
+	fertig = menue._knopf("Fertig", 24, Vector2(155, 48))
 	fertig.pressed.connect(schliessen)
 	knoepfe.add_child(fertig)
-	var ab := menue._knopf("Alles abnehmen", 20, Vector2(220, 54))
+	var ab := menue._knopf("Alles abnehmen", 20, Vector2(155, 48))
 	ab.pressed.connect(alles_abnehmen)
 	knoepfe.add_child(ab)
 	_modus_hinweis = menue._text("Modus „Normal“: du startest mit der nackten Waffe", 16, Color(1.0, 0.75, 0.35, 0.85))
 	_modus_hinweis.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	knoepfe.add_child(_modus_hinweis)
+	spalte.add_child(_modus_hinweis)
 
 
 func _ueberschrift(text: String) -> Control:
 	var kasten := VBoxContainer.new()
 	kasten.add_theme_constant_override("separation", 2)
-	kasten.add_child(menue._text(text, 26, Hauptmenue.KNOCHEN))
+	kasten.add_child(menue._text(text, 24, Hauptmenue.KNOCHEN))
 	var linie := ColorRect.new()
 	linie.color = Color(Hauptmenue.AKZENT, 0.8)
 	linie.custom_minimum_size = Vector2(220, 2)
@@ -409,22 +466,22 @@ func _blaetter_reihe(spalte: Container, titel: String, blaettern: Callable) -> B
 	reihe.add_theme_constant_override("separation", 8)
 	spalte.add_child(reihe)
 	var beschriftung := menue._text(titel, 20, Color(Hauptmenue.KNOCHEN, 0.6))
-	beschriftung.custom_minimum_size.x = 130
+	beschriftung.custom_minimum_size.x = 99
 	beschriftung.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reihe.add_child(beschriftung)
-	var zurueck := menue._knopf("<", 22, Vector2(46, 44))
+	var zurueck := menue._knopf("<", 22, Vector2(38, 44))
 	zurueck.pressed.connect(blaettern.bind(-1))
 	reihe.add_child(zurueck)
-	var knopf := menue._knopf("", 20, Vector2(250, 44))
+	var knopf := menue._knopf("", 20, Vector2(170, 44))
 	knopf.pressed.connect(blaettern.bind(1))
 	reihe.add_child(knopf)
-	var vor := menue._knopf(">", 22, Vector2(46, 44))
+	var vor := menue._knopf(">", 22, Vector2(38, 44))
 	vor.pressed.connect(blaettern.bind(1))
 	reihe.add_child(vor)
 	var info := menue._text("", 16, Color(1, 1, 1, 0.4))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.custom_minimum_size.x = 150
+	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info.custom_minimum_size.x = 80
 	reihe.add_child(info)
 	return knopf

@@ -11,6 +11,7 @@ static var _loch_textur: Texture2D
 static var _funken_material: StandardMaterial3D
 static var _blut_material: StandardMaterial3D
 static var _huelsen_material: StandardMaterial3D
+static var _huelsen_mesh: CylinderMesh
 
 
 ## Einschussloch, Funken und Staub an einer Wand oder am Boden.
@@ -54,13 +55,16 @@ static func huelse(welt: Node, ort: Transform3D, seitwaerts: Vector3) -> void:
 	form.shape = kapsel
 	koerper.add_child(form)
 	var netz := MeshInstance3D.new()
-	var zylinder := CylinderMesh.new()
-	zylinder.top_radius = 0.0045
-	zylinder.bottom_radius = 0.0045
-	zylinder.height = 0.019
-	zylinder.radial_segments = 8
-	zylinder.material = _messing()
-	netz.mesh = zylinder
+	if _huelsen_mesh == null:
+		_huelsen_mesh = CylinderMesh.new()
+		_huelsen_mesh.top_radius = 0.0045
+		_huelsen_mesh.bottom_radius = 0.0045
+		_huelsen_mesh.height = 0.019
+		_huelsen_mesh.radial_segments = 8
+		_huelsen_mesh.rings = 1
+		_huelsen_mesh.material = _messing()
+	netz.mesh = _huelsen_mesh
+	netz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	koerper.add_child(netz)
 	welt.add_child(koerper)
 	koerper.global_transform = ort

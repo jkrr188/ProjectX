@@ -53,6 +53,8 @@ var _angriff_zeit := 0.0
 var _schlag_gesetzt := false
 var _angriff_pause := 0.0
 var _stolpern := 0.0
+var _festgenietet := 0.0
+var _zeitfelder: Dictionary = {}
 var _letzter_ort := Vector3.ZERO
 var _ort_pruefen := 2.0
 var _versatz := Vector3.ZERO       ## harmlose Zombies verteilen sich um den Punkt unter dem Spieler
@@ -170,6 +172,9 @@ func _aufgetaucht() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _festgenietet > 0.0 and zustand != Zustand.TOT:
+		_festgenietet = maxf(0.0, _festgenietet - delta)
+		return
 	match zustand:
 		Zustand.AUFTAUCHEN, Zustand.TOT:
 			return
@@ -419,7 +424,7 @@ func _harmlos_angekommen(delta: float, zum_spieler: Vector3) -> bool:
 
 ## Bewegung mit der von der Ausweich-Logik korrigierten Geschwindigkeit.
 func _bewegen(sicher: Vector3) -> void:
-	if zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN:
+	if zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN or _festgenietet > 0.0:
 		return
 	var dt := get_physics_process_delta_time()
 	var zeit: float = get_meta(Wirkung.ZEITLUPE_META, 1.0)   # Zeitriss (Resonanz) bremst
@@ -469,6 +474,27 @@ func _angreifen(delta: float) -> void:
 		_gehen()
 
 
+func zeitfeld_setzen(id: int, faktor: float) -> void:
+	if faktor >= 1.0:
+		_zeitfelder.erase(id)
+	else:
+		_zeitfelder[id] = faktor
+	if _zeitfelder.is_empty():
+		if has_meta(Wirkung.ZEITLUPE_META):
+			remove_meta(Wirkung.ZEITLUPE_META)
+	else:
+		set_meta(Wirkung.ZEITLUPE_META, _zeitfelder.values().min())
+
+
+func festnieten(sekunden: float) -> void:
+	if zustand in [Zustand.AUFTAUCHEN, Zustand.TOT]:
+		return
+	_festgenietet = maxf(_festgenietet, sekunden)
+	velocity = Vector3.ZERO
+	agent.velocity = Vector3.ZERO
+	zustand = Zustand.JAGEN
+
+
 ## Von der Waffe aufgerufen. Gibt true zurück, wenn dieser Treffer tötet.
 func treffer(menge: float, zone: StringName, _punkt: Vector3, richtung: Vector3) -> bool:
 	if zustand == Zustand.TOT:
@@ -511,6 +537,12 @@ func _sterben(zone: StringName, richtung: Vector3) -> void:
 func zurueckziehen() -> void:
 	zustand = Zustand.TOT
 	queue_free()
+
+
+func zerfallen() -> void:
+	if ist_tot() and is_instance_valid(_figur):
+		_figur.hide()
+		queue_free()
 
 
 func ist_tot() -> bool:

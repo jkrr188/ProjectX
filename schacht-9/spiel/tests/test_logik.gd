@@ -30,6 +30,7 @@ func _alle() -> void:
 	teste_aufsaetze()
 	teste_resonanz()
 	teste_ausruestung()
+	teste_fortschritt_und_sonderwaffen()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -197,6 +198,29 @@ func teste_ausruestung() -> void:
 	wieder.parse(cfg.encode_to_text())
 	var zurueck: Variant = wieder.get_value("editor", "ausruestung", {})
 	pruefe(zurueck is Dictionary and Ausruestung.bereinigen("sturmgewehr", zurueck.sturmgewehr).resonanz == "echo", "Editor: Ausrüstung lässt sich speichern")
+
+
+func teste_fortschritt_und_sonderwaffen() -> void:
+	var baum := Skilltree.new()
+	baum.wellen_abschluss(1)
+	baum.wellen_abschluss(1)
+	pruefe(baum.punkte == 1 and not baum.lernen("montage"), "Skilltree vergibt Wellenpunkte einmal und prüft Voraussetzungen")
+	pruefe(baum.lernen("ausdauer") and not baum.lernen("ausdauer"), "Skilltree kann einen Knoten einmal lernen")
+	baum.wellen_abschluss(3)
+	pruefe(baum.lernen("montage") and baum.punkte == 0, "Skilltree bucht die angegebenen Kosten")
+	var cfg := ConfigFile.new()
+	baum.speichern(cfg)
+	var geladen := Skilltree.new()
+	geladen.laden(cfg)
+	pruefe(geladen.freigeschaltet == baum.freigeschaltet and geladen.beste_welle == 3, "Skilltree kann gespeichert werden")
+	for id: String in Arsenal.SONDER:
+		var d := Arsenal.daten(id)
+		pruefe(id not in Arsenal.startwahl(false) and id in Arsenal.startwahl(true), "%s nur im Freien Modus als Startwaffe" % id)
+		pruefe(Arsenal.kennung(d) == id and d.art == "sonder", "%s hat eigene Waffendaten" % id)
+		pruefe(Ausruestung.auswahl("optik", d).is_empty(), "%s zeigt keine unpassenden Aufsätze" % id)
+		var m := Waffe.modell_bauen(d)
+		pruefe(not m.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s hat ein eigenes Modell" % id)
+		m.free()
 
 
 func teste_resonanz() -> void:
@@ -554,6 +578,36 @@ func teste_schuss_im_testraum() -> void:
 	pruefe(naechster._figur.hat_kopf() and not naechster.tot, "nach dem Aufstehen ist der Kopf wieder dran")
 	spieler.waffe.daten.streuung_visier = 0.25
 	await teste_pumpgun_im_testraum(szene, spieler, naechster)
+	var bohrer := spieler.arsenal.geben(Arsenal.daten("bohrkopf"), false)
+	bohrer.werte.streuung_huefte = 0.0
+	naechster.leben = 1000.0
+	# Aus fester Position durch zwei Ziele bohren, unabhängig von deren Animation.
+	var vorne := _bohrziel(szene, Vector3(110, 1, 0))
+	var hinten := _bohrziel(szene, Vector3(110, 1, -3))
+	await physics_frame
+	var projektil := Bohrgeschoss.new()
+	szene.add_child(projektil)
+	projektil.starten(bohrer, Vector3(110, 1, 2), Vector3.FORWARD)
+	pruefe(await warte_bis(func(): return hinten.leben < 1000.0, 3.0), "Bohrer trifft zwei Ziele hintereinander")
+	pruefe(vorne.leben < hinten.leben and vorne.leben >= 1000.0 - bohrer.werte.schaden, "Bohrer trifft jedes Ziel einmal und verliert Wirkung")
+
+
+func _bohrziel(szene: Node, ort: Vector3) -> ZielZombie:
+	var z := ZielZombie.new()
+	z.sorte = ""
+	z.max_leben = 1000.0
+	z.position = ort
+	szene.add_child(z)
+	var zone := Area3D.new()
+	zone.collision_layer = 4
+	zone.collision_mask = 0
+	zone.set_meta("zone", &"koerper")
+	zone.set_meta("besitzer", z)
+	z.add_child(zone)
+	var form := CollisionShape3D.new()
+	form.shape = SphereShape3D.new()
+	zone.add_child(form)
+	return z
 
 
 func warte_bis(bedingung: Callable, sekunden: float) -> bool:

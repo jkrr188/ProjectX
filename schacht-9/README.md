@@ -6,7 +6,7 @@ Shooter-Look der frühen 2000er mit modernem Licht (globale Beleuchtung, Spiegel
 Bauplan: <https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb> · Umsetzung Schritt 1: [`doku/plan-schritt-1.md`](doku/plan-schritt-1.md) ·
 Schritt 2: [`doku/schritt-2-bunker.md`](doku/schritt-2-bunker.md) · Verstecken: [`doku/tarnung.md`](doku/tarnung.md)
 
-## Stand: Schritt 2 – der Bunker, dazu Waffen und Wandkauf aus Schritt 3
+## Spielstand
 
 Ab hier ist es ein Spiel: Man startet mit der gewählten Startwaffe und 500 Punkten in der Schachthalle, Welle um Welle
 kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
@@ -18,14 +18,22 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 - **Startwaffe** im Hauptmenü wählen (alle Waffen, gilt für alle Maps und wird gespeichert).
 - **Waffeneditor** im Hauptmenü („Anpassen“): links dreht sich die Startwaffe in 3D (mit der Maus drehbar), rechts für
   jeden der sechs Plätze ein Aufsatz zum Durchblättern, dazu eine Resonanz mit Stufe I–III und die Werte im Vergleich zur
-  nackten Waffe. Die Liste der Waffen kommt aus `Arsenal.ALLE`, neue Waffen tauchen von selbst auf. Der Schalter oben
+  nackten Waffe. Der Schalter oben
   rechts wählt den Spawn: **Frei** (mit Aufsätzen und Resonanz aus dem Editor) oder **Normal** (nackte Startwaffe).
-- **Wandkauf**: Jede Waffe außer der Dienstpistole hängt im Bunker als beleuchtete Tafel an einer Wand (Preis 500 bis
+- **Wandkauf**: Jede Standardwaffe außer der Dienstpistole hängt im Bunker als beleuchtete Tafel an einer Wand (Preis 500 bis
   1400): Wachpistole in der Schachthalle, Pumpgun und Doppelflinte im Lager, Maschinenpistole in der Kantine,
   Schnellfeuerpistole in der Werkstatt, Sturmgewehr im Labor, Revolver im Generatorraum. Mit E kaufen; sind beide Plätze voll, ersetzt die neue Waffe
   die in der Hand. Eine Waffe, die man schon trägt, bekommt an ihrer Tafel Munition zum halben Preis.
-  In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit allen Waffen zum freien Nehmen.
+  In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit den Standardwaffen zum freien Nehmen.
 
+- **Rohrpost**: Für 750 Punkte eine Kapsel ziehen und die Lieferung mit E entnehmen. Der Pool enthält Standardwaffen und mit
+  18 % Chance eine Sonderwaffe. Nach drei bis fünf Zügen kann die Station in einen offenen Bereich wechseln. Zerleger,
+  Nietkanone und Bohrkopf gibt es regulär über die Rohrpost. Im Freien Modus kannst du sie auch als Startwaffe wählen
+  und mit einer Resonanz ausrüsten.
+- **Anzugmodule**: Sechs Kaufstationen verteilen sich über den Bunker. Vier Module passen gleichzeitig in den Anzug.
+  Das Rückenhalfter gibt einen dritten Waffenplatz (Taste 3). Der Notfallinjektor fängt einmal pro Partie einen tödlichen Treffer ab.
+- **Skilltree**: Im Hauptmenü. Jede erstmals überstandene Welle bringt einen dauerhaft gespeicherten Punkt.
+  Die ersten Fähigkeiten geben im Bunker mehr maximales Leben, schnelleres Nachladen oder zusätzliche Startpunkte.
 - **Werkbank** in der Werkstatt: An einer Lochwand hängen in zwei Reihen 18 Aufsätze für sechs Plätze (Optik: Rotpunkt-,
   Holovisier, Zielfernrohr für Gewehr und Revolver · Lauf: Schalldämpfer, langer, kurzer, Präzisions- und schwerer Lauf ·
   Unterlauf: Griff, Laser mit sichtbarem Strahl · Magazin: groß, Trommel, Schnellwechsel, Gurt · Schaft: Klapp- und
@@ -87,7 +95,7 @@ Godot muss dafür nicht installiert sein (es gibt kein `apt`-Paket): `bauen.py` 
 `~/.cache/schacht-9/` und holt aus dem Vorlagenpaket nur die Linux-Vorlage (rund 75 MB statt 1,3 GB).
 
 Steuerung: WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen ·
-R nachladen · Mausrad oder 1/2 Waffe wechseln · E benutzen (Schott, Wandkauf, Werkbank, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
+R nachladen · Mausrad oder 1–3 Waffe wechseln · E benutzen (Schott, Wandkauf, Werkbank, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
 Esc Pause · F11 Vollbild
 
 ## Entwickeln
