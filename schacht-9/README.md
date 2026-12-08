@@ -8,7 +8,7 @@ Schritt 2: [`doku/schritt-2-bunker.md`](doku/schritt-2-bunker.md) · Verstecken:
 
 ## Stand: Schritt 2 – der Bunker, dazu Waffen und Wandkauf aus Schritt 3
 
-Ab hier ist es ein Spiel: Man startet mit der gewählten Startwaffe und 500 Punkten in der Eingangsschleuse, Welle um Welle
+Ab hier ist es ein Spiel: Man startet mit der gewählten Startwaffe und 500 Punkten in der Schachthalle, Welle um Welle
 kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 
 - **Acht Waffen** in vier Arten, man trägt zwei (wechseln mit Mausrad oder 1/2, die Waffe wird dabei gezogen):
@@ -17,12 +17,19 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   8 bis 10 Kugeln, die pro Zombie als ein Treffer zählen. Jede Art hat ihren eigenen Schussklang.
 - **Startwaffe** im Hauptmenü wählen (gilt für alle Maps und wird gespeichert).
 - **Wandkauf**: Jede Waffe außer der Dienstpistole hängt im Bunker als beleuchtete Tafel an einer Wand (Preis 500 bis
-  1400): Wachpistole in der Schleuse, Pumpgun und Doppelflinte im Lager, Maschinenpistole und Schnellfeuerpistole in der
-  Kantine, Sturmgewehr im Labor, Revolver im Generatorraum. Mit E kaufen; sind beide Plätze voll, ersetzt die neue Waffe
+  1400): Wachpistole in der Schachthalle, Pumpgun und Doppelflinte im Lager, Maschinenpistole in der Kantine,
+  Schnellfeuerpistole in der Werkstatt, Sturmgewehr im Labor, Revolver im Generatorraum. Mit E kaufen; sind beide Plätze voll, ersetzt die neue Waffe
   die in der Hand. Eine Waffe, die man schon trägt, bekommt an ihrer Tafel Munition zum halben Preis.
   In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit allen Waffen zum freien Nehmen.
 
-- **Map** mit sechs Bereichen im Kreis: Eingangsschleuse, Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle
+- **Map** mit sieben Bereichen: Schachthalle (Start), Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle im Kreis,
+  dazu die Werkstatt als Seitenflügel nördlich der Schachthalle
+- **Schachthalle**: In der Mitte steckt ein Förderkorb im Schacht fest, oben im Schacht hängt ein Arbeitslicht (Lichtsäule im
+  Nebel). Durch das Gitter des Korbs schießt man hindurch, hinein kommt man nicht; man umkreist ihn. Deckung: Betonleitwände,
+  Kabeltrommel, Kisten und Spinde mit dunklen Ecken dahinter. Im Süden die fast dunkle Schleusenkammer vor dem verriegelten
+  Außentor (Versteck mit nur einem Ausweg).
+- **Werkstatt** (Schott 1000): Versuchsstand an der Nordwand als Platz für die Upgrade-Maschine, Lochwand im Westen als Platz
+  für die Werkbank (`BunkerPlan.PLAETZE`), zwei Pfeiler zum Umkreisen, Wandwaffe an der Ostwand mit Platz für weitere Tafeln
 - **Schotte** zwischen den Bereichen kosten Punkte (750 bis 1250) und fahren rumpelnd hoch; Zombies kommen nur aus offenen Bereichen
 - **Wellen**: jede bringt mehr, zähere und schnellere Zombies; Punkte für Treffer (10) und Kills (60, Kopfschuss 100)
 - **Blockmänner**: Die Zombies sind kantige Figuren aus Kästen mit Pixeltexturen und glühenden Augen, in fünf Sorten aus
@@ -30,9 +37,9 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   breite Koloss. Trefferzonen sind genau die Kästen; ein tödlicher Kopfschuss lässt den Kopf als Klotz davonfliegen.
 - **Strom**: Bis der Hebel im Generatorraum umgelegt ist, brennen nur Notlicht und Akku-Scheinwerfer. Danach springen
   die Lampen vom Generator aus nacheinander an, der Reaktor leuchtet.
-- **Munitionsschrank** in der Schleuse (250 Punkte, nur für Pistolen), Benutzen mit E
+- **Munitionsschrank** in der Schachthalle (250 Punkte, nur für Pistolen), Benutzen mit E
 - **Verstecken im Dunkeln**: Zombies jagen nur, wen sie bemerkt haben. Wie weit sie einen sehen, hängt vom Licht am
-  eigenen Platz, vom Ducken und vom Tempo ab: unter Neonröhren rund 18 m, geduckt in einer dunklen Ecke gut 2 m, direkt
+  eigenen Platz, vom Ducken und vom Tempo ab: unter hellen Lampen rund 18 m, geduckt in einer dunklen Ecke gut 2 m, direkt
   daneben immer. Schüsse hört man 30 m weit, Schritte 5 bis 10 m, geduckt gar nicht. Wer niemanden auf der Spur hat,
   sucht der Witterung nach und kommt mit der Zeit immer näher. Unten in der Mitte zeigt ein Auge, wie gut man versteckt
   ist, ein gelber Ring, dass ein Zombie etwas bemerkt, Rot heißt „Entdeckt“.
