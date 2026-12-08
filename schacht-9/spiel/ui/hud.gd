@@ -30,6 +30,7 @@ var _marker_zeit := 0.0
 var _munition: Label
 var _reserve: Label
 var _waffen_name: Label
+var _zweitwaffe: Label
 var _fps: Label
 var _pause: Label
 var _hilfe: Label
@@ -59,12 +60,30 @@ var versteck: VersteckAnzeige
 
 
 func verbinden(w: Waffe) -> void:
-	waffe = w
 	_spieler = w.spieler
+	_spieler.verletzt.connect(_verletzt)
+	_spieler.waffe_gewechselt.connect(_waffe_binden)
+	_waffe_binden(w)
+
+
+## Nach einem Wechsel oder Kauf zeigt das HUD die Waffe in der Hand; die zweite steht klein darüber.
+func _waffe_binden(w: Waffe) -> void:
+	if waffe and is_instance_valid(waffe):
+		if waffe.munition_geaendert.is_connected(_munition_neu):
+			waffe.munition_geaendert.disconnect(_munition_neu)
+		if waffe.getroffen.is_connected(_getroffen):
+			waffe.getroffen.disconnect(_getroffen)
+	waffe = w
 	waffe.munition_geaendert.connect(_munition_neu)
 	waffe.getroffen.connect(_getroffen)
 	_waffen_name.text = waffe.daten.name
-	_spieler.verletzt.connect(_verletzt)
+	_munition_neu(waffe.magazin.inhalt, waffe.magazin.reserve)
+	var andere := ""
+	if _spieler and _spieler.arsenal:
+		for x in _spieler.arsenal.waffen:
+			if x != w:
+				andere = x.daten.name
+	_zweitwaffe.text = "" if andere == "" else "Mausrad: %s" % andere
 
 
 ## Partie im Bunker: Punkte, Wellen und Ende anzeigen.
@@ -145,6 +164,13 @@ func _ready() -> void:
 	_waffen_name.offset_right = -44
 	_waffen_name.offset_bottom = -32
 	_waffen_name.modulate = Color(1, 1, 1, 0.55)
+	_zweitwaffe = _label(17, HORIZONTAL_ALIGNMENT_RIGHT)
+	_zweitwaffe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_zweitwaffe.offset_left = -400
+	_zweitwaffe.offset_top = -178
+	_zweitwaffe.offset_right = -44
+	_zweitwaffe.offset_bottom = -152
+	_zweitwaffe.modulate = Color(1, 1, 1, 0.4)
 	_fps = _label(16, HORIZONTAL_ALIGNMENT_LEFT)
 	_fps.position = Vector2(20, 14)
 	_fps.modulate = Color(1, 1, 1, 0.45)
@@ -155,7 +181,7 @@ func _ready() -> void:
 	_hilfe.offset_right = 900
 	_hilfe.offset_bottom = -36
 	_hilfe.modulate = Color(1, 1, 1, 0.5)
-	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü · F11 Vollbild · Esc Pause"
+	_hilfe.text = "WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen · R nachladen\nE benutzen · Mausrad oder 1/2 Waffe wechseln · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü · F11 Vollbild · Esc Pause"
 	_pause = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_pause.offset_left = -700
@@ -430,12 +456,12 @@ func _zeichne_kreuz() -> void:
 		return
 	var mitte := _kreuz.size / 2.0
 	var sicht := 1.0 - clampf(waffe.zielen * 2.0, 0.0, 1.0)
-	if waffe.spieler.sprintet() or waffe.laedt_nach:
+	if waffe.spieler.sprintet() or waffe.laedt_nach or not waffe.ist_bereit():
 		sicht *= 0.25
 	if sicht <= 0.01:
 		return
 	var fov := deg_to_rad(waffe.kamera.fov)
-	var abstand := tan(deg_to_rad(waffe.streuung_grad())) / tan(fov / 2.0) * (_kreuz.size.y / 2.0)
+	var abstand := tan(deg_to_rad(waffe.kreuz_grad())) / tan(fov / 2.0) * (_kreuz.size.y / 2.0)
 	abstand = maxf(abstand, 6.0)
 	var farbe := Color(1, 1, 1, 0.85 * sicht)
 	var schatten := Color(0, 0, 0, 0.5 * sicht)

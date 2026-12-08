@@ -1,6 +1,7 @@
 extends SceneTree
 ## Ablauf im Bunker (headless): Grundriss, Kaufpunkte, Schotte und Wegfindung, eine Welle mit echtem Zombie,
-## Munitionsschrank, Strom, Verstecken im Dunkeln (Licht, Sehen, Hören, Suchen) und das Ende der Partie. Danach Hauptmenü und Zombie-Grube (harmlose Zombies, Sperren, Wertung).
+## Munitionsschrank, Wandkauf und Waffenwechsel, Strom, Verstecken im Dunkeln (Licht, Sehen, Hören, Suchen) und das Ende
+## der Partie. Danach Hauptmenü (Startwaffe) und Zombie-Grube (harmlose Zombies, Sperren, Wertung, Waffenwand).
 ##   godot --headless --path schacht-9/spiel --script res://tests/test_ablauf.gd
 
 var fehler := 0
@@ -109,6 +110,7 @@ func teste_kaufpunkt() -> void:
 # --- Bunker als Ganzes ---------------------------------------------------------------------------
 
 func teste_bunker() -> void:
+	Steuerung.startwaffe = Arsenal.START   # nicht speichern: die Wahl im Menü bleibt
 	change_scene_to_file("res://maps/bunker/bunker.tscn")
 	await warte_bis(func(): return current_scene is Bunker and current_scene.is_node_ready(), 20.0)
 	var b := current_scene as Bunker
@@ -131,6 +133,7 @@ func teste_bunker() -> void:
 	await teste_schott(b)
 	await teste_welle(b)
 	await teste_munition(b)
+	await teste_wandkauf(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_tod(b)
@@ -215,7 +218,7 @@ func teste_welle(b: Bunker) -> void:
 func teste_munition(b: Bunker) -> void:
 	var schrank: Kaufpunkt = null
 	for k in b.get_tree().get_nodes_in_group(Kaufpunkt.GRUPPE):
-		if k.text.begins_with("Munition"):
+		if k.text == "Pistolenmunition":
 			schrank = k
 	pruefe(schrank != null, "Munitionsschrank in der Schleuse")
 	if schrank == null:
@@ -239,6 +242,79 @@ func teste_munition(b: Bunker) -> void:
 	pruefe(await warte_bis(func(): return sp.kaufpunkt == schrank, 2.0), "Kaufpunkt im Blick wird erkannt")
 	sp._blick.x += 180.0
 	pruefe(await warte_bis(func(): return sp.kaufpunkt == null, 2.0), "weggedreht: kein Kaufpunkt")
+
+
+func _wandkauf(b: Bunker, waffe: String) -> Wandkauf:
+	for w in b.wandkaeufe:
+		if Arsenal.kennung(w.waffe) == waffe:
+			return w
+	return null
+
+
+func teste_wandkauf(b: Bunker) -> void:
+	pruefe(b.wandkaeufe.size() == Arsenal.ALLE.size() - 1, "jede Waffe außer der Dienstpistole hängt an einer Wand (%d)" % b.wandkaeufe.size())
+	var karte := b.get_world_3d().navigation_map
+	var im_eingang := 0
+	for w in b.wandkaeufe:
+		var bereich := BunkerPlan.bereich_von(w.global_position)
+		pruefe(bereich >= 0, "%s hängt in einem Bereich" % w.waffe.name)
+		if bereich == BunkerPlan.EINGANG:
+			im_eingang += 1
+		# vor der Tafel ist freier Boden (nichts verstellt sie)
+		var vorn := w.global_position + w.global_basis.z * 1.0
+		vorn.y = 0.0
+		var nah := NavigationServer3D.map_get_closest_point(karte, vorn)
+		pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor %s ist Platz (%s → %s)" % [w.waffe.name, vorn, nah])
+		for andere in b.wandkaeufe:
+			if andere != w:
+				pruefe(andere.global_position.distance_to(w.global_position) > Wandkauf.BREITE, "Tafeln hängen nicht übereinander")
+	pruefe(im_eingang == 1, "erste Wandwaffe in der Eingangsschleuse")
+	var sp := b.spieler
+	var pump := _wandkauf(b, "pumpgun")
+	var ak := _wandkauf(b, "sturmgewehr")
+	if pump == null or ak == null:
+		pruefe(false, "Pumpgun und Sturmgewehr hängen an der Wand")
+		return
+	b.konto.ausgeben(b.konto.stand)
+	pruefe(pump.hindernis(sp) == "Zu wenig Punkte" and pump.text == "Pumpgun kaufen" and pump.kosten == 1200,
+		"Pumpgun kostet 1200 (%s, %d)" % [pump.text, pump.kosten])
+	pruefe(not pump.benutzen(sp) and sp.arsenal.waffen.size() == 1, "ohne Punkte keine Pumpgun")
+	b.konto.gutschrift(6000)
+	var stand := b.konto.stand
+	pruefe(pump.benutzen(sp), "Pumpgun gekauft")
+	pruefe(b.konto.stand == stand - 1200, "1200 Punkte abgebucht")
+	pruefe(sp.arsenal.namen() == ["dienstpistole", "pumpgun"] and sp.waffe.daten.name == "Pumpgun", "Pumpgun in der Hand, Pistole im zweiten Platz")
+	pruefe(b.hud.waffe == sp.waffe and b.hud._waffen_name.text == "Pumpgun", "HUD zeigt die gekaufte Waffe")
+	# Munition an derselben Wand: halber Preis, nur wenn etwas fehlt
+	pruefe(pump.hindernis(sp) == "Munition ist voll" and pump.text == "Munition: Pumpgun", "volle Pumpgun: Wand bietet nichts an")
+	sp.waffe.magazin.inhalt = 1
+	sp.waffe.magazin.reserve = 0
+	stand = b.konto.stand
+	pruefe(pump.benutzen(sp) and b.konto.stand == stand - 600, "Munition für die Pumpgun kostet 600")
+	pruefe(sp.waffe.magazin.inhalt == 6 and sp.waffe.magazin.reserve == 36, "Pumpgun ist wieder voll (%d/%d)" % [sp.waffe.magazin.inhalt, sp.waffe.magazin.reserve])
+	# Munitionsschrank in der Schleuse: nur Pistolen
+	for k in b.get_tree().get_nodes_in_group(Kaufpunkt.GRUPPE):
+		if k.text == "Pistolenmunition":
+			pruefe(k.hindernis(sp) == "Nur für Pistolen", "Munitionsschrank füllt keine Pumpgun")
+	# wechseln: frisch gezogen schießt die Waffe erst nach dem Ziehen
+	pruefe(sp.arsenal.wechseln(0) and sp.waffe.daten.name == "Dienstpistole", "Wechsel zur Pistole")
+	pruefe(not sp.waffe.kann_schiessen(), "frisch gezogen schießt sie noch nicht")
+	pruefe(await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0), "nach dem Ziehen ist sie bereit")
+	pruefe(sp.arsenal.naechste() and sp.waffe.daten.name == "Pumpgun", "nächste Waffe (Mausrad)")
+	sp.arsenal.wechseln(0)
+	# dritte Waffe ersetzt die in der Hand
+	pruefe(ak.benutzen(sp), "Sturmgewehr gekauft")
+	pruefe(sp.arsenal.namen() == ["sturmgewehr", "pumpgun"], "Sturmgewehr ersetzt die Pistole in der Hand (%s)" % [sp.arsenal.namen()])
+	await process_frame
+	pruefe(sp.arsenal.get_child_count() == 2, "abgegebene Pistole ist weg (%d)" % sp.arsenal.get_child_count())
+	pruefe(b.hud._zweitwaffe.text.contains("Pumpgun"), "HUD zeigt die zweite Waffe")
+	# eine Waffe, die man trägt, nochmal kaufen: Munition und in die Hand
+	var w := sp.arsenal.waffe_mit(pump.waffe)
+	w.magazin.reserve = 3
+	pruefe(pump.benutzen(sp) and sp.waffe == w and w.magazin.reserve == 36, "Munition für die zweite Waffe nimmt sie in die Hand")
+	pruefe(await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0), "Pumpgun bereit")
+	# Dauerfeuer: das Sturmgewehr schießt, solange man drückt, die Pistole nur einmal pro Klick
+	pruefe(not Arsenal.daten("sturmgewehr").halbautomatisch, "Sturmgewehr hat Dauerfeuer")
 
 
 func teste_strom(b: Bunker) -> void:
@@ -419,13 +495,31 @@ func teste_menue() -> void:
 	m.stufen[2].pressed.emit()
 	pruefe(Steuerung.schwierigkeit == 2, "Schwierigkeit im Menü wählbar")
 	Steuerung.setze_schwierigkeit(vorher)
+	# Startwaffe: Knöpfe blättern durch alle Waffen; die Wahl gilt in jeder Map
+	var waffe_vorher := Steuerung.startwaffe
+	Steuerung.startwaffe = Arsenal.START
+	m.waffe_waehlen(0)
+	pruefe(m.startwahl.text == "Dienstpistole", "Menü zeigt die Startwaffe")
+	m.startwahl.pressed.emit()
+	pruefe(Steuerung.startwaffe == Arsenal.ALLE[1] and m.startwahl.text == Arsenal.daten(Arsenal.ALLE[1]).name, "Klick nimmt die nächste Waffe")
+	m.waffe_waehlen(-2)
+	pruefe(Steuerung.startwaffe == Arsenal.ALLE[-1], "vor der ersten kommt die letzte Waffe")
+	var gesehen := {}
+	for i in Arsenal.ALLE.size():
+		m.waffe_waehlen(1)
+		gesehen[Steuerung.startwaffe] = true
+	pruefe(gesehen.size() == Arsenal.ALLE.size(), "alle Waffen sind als Startwaffe wählbar")
+	while Steuerung.startwaffe != "pumpgun":
+		m.waffe_waehlen(1)
 	m.eintraege[1].pressed.emit()
 	await warte_bis(func(): return current_scene is Grube and current_scene.is_node_ready(), 20.0)
 	var g := current_scene as Grube
 	pruefe(g != null, "Knopf startet die Zombie-Grube")
 	if g:
 		pruefe(not Steuerung.im_menue(), "in der Grube gilt wieder die Spielsteuerung")
+		pruefe(g.spieler.waffe.daten.name == "Pumpgun", "Startwaffe aus dem Menü (%s)" % g.spieler.waffe.daten.name)
 		await teste_grube(g)
+	Steuerung.setze_startwaffe(waffe_vorher)
 
 
 func teste_grube(g: Grube) -> void:
@@ -496,7 +590,7 @@ func teste_grube(g: Grube) -> void:
 	pruefe(w.serie == 1, "Schuss mit Treffer hält die Serie")
 	sp.waffe.kamera.global_rotation = Vector3(deg_to_rad(80.0), 0, 0)
 	var schuesse := w.schuesse
-	pruefe(sp.waffe.schiessen(), "Pistole schießt")
+	pruefe(sp.waffe.schiessen(), "Waffe schießt")
 	pruefe(w.schuesse == schuesse + 1 and w.serie == 0, "Fehlschuss zählt und beendet die Serie")
 	sp.waffe.magazin.reserve = 0
 	await warte(0.2)
@@ -508,3 +602,20 @@ func teste_grube(g: Grube) -> void:
 	b.zeit = 1.0e6
 	pruefe(b.soll_anzahl() == Schiessbude.MAX_ANZAHL, "höchstens %d auf einmal" % Schiessbude.MAX_ANZAHL)
 	pruefe(g.hud._statistik.visible and g.hud._punkte.visible, "HUD zeigt Punkte und Statistik")
+	# Waffenwand hinter dem Start: alles umsonst, Munition geht bei keiner Waffe aus
+	pruefe(g.waffenwand.size() == Arsenal.ALLE.size(), "Waffenwand mit allen Waffen (%d)" % g.waffenwand.size())
+	var ak: Wandkauf = null
+	for t in g.waffenwand:
+		pruefe(absf(t.global_position.z - Grube.HINTEN) < 0.2 and absf(t.global_position.x) < Grube.BREITE / 2.0 - 1.0, "%s hängt an der Rückwand" % t.waffe.name)
+		if Arsenal.kennung(t.waffe) == "sturmgewehr":
+			ak = t
+	if ak:
+		pruefe(ak.kosten == 0 and ak.benutzen(sp), "Sturmgewehr von der Waffenwand genommen")
+		pruefe(sp.arsenal.waffen.size() == 2 and sp.waffe.daten.name == "Sturmgewehr", "Sturmgewehr in der Hand, Pumpgun im zweiten Platz")
+		for x in sp.arsenal.waffen:
+			x.magazin.reserve = 0
+		await warte(0.2)
+		pruefe(sp.arsenal.waffen.all(func(x: Waffe): return x.munition_voll()), "Munition geht bei beiden Waffen nie aus")
+		var vorher_schuesse := w.schuesse
+		await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0)
+		pruefe(sp.waffe.schiessen() and w.schuesse == vorher_schuesse + 1, "Schüsse der neuen Waffe zählen in der Wertung")

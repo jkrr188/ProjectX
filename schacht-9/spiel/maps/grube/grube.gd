@@ -2,7 +2,8 @@ class_name Grube
 extends Node3D
 ## Map „Zombie-Grube“: Spaß-Schießstand ohne Körperkontakt. Der Spieler steht auf einer Galerie und einem
 ## Steg mit Kanzel über einer vier Meter tiefen Betongrube. Unten kommen ohne Ende harmlose Zombies aus Rohren
-## und Bodengittern, drängen sich unter dem Spieler und greifen ins Leere (Modus: Schiessbude).
+## und Bodengittern, drängen sich unter dem Spieler und greifen ins Leere (Modus: Schiessbude). An der Rückwand
+## hängen alle Waffen zum Ausprobieren.
 ##
 ## Grundriss (von oben, x nach rechts, z nach unten):
 ##   z  7 ┌──────────────── Rückwand ────────────────┐
@@ -15,7 +16,6 @@ extends Node3D
 ##   z -21│            └──────────────┘              │
 ##   z -27└──────────── Rohre, Schild ───────────────┘
 
-const PISTOLE := preload("res://waffen/daten/dienstpistole.tres")
 const BREITE := 28.0          ## x von -14 bis 14
 const HINTEN := 7.0           ## Rückwand hinter der Galerie
 const KANTE := 1.0            ## Vorderkante der Galerie
@@ -36,6 +36,7 @@ var spieler: Spieler
 var hud: Hud
 var bude: Schiessbude
 var einstiege: Array[Einstieg] = []
+var waffenwand: Array[Wandkauf] = []
 ## Linien der Geländer (Anfang, Ende auf Höhe des Bodens), z. B. für Tests
 var gelaender: Array[PackedVector3Array] = []
 
@@ -57,11 +58,13 @@ func _ready() -> void:
 	_lichter()
 	_ausstattung()
 	_schilder()
+	# Waffenwand hinter dem Start: alle Waffen zum Ausprobieren, umsonst
+	waffenwand = Wandkauf.waffenwand(self, Vector3(0, 0, HINTEN), Vector3(0, 0, -1), bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	_navigation_backen()
 	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
 	Klang.vorbereiten()
 	spieler = Spieler.new()
-	spieler.start_waffe = PISTOLE
+	spieler.start_waffe = Steuerung.startwaffe_daten()
 	spieler.position = START
 	add_child(spieler)
 	bude = Schiessbude.new(self)

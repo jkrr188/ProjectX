@@ -1,6 +1,6 @@
 class_name Steuerung
 extends Node
-## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit, Grafikstufe und Schwierigkeit.
+## Autoload „Eingabe“: Tastenbelegung, Mausfang, Pause, Vollbild, Mausempfindlichkeit, Grafikstufe, Schwierigkeit und Startwaffe.
 ## Im Hauptmenü (Gruppe „menue“) bleibt die Maus frei und es gibt keine Pause; F3 führt aus jeder Map dorthin zurück.
 ## Einstellungen werden in user://einstellungen.cfg gespeichert (~/.local/share/schacht-9/).
 
@@ -8,11 +8,12 @@ const BELEGUNG := {
 	"vor": [KEY_W], "zurueck": [KEY_S], "links": [KEY_A], "rechts": [KEY_D],
 	"springen": [KEY_SPACE], "sprinten": [KEY_SHIFT], "ducken": [KEY_CTRL, KEY_C],
 	"nachladen": [KEY_R], "benutzen": [KEY_E], "vollbild": [KEY_F11], "pause": [KEY_ESCAPE], "grafik": [KEY_F2],
-	"szene": [KEY_F3],
+	"szene": [KEY_F3], "waffe_1": [KEY_1], "waffe_2": [KEY_2],
 }
 ## Diese Tasten zählen nach dem aufgedruckten Zeichen (deutsches Layout: + neben Ü, - neben .)
 const ZEICHEN := {"maus_schneller": [KEY_PLUS, KEY_KP_ADD], "maus_langsamer": [KEY_MINUS, KEY_KP_SUBTRACT]}
-const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT}
+const MAUS := {"schiessen": MOUSE_BUTTON_LEFT, "zielen": MOUSE_BUTTON_RIGHT,
+	"waffe_weiter": MOUSE_BUTTON_WHEEL_DOWN, "waffe_zurueck": MOUSE_BUTTON_WHEEL_UP}
 const DATEI := "user://einstellungen.cfg"
 const MENUE := "res://ui/menue.tscn"
 const GRUPPE_MENUE := &"menue"
@@ -27,6 +28,7 @@ static var empfindlichkeit := GRUND_EMPFINDLICHKEIT
 static var empfindlichkeit_visier := GRUND_EMPFINDLICHKEIT * 0.7
 static var grafik_stufe := Grafik.HOCH
 static var schwierigkeit := Wellen.Stufe.NORMAL   ## gilt ab der nächsten Partie bzw. Welle
+static var startwaffe := Arsenal.START            ## Kennung der Waffe, mit der man in jede Map startet
 static var meldung := ""
 static var meldung_bis := 0
 static var _gefangen_seit := 0
@@ -138,6 +140,16 @@ static func setze_schwierigkeit(stufe: int) -> void:
 	_speichern()
 
 
+static func setze_startwaffe(name: String) -> void:
+	startwaffe = name if name in Arsenal.ALLE else Arsenal.START
+	_speichern()
+
+
+## Daten der gewählten Startwaffe (für Bunker, Grube und Schießstand).
+static func startwaffe_daten() -> WaffenDaten:
+	return Arsenal.daten(startwaffe)
+
+
 static func melden(text: String) -> void:
 	meldung = text
 	meldung_bis = Time.get_ticks_msec() + 1800
@@ -150,6 +162,8 @@ func _laden() -> void:
 	setze_maus_stufe(float(cfg.get_value("maus", "stufe", 1.0)))
 	grafik_stufe = clampi(int(cfg.get_value("grafik", "stufe", Grafik.HOCH)), 0, Grafik.NAMEN.size() - 1)
 	schwierigkeit = clampi(int(cfg.get_value("partie", "schwierigkeit", Wellen.Stufe.NORMAL)), 0, Wellen.STUFEN_NAMEN.size() - 1)
+	var waffe := str(cfg.get_value("partie", "startwaffe", Arsenal.START))
+	startwaffe = waffe if waffe in Arsenal.ALLE else Arsenal.START
 
 
 static func _speichern() -> void:
@@ -157,4 +171,5 @@ static func _speichern() -> void:
 	cfg.set_value("maus", "stufe", maus_stufe)
 	cfg.set_value("grafik", "stufe", grafik_stufe)
 	cfg.set_value("partie", "schwierigkeit", schwierigkeit)
+	cfg.set_value("partie", "startwaffe", startwaffe)
 	cfg.save(DATEI)

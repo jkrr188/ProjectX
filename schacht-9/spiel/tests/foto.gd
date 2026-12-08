@@ -2,6 +2,7 @@ extends SceneTree
 ## Bildschirmfotos zur Sichtkontrolle (braucht ein Fenster, z. B. Xvfb):
 ##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
 ## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
+##            waffe=pumpgun (Startwaffe, Kennung aus Arsenal.ALLE; wird nicht gespeichert)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -14,6 +15,10 @@ func _init() -> void:
 		wahl[teile[0]] = teile[1] if teile.size() > 1 else "1"
 	# auch bei sehr niedriger Bildrate (Software-Renderer) soll die Spielzeit normal weiterlaufen
 	Engine.max_physics_steps_per_frame = 240
+	if wahl.has("waffe"):
+		# erst nach dem Laden der Einstellungen (Autoload) setzen, sonst gilt die gespeicherte Wahl
+		var waffe: String = wahl.waffe
+		(func(): Steuerung.startwaffe = waffe).call_deferred()
 	var karte: String = wahl.get("szene", "bunker")
 	var pfad := Steuerung.MENUE if karte == "menue" else "res://maps/%s/%s.tscn" % [karte, karte]
 	change_scene_to_file.call_deferred(pfad)
@@ -42,7 +47,7 @@ func _init() -> void:
 	if wahl.has("zielen"):
 		spieler.waffe.zielen = 1.0
 		spieler.waffe.set_process(false)
-		spieler.waffe.position = Waffe.POS_VISIER
+		spieler.waffe.position = spieler.waffe.position_visier()
 		spieler.kamera.fov = Waffe.FOV_VISIER
 	var ende := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
 	while Time.get_ticks_msec() < ende:

@@ -1,6 +1,6 @@
 class_name Hauptmenue
 extends Control
-## Hauptmenü: Map wählen (Bunker mit Wellen, Zombie-Grube zum Spaß, Schießstand zum Üben), Schwierigkeit und Beenden.
+## Hauptmenü: Map wählen (Bunker mit Wellen, Zombie-Grube zum Spaß, Schießstand zum Üben), Schwierigkeit, Startwaffe und Beenden.
 ## Rechts steht ein Blockmann im Lichtkegel und zeigt, was einen in der gewählten Map erwartet.
 ## Mit F3 kommt man aus jeder Map hierher zurück (Steuerung.zum_menue).
 
@@ -44,6 +44,8 @@ void fragment() {
 
 var eintraege: Array[Button] = []
 var stufen: Array[Button] = []
+var startwahl: Button             ## zeigt die Startwaffe; Klick nimmt die nächste
+var _waffen_text: Label
 var figur: Blockfigur
 var _etikett: Label
 var _zufall := RandomNumberGenerator.new()
@@ -120,13 +122,47 @@ func _spalte() -> void:
 		b.pressed.connect(Steuerung.setze_schwierigkeit.bind(i))
 		reihe.add_child(b)
 		stufen.append(b)
+	spalte.add_child(_abstand(4))
+	spalte.add_child(_text("Startwaffe (weitere gibt es im Bunker an den Wänden)", 18, Color(KNOCHEN, 0.55)))
+	var waffen_reihe := HBoxContainer.new()
+	waffen_reihe.add_theme_constant_override("separation", 10)
+	spalte.add_child(waffen_reihe)
+	var zurueck := _knopf("<", 24, Vector2(56, 46))
+	zurueck.pressed.connect(waffe_waehlen.bind(-1))
+	waffen_reihe.add_child(zurueck)
+	startwahl = _knopf("", 22, Vector2(300, 46))
+	startwahl.pressed.connect(waffe_waehlen.bind(1))
+	waffen_reihe.add_child(startwahl)
+	var vor := _knopf(">", 24, Vector2(56, 46))
+	vor.pressed.connect(waffe_waehlen.bind(1))
+	waffen_reihe.add_child(vor)
+	_waffen_text = _text("", 16, Color(1, 1, 1, 0.5))
+	_waffen_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_waffen_text.custom_minimum_size.x = 260
+	_waffen_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	waffen_reihe.add_child(_abstand(4))
+	waffen_reihe.add_child(_waffen_text)
+	_startwaffe_zeigen()
 	spalte.add_child(_abstand(12))
 	var ende := _knopf("Beenden", 20, Vector2(150, 46))
 	ende.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ende.pressed.connect(func(): get_tree().quit())
 	spalte.add_child(ende)
 	spalte.add_child(_abstand(8))
-	spalte.add_child(_text("Pfeiltasten und Enter oder Maus · F2 Grafikstufe · F11 Vollbild · im Spiel: Esc Pause, F3 zurück hierher", 16, Color(1, 1, 1, 0.35)))
+	spalte.add_child(_text("Pfeiltasten und Enter oder Maus · F2 Grafikstufe · F11 Vollbild · im Spiel: Esc Pause, F3 zurück hierher, Mausrad Waffe wechseln", 16, Color(1, 1, 1, 0.35)))
+
+
+## Nächste (schritt = 1) oder vorige Startwaffe; wird gespeichert und gilt ab der nächsten Map.
+func waffe_waehlen(schritt: int) -> void:
+	var i := Arsenal.ALLE.find(Steuerung.startwaffe)
+	Steuerung.setze_startwaffe(Arsenal.ALLE[posmod(i + schritt, Arsenal.ALLE.size())])
+	_startwaffe_zeigen()
+
+
+func _startwaffe_zeigen() -> void:
+	var d := Steuerung.startwaffe_daten()
+	startwahl.text = d.name
+	_waffen_text.text = "%s · %d Schuss" % [d.beschreibung, d.magazin]
 
 
 ## Ein Map-Eintrag: großer Name, darunter eine Zeile, worum es geht.

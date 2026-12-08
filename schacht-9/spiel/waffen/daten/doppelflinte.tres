@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Doppelflinte"
+beschreibung = "Zwei Läufe, zwei Donnerschläge"
+art = "schrot"
+schaden = 21.0
+kopf_faktor = 1.6
+feuerrate = 4.0
+magazin = 2
+reserve = 32
+nachladezeit = 2.1
+reichweite_voll = 4.0
+reichweite_null = 14.0
+min_faktor = 0.2
+streuung_huefte = 2.8
+streuung_visier = 1.8
+rueckstoss_hoch = 6.0
+rueckstoss_seite = 1.5
+halbautomatisch = true
+schrot = 10
+schrot_streuung = 6.0
+einzeln_laden = false
+repetieren = false
+preis = 1000
+klang = "schrot"
+modell = "res://assets/waffen/doppelflinte.glb"
+skala = 0.115
+halten = Vector3(0.02, -0.03, -0.01)
+visier_abstand = 0.2

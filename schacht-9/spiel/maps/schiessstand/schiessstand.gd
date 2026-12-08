@@ -6,7 +6,6 @@ const BREITE := 20.0     ## x von -10 bis 10
 const VORNE := 8.0       ## z-Ende hinter dem Spieler
 const HINTEN := -46.0    ## z-Ende am Kugelfang
 const HOEHE := 6.0
-const PISTOLE := preload("res://waffen/daten/dienstpistole.tres")
 
 var _flackern: Array[Dictionary] = []
 var _rundumlicht: Node3D
@@ -20,10 +19,12 @@ func _ready() -> void:
 	_lichter()
 	_ausstattung()
 	_ziele()
+	# Waffenwand hinter dem Spieler: alle Waffen zum Ausprobieren
+	Wandkauf.waffenwand(self, Vector3(0, 0, VORNE), Vector3(0, 0, -1))
 	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
 	Klang.vorbereiten()
 	var spieler := Spieler.new()
-	spieler.start_waffe = PISTOLE
+	spieler.start_waffe = Steuerung.startwaffe_daten()
 	spieler.position = Vector3(0, 0.05, 1.5)
 	add_child(spieler)
 	var hud := Hud.new()

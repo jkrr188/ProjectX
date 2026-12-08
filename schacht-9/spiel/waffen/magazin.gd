@@ -32,3 +32,12 @@ func nachladen() -> void:
 	var noetig := mini(groesse - inhalt, reserve)
 	inhalt += noetig
 	reserve -= noetig
+
+
+## Eine Patrone aus der Reserve ins Magazin (Pumpgun). Gibt false zurück, wenn es nichts zu laden gibt.
+func nachladen_eine() -> bool:
+	if not kann_nachladen():
+		return false
+	inhalt += 1
+	reserve -= 1
+	return true
