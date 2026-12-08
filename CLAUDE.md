@@ -26,6 +26,7 @@ Wenn er neues Material erwähnt oder nach Übungen fragt:
 4. Bei neuen Themen `themen` in `fach.json` ergänzen.
 5. Steht eine Prüfung an: `klausur` (Probeklausur-Blöcke, Trainer), `lernplan` und `randnotizen` in `fach.json`
    (Format: `INHALTE.md`). Beweise als geführte Aufgaben (`schritte`), Reihen als `konvergenz`.
+   Ein Lernplan-Tag mit `bloecke` (statt `aufgaben`) ist an dem Tag „Dein Plan für heute“ auf der Startseite (`heutePlan()` in `klausur.js`).
 
 Wochenblatt (sparsam arbeiten): nur das neue Blatt-PDF lesen, **eine** Datei `aufgaben/blattNN.json` schreiben (mit `abgabe`,
 je Aufgabe 2–3 Tipps, Check und Musterlösung – der Blatt-Modus zeigt die Lösung erst nach einem eigenen Versuch), dann nur

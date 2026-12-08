@@ -383,47 +383,164 @@
       },
       {
         "datum": "2026-12-08",
-        "titel": "Kapitel 2: Reihen + Probeklausur",
-        "aufgaben": [
+        "titel": "Letzter Lerntag: alle Klausuraufgaben, Schwachstellen, Probeklausur",
+        "bloecke": [
           {
-            "text": "Deine Klausur 2026 B nachrechnen – jede Aufgabe, die nicht saß",
-            "link": "#/fach/analysis/sheets/ana-k26b-1",
-            "sheet": "ana-k26b-"
+            "titel": "Beweise",
+            "zeit": "bis ca. 16:00",
+            "fuer": "Klausuraufgabe 1 und 4",
+            "aufgaben": [
+              {
+                "text": "Grenzwert per Definition im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_eps",
+                "generator": "ana.kl_eps",
+                "ziel": 2
+              },
+              {
+                "text": "Einen ε-N-Beweis auf Papier schreiben und Claude im Chat zeigen"
+              },
+              {
+                "text": "Induktionsbeweis im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_induktion",
+                "generator": "ana.kl_induktion",
+                "ziel": 2
+              },
+              {
+                "text": "Induktion aus Bausteinen (4 von 5 waren falsch)",
+                "link": "#/fach/analysis/ueben/ana.induktion_bloecke",
+                "generator": "ana.induktion_bloecke",
+                "ziel": 2
+              },
+              {
+                "text": "Mengengleichheit per Wahrheitstafel",
+                "link": "#/fach/analysis/ueben/ana.kl_mengen",
+                "generator": "ana.kl_mengen",
+                "ziel": 1
+              },
+              {
+                "text": "10 Minuten Pause",
+                "pause": true
+              }
+            ]
           },
           {
-            "text": "Blatt 6 durcharbeiten (e, Teleskop, geometrische Reihen)",
-            "link": "#/fach/analysis/sheets/ana-b6-1",
-            "sheet": "ana-b6-"
+            "titel": "Folgen und Reihen",
+            "zeit": "bis ca. 17:00",
+            "fuer": "Klausuraufgabe 2 und 3",
+            "aufgaben": [
+              {
+                "text": "Rekursive Folge im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_rekursiv",
+                "generator": "ana.kl_rekursiv",
+                "ziel": 2
+              },
+              {
+                "text": "Vier Grenzwerte mit Rechenregeln",
+                "link": "#/fach/analysis/ueben/ana.kl_grenzwerte",
+                "generator": "ana.kl_grenzwerte",
+                "ziel": 2
+              },
+              {
+                "text": "Vier Reihen mit Kriterium",
+                "link": "#/fach/analysis/ueben/ana.kl_reihen",
+                "generator": "ana.kl_reihen",
+                "ziel": 3
+              },
+              {
+                "text": "Quotientenkriterium: Grenzwert (4 von 6 waren falsch)",
+                "link": "#/fach/analysis/ueben/ana.klick_quotient",
+                "generator": "ana.klick_quotient",
+                "ziel": 3
+              },
+              {
+                "text": "15 Minuten Pause",
+                "pause": true
+              }
+            ]
           },
           {
-            "text": "Blatt 7 im Konvergenz-Trainer (alle 18 Reihen)",
-            "link": "#/fach/analysis/sheets/ana-b7-1a",
-            "sheet": "ana-b7-"
+            "titel": "Deine Schwachstellen",
+            "zeit": "bis ca. 18:00",
+            "fuer": "Klausuraufgabe 4 und 5",
+            "aufgaben": [
+              {
+                "text": "Betragsungleichung aus Blatt 1 (3 von 3 waren falsch)",
+                "link": "#/fach/analysis/sheets/ana-b1-2",
+                "aufgabe": "ana-b1-2"
+              },
+              {
+                "text": "Ungleichungen mit Betrag, Fallunterscheidung",
+                "link": "#/fach/analysis/ueben/ana.ungleichung",
+                "generator": "ana.ungleichung",
+                "ziel": 2
+              },
+              {
+                "text": "Aussagen verneinen",
+                "link": "#/fach/analysis/ueben/ana.klick_verneinung,ana.verneinung",
+                "generator": [
+                  "ana.klick_verneinung",
+                  "ana.verneinung"
+                ],
+                "ziel": 3
+              },
+              {
+                "text": "Vier Abbildungen: injektiv, surjektiv, bijektiv",
+                "link": "#/fach/analysis/ueben/ana.kl_abbildungen",
+                "generator": "ana.kl_abbildungen",
+                "ziel": 2
+              },
+              {
+                "text": "Richtig oder falsch im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_rf",
+                "generator": "ana.kl_rf",
+                "ziel": 2
+              },
+              {
+                "text": "Gegenbeispiel finden (11 von 18 waren falsch)",
+                "link": "#/fach/analysis/ueben/ana.gegenbeispiel",
+                "generator": "ana.gegenbeispiel",
+                "ziel": 3
+              },
+              {
+                "text": "Pause und Abendessen",
+                "pause": true
+              }
+            ]
           },
           {
-            "text": "Konvergenz-Trainer – 10 richtig",
-            "link": "#/fach/analysis/ueben/ana.konvergenz",
-            "generator": "ana.konvergenz",
-            "ziel": 10
+            "titel": "Probeklausur",
+            "zeit": "ca. 19:00 bis 20:30",
+            "fuer": "90 Minuten, nur mit dem Skript",
+            "aufgaben": [
+              {
+                "text": "Probeklausur schreiben (90 Minuten, ohne Tipps)",
+                "link": "#/fach/analysis/klausur/start",
+                "probeklausur": true
+              },
+              {
+                "text": "Ergebnis kopieren und Claude im Chat schicken",
+                "bericht": true
+              },
+              {
+                "text": "Fehler aus der Probeklausur wiederholen",
+                "link": "#/fach/analysis/ueben/fehler"
+              }
+            ]
           },
           {
-            "text": "Reihenwerte (geometrisch, Teleskop) – 4 richtig",
-            "link": "#/fach/analysis/ueben/ana.reihenwert",
-            "generator": "ana.reihenwert",
-            "ziel": 4
-          },
-          {
-            "text": "Probeklausur schreiben (90 Minuten, ohne Tipps)",
-            "link": "#/fach/analysis/klausur/start",
-            "probeklausur": true
-          },
-          {
-            "text": "Fehler aus der Probeklausur nachrechnen, Randnotizen ins Skript übertragen",
-            "link": "#/fach/analysis/klausur"
-          },
-          {
-            "text": "Karteikarten des Tages",
-            "link": "#/fach/analysis/karten"
+            "titel": "Abschluss",
+            "zeit": "bis 21:30",
+            "fuer": "dann ist Schluss",
+            "aufgaben": [
+              {
+                "text": "Randnotizen ins Skript schreiben: Kriterien, Gegenbeispiele, Induktionsschema",
+                "link": "#/fach/analysis/klausur/randnotizen"
+              },
+              {
+                "text": "Tasche packen: Skript, Stifte, Ausweis. Dann schlafen.",
+                "pause": true
+              }
+            ]
           }
         ]
       },
@@ -488,6 +605,11 @@
       "text": "klappt für quadratfreie n (n | p² ⇒ n | p); bei 4: 4 | p² ⇏ 4 | p"
     },
     {
+      "seite": "S. 27",
+      "wo": "Betrag",
+      "text": "|x − a| < r ⇔ a − r < x < a + r  ·  Betragsungleichung: an jeder Nullstelle im Betrag Fälle trennen, je Fall Bedingung ∩ Lösung, am Ende vereinigen"
+    },
+    {
       "seite": "S. 28",
       "wo": "Konvergenz-Definition",
       "text": "ε-N: |aₙ−a| ≤ C/n ⇒ N = ⌈C/ε⌉  ·  Negation: ∃ε ∀N ∃n≥N: |aₙ−a| ≥ ε"
@@ -506,6 +628,11 @@
       "seite": "S. 40",
       "wo": "Reihen",
       "text": "aₙ↛0 ⇒ div · geometrisch/Teleskop? · n!, cⁿ ⇒ Quotient · (…)ⁿ ⇒ Wurzel · Polynombruch ⇒ 1/nᵖ (p>1 konv) · (−1)ⁿ ⇒ Leibniz + Σ|aₙ| prüfen"
+    },
+    {
+      "seite": "S. 41",
+      "wo": "Standard-Gegenbeispiele",
+      "text": "Σ 1/n divergiert, obwohl 1/n → 0  ·  (−1)ⁿ beschränkt, nicht konvergent  ·  Σ (−1)ⁿ/n konvergiert, nicht absolut  ·  x ↦ x² auf ℝ weder injektiv noch surjektiv"
     },
     {
       "seite": "S. 50",
