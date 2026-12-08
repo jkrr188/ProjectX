@@ -20,6 +20,10 @@ func _init() -> void:
 
 
 func _alle() -> void:
+	# Gespeicherte Ausrüstung aus dem Waffeneditor darf die Tests nicht stören (nicht speichern: Jonis Wahl bleibt)
+	var ausruestung_vorher := Steuerung.ausruestung.duplicate(true)
+	var frei_vorher := Steuerung.frei
+	Steuerung.ausruestung = {}
 	teste_grundriss()
 	teste_kaufpunkt()
 	await teste_bunker()
@@ -28,6 +32,9 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
+	Steuerung.ausruestung = ausruestung_vorher
+	Steuerung.frei = frei_vorher
+	Steuerung._speichern()
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
 	if current_scene:
 		current_scene.queue_free()
@@ -474,6 +481,7 @@ func teste_resonanzkammer(b: Bunker) -> void:
 	# Effekte im Spiel: jede Resonanz an einem Zombie auslösen, ohne Fehler
 	var z := _sucher(b, sp, sp.global_position + Vector3(3, 0, 0))
 	z.leben = 1.0e7
+	var kills_vorher: int = b.regie.statistik.kills   # Blitze und Kristalle können auch einen Zombie der Welle erwischen
 	var treffer := {}
 	z.verletzt.connect(func(_z, _zone, _m, _t): treffer[w.resonanz] = treffer.get(w.resonanz, 0) + 1)
 	Wirkung.immer = true
@@ -499,6 +507,7 @@ func teste_resonanzkammer(b: Bunker) -> void:
 		z.queue_free()
 	w.resonanz_setzen("", 0)
 	pruefe(w.anzeige_name() == w.daten.name, "Resonanz lässt sich entfernen")
+	b.regie.statistik.kills = kills_vorher   # die Statistik am Ende zählt nur den Kill aus teste_welle
 	k.strom_da = strom
 
 
@@ -787,6 +796,7 @@ func teste_menue() -> void:
 		m.waffe_waehlen(1)
 		gesehen[Steuerung.startwaffe] = true
 	pruefe(gesehen.size() == Arsenal.ALLE.size(), "alle Waffen sind als Startwaffe wählbar")
+	await teste_waffeneditor(m)
 	while Steuerung.startwaffe != "pumpgun":
 		m.waffe_waehlen(1)
 	m.eintraege[1].pressed.emit()
@@ -796,8 +806,70 @@ func teste_menue() -> void:
 	if g:
 		pruefe(not Steuerung.im_menue(), "in der Grube gilt wieder die Spielsteuerung")
 		pruefe(g.spieler.waffe.daten.name == "Pumpgun", "Startwaffe aus dem Menü (%s)" % g.spieler.waffe.daten.name)
+		var w := g.spieler.waffe
+		pruefe(w.hat_aufsatz("griff") and w.hat_aufsatz("schalldaempfer") and w.resonanz == "seelenfaden" and w.resonanz_stufe == 2,
+			"freier Modus: Pumpgun spawnt mit Ausrüstung aus dem Editor (%s, %s %d)" % [w.aufsaetze, w.resonanz, w.resonanz_stufe])
+		pruefe(w.magazin.inhalt == w.magazin.groesse and w.werte.schaden > w.daten.schaden, "freier Modus: voll geladen und verstärkt")
+		pruefe(g.hud._waffen_name.text.contains("Seelenfaden"), "HUD zeigt die Resonanz der Startwaffe")
 		await teste_grube(g)
 	Steuerung.setze_startwaffe(waffe_vorher)
+
+
+## Waffeneditor: Waffe wählen, Plätze und Resonanz durchblättern, Vorschau zeigt alles, Modus-Schalter.
+func teste_waffeneditor(m: Hauptmenue) -> void:
+	pruefe(m.frei_knopf.button_pressed == Steuerung.frei and m.normal_knopf.button_pressed != Steuerung.frei, "Schalter Frei/Normal zeigt den Modus")
+	m.anpassen.pressed.emit()
+	await process_frame
+	var ed := m.editor
+	pruefe(ed != null and ed.is_inside_tree(), "„Anpassen“ öffnet den Waffeneditor")
+	if ed == null:
+		return
+	pruefe(ed.get_index() < m._schalter.get_index(), "Schalter bleibt über dem Editor sichtbar")
+	pruefe(ed.vorschau != null and ed.vorschau.daten.name == Steuerung.startwaffe_daten().name, "Editor zeigt die Startwaffe in 3D")
+	# alle Waffen aus Arsenal.ALLE (neue kommen von selbst dazu)
+	var gesehen := {}
+	for i in Arsenal.ALLE.size():
+		ed.waffe_waehlen(1)
+		gesehen[ed.kennung] = true
+		pruefe(Steuerung.startwaffe == ed.kennung and ed.waffen_name.text == ed.vorschau.daten.name, "Editor: Waffe %s wird Startwaffe" % ed.kennung)
+	pruefe(gesehen.size() == Arsenal.ALLE.size(), "Editor blättert durch alle Waffen")
+	while ed.kennung != "pumpgun":
+		ed.waffe_waehlen(1)
+	ed.alles_abnehmen()
+	pruefe(ed.reihen.optik.disabled and ed.reihen.optik.text == "passt nicht" or not ed.reihen.optik.disabled, "Editor: Platz ohne Auswahl ist gesperrt")
+	pruefe(ed.reihen.schaft.text == "—", "Editor: leerer Platz zeigt einen Strich")
+	ed.aufsatz_waehlen("unterlauf", 1)
+	pruefe(ed.reihen.unterlauf.text == "Griff" and ed.vorschau.hat_aufsatz("griff"), "Editor: Griff an der Vorschau")
+	ed.aufsatz_waehlen("lauf", 1)
+	pruefe(ed.vorschau.hat_aufsatz("schalldaempfer") and ed.vorschau.gedaempft(), "Editor: Schalldämpfer an der Vorschau")
+	pruefe(ed.vorschau._anbau.get_child_count() >= 2, "Editor: Aufsätze sind an der Vorschau zu sehen")
+	ed.resonanz_waehlen(-1)
+	pruefe(ed.eintrag.resonanz == Resonanz.ARTEN.keys()[-1] and ed.eintrag.stufe == 1, "Editor: Resonanz rückwärts, Stufe I")
+	while ed.eintrag.resonanz != "seelenfaden":
+		ed.resonanz_waehlen(1)
+	ed.stufen[1].pressed.emit()
+	pruefe(ed.vorschau.resonanz == "seelenfaden" and ed.vorschau.resonanz_stufe == 2 and ed.stufen[1].button_pressed, "Editor: Seelenfaden II an der Vorschau")
+	pruefe(ed.resonanz_knopf.text == "Seelenfaden", "Editor: Name der Resonanz")
+	pruefe(ed._werte_zeilen.schaden[1].text.begins_with("+"), "Editor: Werte zeigen den Gewinn an Schaden")
+	var e := Steuerung.ausruestung_von("pumpgun")
+	pruefe(e.aufsaetze.has("griff") and e.resonanz == "seelenfaden" and e.stufe == 2, "Editor: Ausrüstung ist gespeichert")
+	# Modus: Normal blendet einen Hinweis ein, Frei nicht
+	m.normal_knopf.pressed.emit()
+	pruefe(not Steuerung.frei and ed._modus_hinweis.visible and m.normal_knopf.button_pressed and not m.frei_knopf.button_pressed, "Schalter auf Normal")
+	m.frei_knopf.pressed.emit()
+	pruefe(Steuerung.frei and not ed._modus_hinweis.visible, "Schalter auf Frei")
+	ed.fertig.pressed.emit()
+	await process_frame
+	pruefe(m.editor == null and m.startwahl.text == "Pumpgun", "Fertig schließt den Editor, Menü zeigt die Waffe")
+	pruefe(m._ausruestung_text.text.contains("Griff") and m._ausruestung_text.text.contains("Seelenfaden II"), "Menü zeigt die Ausrüstung")
+	# Normal: nackte Waffe beim Spawn
+	Steuerung.frei = false
+	var sp := Spieler.new()
+	sp.start_waffe = Arsenal.daten("pumpgun")
+	root.add_child(sp)
+	pruefe(sp.waffe.aufsaetze.is_empty() and sp.waffe.resonanz == "", "Normal: Pumpgun spawnt nackt")
+	sp.free()
+	Steuerung.frei = true
 
 
 func teste_grube(g: Grube) -> void:

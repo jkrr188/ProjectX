@@ -86,7 +86,7 @@ func _ready() -> void:
 		waffe = w
 		waffe_gewechselt.emit(w))
 	if start_waffe:
-		arsenal.geben(start_waffe, false)
+		Steuerung.ausruesten(arsenal.geben(start_waffe, false))   # freier Modus: Aufsätze und Resonanz aus dem Editor
 	_geraeusch = AudioStreamPlayer.new()
 	_geraeusch.max_polyphony = 3
 	add_child(_geraeusch)

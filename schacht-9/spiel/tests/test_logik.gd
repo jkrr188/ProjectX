@@ -29,6 +29,7 @@ func _alle() -> void:
 	teste_waffen()
 	teste_aufsaetze()
 	teste_resonanz()
+	teste_ausruestung()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -159,6 +160,41 @@ func teste_aufsaetze() -> void:
 			if Aufsaetze.passt(id, Arsenal.daten(kennung)) == "":
 				anzahl += 1
 		pruefe(anzahl >= 4, "an %s passen mindestens vier Aufsätze (%d)" % [kennung, anzahl])
+
+
+## Ausrüstung aus dem Waffeneditor: nur Passendes bleibt, Blättern mit „nichts“, Speicherform.
+func teste_ausruestung() -> void:
+	var e := Ausruestung.bereinigen("dienstpistole", {"aufsaetze": ["rotpunkt", "holo", "griff", "gibt_es_nicht", "laser", 7],
+		"resonanz": "echo", "stufe": 9})
+	pruefe(e.aufsaetze == ["holo", "laser"], "Editor: eine Optik, kein Griff an der Pistole (%s)" % [e.aufsaetze])
+	pruefe(e.resonanz == "echo" and e.stufe == Resonanz.STUFEN, "Editor: Stufe wird begrenzt")
+	pruefe(Ausruestung.bereinigen("pumpgun", "Unsinn") == {"aufsaetze": [], "resonanz": "", "stufe": 0}, "Editor: kaputter Eintrag wird leer")
+	pruefe(Ausruestung.bereinigen("pumpgun", {"resonanz": "zauber", "stufe": 2}).resonanz == "", "Editor: unbekannte Resonanz fällt weg")
+	pruefe(Ausruestung.bereinigen("pumpgun", {"resonanz": "echo", "stufe": 0}).resonanz == "", "Editor: Resonanz braucht Stufe")
+	var mp := Arsenal.daten("maschinenpistole")
+	pruefe(Ausruestung.auswahl("magazin", mp) == ["magazin_gross", "trommel", "schnellwechsel", "gurt"], "Editor: alle Magazine für die MP")
+	pruefe(Ausruestung.auswahl("schaft", Arsenal.daten("dienstpistole")).is_empty(), "Editor: kein Schaft für Pistolen")
+	for kennung: String in Arsenal.ALLE:
+		var d := Arsenal.daten(kennung)
+		var zahl := 0
+		for platz: String in Aufsaetze.PLAETZE:
+			zahl += Ausruestung.auswahl(platz, d).size()
+		pruefe(zahl > 0, "Editor: %s hat Aufsätze zur Wahl" % d.name)
+	pruefe(Ausruestung.blaettern(["a", "b"], "", 1) == "a" and Ausruestung.blaettern(["a", "b"], "b", 1) == "", "Editor: Blättern vorwärts mit „nichts“")
+	pruefe(Ausruestung.blaettern(["a", "b"], "", -1) == "b", "Editor: Blättern rückwärts")
+	var liste := Ausruestung.belegen(["rotpunkt", "griff"], "optik", "holo")
+	pruefe(liste.has("holo") and not liste.has("rotpunkt") and liste.has("griff"), "Editor: Platz neu belegen")
+	pruefe(Ausruestung.belegen(liste, "unterlauf", "") == ["holo"], "Editor: Aufsatz abnehmen")
+	pruefe(Ausruestung.am_platz(liste, "unterlauf") == "griff" and Ausruestung.am_platz(liste, "schaft") == "", "Editor: Aufsatz am Platz")
+	pruefe(Ausruestung.zusammenfassung({"aufsaetze": ["rotpunkt"], "resonanz": "zeitriss", "stufe": 2}) == "Rotpunktvisier · Zeitriss II",
+		"Editor: Kurzfassung fürs Menü")
+	# Speicherform: übersteht ConfigFile
+	var cfg := ConfigFile.new()
+	cfg.set_value("editor", "ausruestung", {"sturmgewehr": e})
+	var wieder := ConfigFile.new()
+	wieder.parse(cfg.encode_to_text())
+	var zurueck: Variant = wieder.get_value("editor", "ausruestung", {})
+	pruefe(zurueck is Dictionary and Ausruestung.bereinigen("sturmgewehr", zurueck.sturmgewehr).resonanz == "echo", "Editor: Ausrüstung lässt sich speichern")
 
 
 func teste_resonanz() -> void:

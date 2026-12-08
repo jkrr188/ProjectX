@@ -4,6 +4,7 @@ extends SceneTree
 ## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
 ##            waffe=pumpgun (Startwaffe, Kennung aus Arsenal.ALLE; wird nicht gespeichert)
 ##            aufsaetze=rotpunkt,griff (Aufsätze aus Aufsaetze.ALLE an die Waffe in der Hand)
+##            editor=1 (nur szene=menue: Waffeneditor offen, mit waffe=, aufsaetze= und resonanz=echo:2)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -27,6 +28,14 @@ func _init() -> void:
 		await process_frame
 	var szene := current_scene
 	if szene is Hauptmenue:
+		if wahl.has("editor"):
+			# Waffeneditor offen, mit Ausrüstung aus aufsaetze= und resonanz=art:stufe (nur für das Foto, nicht gespeichert)
+			var kennung: String = wahl.get("waffe", Steuerung.startwaffe)
+			var teile := String(wahl.get("resonanz", ":0")).split(":")
+			Steuerung.startwaffe = kennung
+			Steuerung.ausruestung[kennung] = {"aufsaetze": Array(String(wahl.get("aufsaetze", "")).split(",", false)),
+				"resonanz": teile[0], "stufe": int(teile[1]) if teile.size() > 1 else 1}
+			(szene as Hauptmenue).editor_oeffnen()
 		var bis := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
 		while Time.get_ticks_msec() < bis:
 			await process_frame

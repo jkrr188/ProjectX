@@ -479,6 +479,15 @@ func aufsatz_anbringen(id: String) -> void:
 	_werte_neu()
 
 
+## Alle Aufsätze auf einmal setzen (Waffeneditor im Hauptmenü, Spawn im freien Modus).
+func aufsaetze_setzen(liste: Array) -> void:
+	var neu: Array[String] = []
+	for id: String in liste:
+		neu = Aufsaetze.einsetzen(neu, id)
+	aufsaetze = neu
+	_werte_neu()
+
+
 ## Name mit Resonanz, z. B. „Sturmgewehr · Singularität II“ (HUD).
 func anzeige_name() -> String:
 	return Resonanz.waffen_name(daten.name, resonanz, resonanz_stufe)

@@ -1,6 +1,8 @@
 class_name Hauptmenue
 extends Control
 ## Hauptmenü: Map wählen (Bunker mit Wellen, Zombie-Grube zum Spaß, Schießstand zum Üben), Schwierigkeit, Startwaffe und Beenden.
+## „Anpassen“ öffnet den Waffeneditor (ui/waffeneditor.gd); oben rechts schaltet man zwischen „Frei“ (Startwaffe mit
+## Aufsätzen und Resonanz aus dem Editor) und „Normal“ (nackte Startwaffe).
 ## Rechts steht ein Blockmann im Lichtkegel und zeigt, was einen in der gewählten Map erwartet.
 ## Mit F3 kommt man aus jeder Map hierher zurück (Steuerung.zum_menue).
 
@@ -46,6 +48,12 @@ var eintraege: Array[Button] = []
 var stufen: Array[Button] = []
 var startwahl: Button             ## zeigt die Startwaffe; Klick nimmt die nächste
 var _waffen_text: Label
+var _ausruestung_text: Label
+var anpassen: Button               ## öffnet den Waffeneditor
+var editor: Waffeneditor
+var frei_knopf: Button
+var normal_knopf: Button
+var _schalter: Control
 var figur: Blockfigur
 var _etikett: Label
 var _zufall := RandomNumberGenerator.new()
@@ -62,6 +70,7 @@ func _ready() -> void:
 	_hintergrund()
 	_vorschau()
 	_spalte()
+	_modus_schalter()
 	eintraege[0].grab_focus.call_deferred()
 
 
@@ -123,7 +132,7 @@ func _spalte() -> void:
 		reihe.add_child(b)
 		stufen.append(b)
 	spalte.add_child(_abstand(4))
-	spalte.add_child(_text("Startwaffe (weitere gibt es im Bunker an den Wänden)", 18, Color(KNOCHEN, 0.55)))
+	spalte.add_child(_text("Startwaffe (alle wählbar; weitere gibt es im Bunker an den Wänden)", 18, Color(KNOCHEN, 0.55)))
 	var waffen_reihe := HBoxContainer.new()
 	waffen_reihe.add_theme_constant_override("separation", 10)
 	spalte.add_child(waffen_reihe)
@@ -136,12 +145,17 @@ func _spalte() -> void:
 	var vor := _knopf(">", 24, Vector2(56, 46))
 	vor.pressed.connect(waffe_waehlen.bind(1))
 	waffen_reihe.add_child(vor)
+	anpassen = _knopf("Anpassen", 22, Vector2(170, 46))
+	anpassen.pressed.connect(editor_oeffnen)
+	waffen_reihe.add_child(anpassen)
 	_waffen_text = _text("", 16, Color(1, 1, 1, 0.5))
 	_waffen_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_waffen_text.custom_minimum_size.x = 260
+	_waffen_text.custom_minimum_size.x = 200
 	_waffen_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	waffen_reihe.add_child(_abstand(4))
 	waffen_reihe.add_child(_waffen_text)
+	_ausruestung_text = _text("", 17, Color(KNOCHEN, 0.6))
+	spalte.add_child(_ausruestung_text)
 	_startwaffe_zeigen()
 	spalte.add_child(_abstand(12))
 	var ende := _knopf("Beenden", 20, Vector2(150, 46))
@@ -163,6 +177,64 @@ func _startwaffe_zeigen() -> void:
 	var d := Steuerung.startwaffe_daten()
 	startwahl.text = d.name
 	_waffen_text.text = "%s · %d Schuss" % [d.beschreibung, d.magazin]
+	if Steuerung.frei:
+		_ausruestung_text.text = "Frei: " + Ausruestung.zusammenfassung(Steuerung.ausruestung_von(Steuerung.startwaffe))
+	else:
+		_ausruestung_text.text = "Normal: nackte Waffe, Aufsätze und Resonanz gibt es im Bunker"
+
+
+## Waffeneditor über dem Menü öffnen (der Schalter oben rechts bleibt sichtbar).
+func editor_oeffnen() -> void:
+	if editor:
+		return
+	editor = Waffeneditor.new()
+	editor.menue = self
+	add_child(editor)
+	move_child(editor, _schalter.get_index())
+	editor.geschlossen.connect(func():
+		editor = null
+		_startwaffe_zeigen()
+		anpassen.grab_focus())
+
+
+## Schalter oben rechts: Frei (mit Ausrüstung spawnen) oder Normal (nackte Waffe). Wird gespeichert.
+func modus_setzen(an: bool) -> void:
+	Steuerung.setze_frei(an)
+	frei_knopf.set_pressed_no_signal(an)
+	normal_knopf.set_pressed_no_signal(not an)
+	_startwaffe_zeigen()
+	if editor:
+		editor._uebernehmen(false)
+
+
+func _modus_schalter() -> void:
+	var kasten := VBoxContainer.new()
+	kasten.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	kasten.offset_left = -430
+	kasten.offset_right = -60
+	kasten.offset_top = 46
+	kasten.offset_bottom = 150
+	kasten.add_theme_constant_override("separation", 6)
+	add_child(kasten)
+	_schalter = kasten
+	kasten.add_child(_text("Spawn", 16, Color(KNOCHEN, 0.5)))
+	var reihe := HBoxContainer.new()
+	reihe.add_theme_constant_override("separation", 8)
+	kasten.add_child(reihe)
+	var gruppe := ButtonGroup.new()
+	gruppe.allow_unpress = false
+	frei_knopf = _knopf("Frei", 22, Vector2(176, 48))
+	normal_knopf = _knopf("Normal", 22, Vector2(176, 48))
+	for b: Button in [frei_knopf, normal_knopf]:
+		b.toggle_mode = true
+		b.button_group = gruppe
+		reihe.add_child(b)
+	frei_knopf.button_pressed = Steuerung.frei
+	normal_knopf.button_pressed = not Steuerung.frei
+	frei_knopf.pressed.connect(modus_setzen.bind(true))
+	normal_knopf.pressed.connect(modus_setzen.bind(false))
+	var hinweis := _text("Frei: mit Aufsätzen und Resonanz aus dem Editor\nNormal: mit nackter Startwaffe", 14, Color(1, 1, 1, 0.35))
+	kasten.add_child(hinweis)
 
 
 ## Ein Map-Eintrag: großer Name, darunter eine Zeile, worum es geht.
