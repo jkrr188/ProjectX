@@ -1,6 +1,6 @@
 extends SceneTree
 ## Ablauf im Bunker (headless): Grundriss, Kaufpunkte, Schotte und Wegfindung, eine Welle mit echtem Zombie,
-## Munitionsschrank, Strom und das Ende der Partie. Danach Hauptmenü und Zombie-Grube (harmlose Zombies, Sperren, Wertung).
+## Munitionsschrank, Strom, Verstecken im Dunkeln (Licht, Sehen, Hören, Suchen) und das Ende der Partie. Danach Hauptmenü und Zombie-Grube (harmlose Zombies, Sperren, Wertung).
 ##   godot --headless --path schacht-9/spiel --script res://tests/test_ablauf.gd
 
 var fehler := 0
@@ -132,6 +132,7 @@ func teste_bunker() -> void:
 	await teste_welle(b)
 	await teste_munition(b)
 	await teste_strom(b)
+	await teste_verstecken(b)
 	await teste_tod(b)
 
 
@@ -174,7 +175,7 @@ func teste_welle(b: Bunker) -> void:
 	if r.lebend.is_empty():
 		return
 	var z: Zombie = r.lebend[0]
-	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.JAGEN, 8.0), "Zombie kriecht heraus und jagt")
+	pruefe(await warte_bis(func(): return z.zustand in [Zombie.Zustand.JAGEN, Zombie.Zustand.SUCHEN], 8.0), "Zombie kriecht heraus und sucht oder jagt")
 	var start := z.global_position
 	await warte(1.5)
 	pruefe(z.global_position.distance_to(start) > 0.3 or z.global_position.distance_to(sp.global_position) < 2.0, "Zombie bewegt sich")
@@ -256,6 +257,134 @@ func teste_strom(b: Bunker) -> void:
 	Engine.time_scale = 4.0
 	pruefe(await warte_bis(func(): return an[0], 6.0), "alle Lampen sind angesprungen")
 	Engine.time_scale = 1.0
+
+
+## Zombie für die Tarnung: ohne Schaden, schon aus dem Einstieg heraus. Er sucht nach der Witterung.
+func _sucher(b: Bunker, ort: Vector3) -> Zombie:
+	var z := Zombie.new().einrichten({"sorte": ZombieKoerper.VARIANTEN[0], "leben": 500.0, "tempo": 1.6,
+		"gang": Wellen.Gang.SCHLURFEN, "schaden": 0.0, "ziel": b.spieler})
+	b.add_child(z)
+	z.global_position = ort
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	return z
+
+
+func _spieler_hin(sp: Spieler, ort: Vector3, sichtbarkeit: float, geduckt: bool) -> void:
+	sp.global_position = ort
+	sp.velocity = Vector3.ZERO
+	sp.reset_physics_interpolation()
+	sp.kopf.global_position = ort + Vector3(0, Spieler.KOPF_DUCKEN if geduckt else Spieler.KOPF_STEHEN, 0)
+	sp.tarnung.sichtbarkeit = sichtbarkeit
+	sp.tarnung.duckt = geduckt
+
+
+func teste_verstecken(b: Bunker) -> void:
+	var r := b.regie
+	var sp := b.spieler
+	r.vorbei = true   # die Regie ruht, damit keine anderen Zombies dazwischenkommen
+	for k: Zombie in r.lebend.duplicate():
+		k.zurueckziehen()
+	await process_frame
+	pruefe(b.hud.versteck != null and b.hud.versteck.visible, "HUD zeigt die Tarnung")
+	if b.hud.versteck:
+		pruefe(b.hud.versteck.size == b.hud.versteck.get_viewport_rect().size, "Tarnungsanzeige füllt das Bild (%s)" % b.hud.versteck.size)
+	# Licht im Bunker: unter den Neonröhren der Schleuse hell, hinten im Lager dunkel
+	sp.global_position = Vector3(0, 0.05, 6.0)
+	sp.reset_physics_interpolation()
+	await warte(0.4)
+	var hell := sp.tarnung.licht
+	var s_hell := sp.tarnung.sichtbarkeit
+	sp.global_position = Vector3(-33.0, 0.05, -5.0)
+	sp.reset_physics_interpolation()
+	await warte(0.4)
+	pruefe(hell > 0.5 and sp.tarnung.licht < hell * 0.2, "Schleuse hell, Ecke im Lager dunkel (%.2f / %.2f)" % [hell, sp.tarnung.licht])
+	pruefe(sp.tarnung.sichtbarkeit < s_hell, "im Dunkeln ist der Spieler schlechter zu sehen")
+	# Lichtmesser: eigene Lampe weit außerhalb des Bunkers, eine Wand wirft Schatten
+	var lampe := OmniLight3D.new()
+	lampe.omni_range = 9.0
+	lampe.light_energy = 2.4
+	lampe.omni_attenuation = 1.2
+	b.add_child(lampe)
+	lampe.global_position = Vector3(100, 3, 100)
+	var wand := StaticBody3D.new()
+	var form := CollisionShape3D.new()
+	var kasten := BoxShape3D.new()
+	kasten.size = Vector3(6, 4, 0.3)
+	form.shape = kasten
+	wand.add_child(form)
+	b.add_child(wand)
+	wand.global_position = Vector3(100, 2, 103)
+	await physics_frame
+	await physics_frame
+	var lm := sp.lichtmesser
+	lm.neu_suchen()
+	var hoehen := func(x: float, z: float) -> Array[Vector3]:
+		return [Vector3(x, 0.5, z), Vector3(x, 1.6, z)]
+	var unter := lm.messen(hoehen.call(100.0, 100.0))
+	var frei := lm.messen(hoehen.call(100.0, 95.5))
+	var schatten := lm.messen(hoehen.call(100.0, 104.5))
+	pruefe(unter > frei and frei > 0.05, "unter der Lampe am hellsten (%.2f / %.2f)" % [unter, frei])
+	pruefe(schatten < frei * 0.3, "hinter der Wand ist es dunkel (%.2f / %.2f)" % [schatten, frei])
+	pruefe(lm.messen(hoehen.call(100.0, 120.0)) == 0.0, "außer Reichweite kein Licht")
+	lampe.queue_free()
+	wand.queue_free()
+	# Ab hier steuert der Test die Sichtbarkeit selbst (headless lässt sich Strg nicht drücken)
+	sp.set_process(false)
+	Engine.time_scale = 3.0
+	var versteckt := Tarnung.berechne(0.0, true, 0.0)
+	var sichtbar := Tarnung.berechne(2.0, false, Spieler.TEMPO_GEHEN)
+	# 1) versteckt: ein suchender Zombie läuft in 3 m Abstand vorbei
+	_spieler_hin(sp, Vector3(3.5, 0.05, 6.0), versteckt, true)
+	var z := _sucher(b, Vector3(-5.0, 0.05, 3.0))
+	pruefe(z.zustand == Zombie.Zustand.SUCHEN, "ohne Sicht auf den Spieler sucht der Zombie")
+	z.suchen_bei(Vector3(5.5, 0, 3.0), 0)
+	var vorbei := await warte_bis(func(): return z.global_position.x > 4.5, 25.0)
+	pruefe(vorbei, "Zombie läuft an der Stelle vorbei (x = %.1f)" % z.global_position.x)
+	pruefe(z.zustand == Zombie.Zustand.SUCHEN and z.aufmerksamkeit < 1.0, "versteckt im Dunkeln: Zombie läuft weiter")
+	pruefe(not sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt nicht „Entdeckt“")
+	# 2) im Licht und in Bewegung: derselbe Zombie entdeckt ihn
+	sp.tarnung.sichtbarkeit = sichtbar
+	z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)
+	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.JAGEN, 4.0), "sichtbar: Zombie entdeckt den Spieler")
+	pruefe(sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt „Entdeckt“")
+	# 3) wieder versteckt und weit weg: er verliert die Spur und sucht an der letzten Stelle
+	var letzte := sp.global_position
+	_spieler_hin(sp, Vector3(-5.5, 0.05, 10.5), versteckt, true)
+	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.SUCHEN, Tarnung.VERLIEREN + 3.0), "aus den Augen: Zombie verliert den Spieler")
+	pruefe(z.spur.distance_to(letzte) < 6.0, "er sucht dort, wo er ihn zuletzt gesehen hat")
+	z.zurueckziehen()
+	# 4) direkt daneben hilft kein Schatten
+	_spieler_hin(sp, Vector3(3.5, 0.05, 6.0), versteckt, true)
+	var nah := _sucher(b, Vector3(3.5, 0.05, 7.1))
+	nah.suchen_bei(Vector3(3.5, 0, 9.0), 0)
+	pruefe(await warte_bis(func(): return nah.zustand == Zombie.Zustand.JAGEN, 2.0), "direkt neben dem Zombie wird man entdeckt, auch im Dunkeln")
+	nah.zurueckziehen()
+	# 5) Lärm: ein Schuss lockt Zombies in Hörweite an, nahe wissen genau Bescheid
+	_spieler_hin(sp, Vector3(5.0, 0.05, 9.0), versteckt, true)
+	var fern := _sucher(b, Vector3(-5.5, 0.05, 1.5))
+	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
+	var dicht := _sucher(b, Vector3(3.0, 0.05, 6.5))
+	dicht.suchen_bei(Vector3(3.0, 0, 4.0), 0)
+	await warte(0.3)
+	pruefe(fern.zustand == Zombie.Zustand.SUCHEN and dicht.zustand == Zombie.Zustand.SUCHEN, "vor dem Schuss suchen beide")
+	Tarnung.laerm(b.get_tree(), sp.global_position, Tarnung.LAERM_SCHUSS)
+	pruefe(dicht.zustand == Zombie.Zustand.JAGEN, "naher Zombie hört genau, wo der Schuss fiel")
+	pruefe(fern.zustand == Zombie.Zustand.SUCHEN and fern.alarmiert and fern.spur.distance_to(sp.global_position) < 2.0,
+		"fernerer Zombie läuft zum Lärm (%s)" % fern.spur)
+	dicht.zurueckziehen()
+	# 6) ein Treffer verrät den Schützen
+	fern.alarmiert = false
+	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
+	fern.treffer(5.0, &"koerper", fern.global_position, Vector3.FORWARD)
+	pruefe(fern.zustand == Zombie.Zustand.JAGEN, "getroffen: Zombie weiß, wo der Spieler ist")
+	fern.zurueckziehen()
+	# 7) harmlose Zombies (Grube) hören nicht hin
+	pruefe(b.get_tree().get_nodes_in_group(Tarnung.GRUPPE_HOERER).all(func(k): return not k.harmlos), "nur echte Zombies hören zu")
+	Engine.time_scale = 1.0
+	sp.set_process(true)
+	r.vorbei = false
+	await process_frame
 
 
 func teste_tod(b: Bunker) -> void:

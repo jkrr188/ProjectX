@@ -2,6 +2,8 @@ class_name Spieler
 extends CharacterBody3D
 ## Ich-Perspektive: Gehen, Sprinten, Ducken, Springen, Umsehen, Kopfwippen und Rückstoß der Kamera.
 ## Dazu Leben (heilt nach kurzer Ruhe), Tod und die Benutzen-Taste E für Kaufpunkte.
+## Tarnung: Der Lichtmesser schätzt, wie hell es am Spieler ist; daraus, aus Ducken und Tempo wird die Sichtbarkeit.
+## Schritte machen Lärm (geduckt keinen), auf den Zombies hören.
 
 signal verletzt(menge: float, von: Vector3)
 signal gestorben
@@ -27,6 +29,8 @@ var kamera: Camera3D
 var waffe: Waffe
 var schritt_phase := 0.0
 var gesundheit := Gesundheit.new()
+var tarnung := Tarnung.new()
+var lichtmesser: Lichtmesser
 var tot := false
 ## Kaufpunkt, auf den der Spieler gerade schaut und der nah genug ist (oder null)
 var kaufpunkt: Kaufpunkt
@@ -43,6 +47,7 @@ var _kopf_hoehe := KOPF_STEHEN
 var _schritt_nr := 0
 var _geraeusch: AudioStreamPlayer
 var _schritte: AudioStreamPlayer
+var _messen := 0.0
 
 
 func _ready() -> void:
@@ -81,6 +86,8 @@ func _ready() -> void:
 	add_child(_geraeusch)
 	_schritte = AudioStreamPlayer.new()
 	add_child(_schritte)
+	lichtmesser = Lichtmesser.new()
+	add_child(lichtmesser)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,6 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	tarnung.uhr += delta
 	var steuert := Steuerung.ist_gefangen() and not tot
 	var eingabe := Input.get_vector("links", "rechts", "vor", "zurueck") if steuert else Vector2.ZERO
 	_duckt = Input.is_action_pressed("ducken") and steuert
@@ -118,6 +126,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not _war_am_boden:
 		_landung = clampf(-fall / 8.0, 0.0, 1.0)
+		if fall < -4.0:
+			Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_LANDUNG)
 	_war_am_boden = is_on_floor()
 	_form.height = move_toward(_form.height, 1.2 if _duckt else 1.8, delta * 4.0)
 	get_child(0).position.y = _form.height / 2.0
@@ -128,7 +138,9 @@ func _physics_process(delta: float) -> void:
 		if nr != _schritt_nr:
 			_schritt_nr = nr
 			if not _duckt:
-				_spiele(Klang.schritt(), -20.0 if tempo < TEMPO_SPRINT * 0.8 else -15.0, randf_range(0.9, 1.1), _schritte)
+				var rennt := tempo >= TEMPO_SPRINT * 0.8
+				_spiele(Klang.schritt(), -15.0 if rennt else -20.0, randf_range(0.9, 1.1), _schritte)
+				Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_SPRINT if rennt else Tarnung.LAERM_GEHEN)
 	_neigung = lerpf(_neigung, -eingabe.x * 1.2, 1.0 - exp(-delta * 8.0))
 
 
@@ -136,6 +148,10 @@ func _process(delta: float) -> void:
 	if not tot:
 		gesundheit.tick(delta)
 		_kaufpunkt_suchen()
+		_messen -= delta
+		if _messen <= 0.0:
+			_messen = Lichtmesser.TAKT
+			tarnung_messen()
 		if kaufpunkt and Input.is_action_just_pressed("benutzen") and Steuerung.ist_gefangen():
 			if not kaufpunkt.benutzen(self):
 				_spiele(Klang.absage(), -8.0)
@@ -152,6 +168,13 @@ func _process(delta: float) -> void:
 
 
 var _todes_neigung := 0.0
+
+
+## Licht an Hüfte und Kopf messen und daraus die Sichtbarkeit für die Zombies bestimmen.
+func tarnung_messen() -> void:
+	var huefte := global_position + Vector3(0, 0.5, 0)
+	var augen := kopf.global_position if kopf else global_position + Vector3(0, KOPF_STEHEN, 0)
+	tarnung.aktualisieren(lichtmesser.messen([huefte, augen]), _duckt, horizontal_tempo())
 
 
 ## Schlag eines Zombies. von = Ort des Angreifers (für die Richtungsanzeige im HUD).

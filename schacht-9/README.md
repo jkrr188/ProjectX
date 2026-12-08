@@ -4,7 +4,7 @@ Zombie-Survival-Shooter in der Ich-Perspektive, gebaut mit **Godot 4.7.2**. Spie
 Shooter-Look der frühen 2000er mit modernem Licht (globale Beleuchtung, Spiegelungen, Volumen-Nebel).
 
 Bauplan: <https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb> · Umsetzung Schritt 1: [`doku/plan-schritt-1.md`](doku/plan-schritt-1.md) ·
-Schritt 2: [`doku/schritt-2-bunker.md`](doku/schritt-2-bunker.md)
+Schritt 2: [`doku/schritt-2-bunker.md`](doku/schritt-2-bunker.md) · Verstecken: [`doku/tarnung.md`](doku/tarnung.md)
 
 ## Stand: Schritt 2 – der Bunker
 
@@ -20,6 +20,11 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 - **Strom**: Bis der Hebel im Generatorraum umgelegt ist, brennen nur Notlicht und Akku-Scheinwerfer. Danach springen
   die Lampen vom Generator aus nacheinander an, der Reaktor leuchtet.
 - **Munitionsschrank** in der Schleuse (250 Punkte), Benutzen mit E
+- **Verstecken im Dunkeln**: Zombies jagen nur, wen sie bemerkt haben. Wie weit sie einen sehen, hängt vom Licht am
+  eigenen Platz, vom Ducken und vom Tempo ab: unter Neonröhren rund 18 m, geduckt in einer dunklen Ecke gut 2 m, direkt
+  daneben immer. Schüsse hört man 30 m weit, Schritte 5 bis 10 m, geduckt gar nicht. Wer niemanden auf der Spur hat,
+  sucht der Witterung nach und kommt mit der Zeit immer näher. Unten in der Mitte zeigt ein Auge, wie gut man versteckt
+  ist, ein gelber Ring, dass ein Zombie etwas bemerkt, Rot heißt „Entdeckt“.
 - **HUD**: Punkte, Welle, Munition, Kaufhinweis, roter Rand und Richtungsanzeige bei Schlägen; das Leben heilt nach
   kurzer Ruhe von selbst. Nach dem Tod: Statistik, Schwierigkeit mit 1/2/3 wählen, Enter startet neu.
 - **Hauptmenü** beim Start: Bunker, Zombie-Grube oder Schießstand wählen, dazu die Schwierigkeit der Wellen. Rechts steht
@@ -82,14 +87,15 @@ spiel/
 │   ├── bunker/           bunker.tscn, bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
 │   ├── grube/            grube.tscn und grube.gd: Zombie-Grube (Galerie, Steg, Kanzel, Geländer mit Sperre)
 │   └── schiessstand/     schiessstand.tscn und schiessstand.gd
-├── ui/                   Hauptmenü (menue.tscn, Startszene) und HUD
+├── tarnung/              Verstecken im Dunkeln: Sichtbarkeit, Erkennungsweite, Lärm, Witterung (tarnung.gd), Licht am Spieler (lichtmesser.gd)
+├── ui/                   Hauptmenü (menue.tscn, Startszene), HUD und Tarnungsanzeige (versteck.gd)
 ├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut
 ├── klang/                Klänge (prozedural und aus assets/klang/)
 ├── assets/               fremde Modelle und Klänge (CC0) nach Verwendung: waffen, gegner, klang, fabrik, station, props
 └── tests/                test_logik.gd, test_ablauf.gd (Partie im Bunker, Hauptmenü, Zombie-Grube), foto.gd (Bildschirmfotos), masse.gd
 ```
 
-Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Wertung der Grube, Gesundheit, Kästen und Atlas der Blockmänner) liegt im
+Rechenlogik ohne Szene (Schaden, Rückstoß, Magazin, Wellen, Punktekonto, Wertung der Grube, Gesundheit, Tarnung, Kästen und Atlas der Blockmänner) liegt im
 Ordner ihres Bereichs und wird in `tests/test_logik.gd` headless geprüft. Skripte finden sich über `class_name`, daher braucht ein neues Skript keine Pfade.
 
 **Physik** rechnet Godot selbst (120 Takte pro Sekunde, `project.godot`). Die Bewegung des Spielers steht in `spieler/spieler.gd`,
@@ -109,6 +115,7 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 | Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |
 | Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/`; im Hauptmenü als Eintrag in `Hauptmenue.EINTRAEGE` |
 | Menüs, Anzeigen | `ui/` |
+| Geräusche, auf die Zombies hören (Schalldämpfer, Fallen, Köder) | `Tarnung.laerm(...)` aufrufen; Hörweiten als Konstanten in `tarnung/tarnung.gd` |
 
 Nach dem Umzug in diese Ordner (Dezember 2026) kennt ein alter Godot-Zwischenspeicher noch die alten Pfade. Einmal
 `rm -rf schacht-9/spiel/.godot` oder `python3 schacht-9/pruefen.py` ausführen, dann baut Godot ihn neu.

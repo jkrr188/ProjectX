@@ -30,6 +30,12 @@ static func ebene_von(bereich: int) -> int:
 	return 1 << (3 + bereich)
 
 
+## Render-Ebene am Ort (0 außerhalb aller Räume). Für den Lichtmesser: Lampen leuchten nur in ihrem Bereich.
+static func ebene_bei(ort: Vector3) -> int:
+	var bereich := BunkerPlan.bereich_von(ort)
+	return ebene_von(bereich) if bereich >= 0 else 0
+
+
 func _ready() -> void:
 	_zufall.randomize()
 	Klang.raum_hall()
@@ -51,6 +57,7 @@ func _ready() -> void:
 	spieler.position = BunkerPlan.START
 	add_child(spieler)
 	spieler.gestorben.connect(_spieler_gestorben)
+	spieler.lichtmesser.ebene_bei = ebene_bei
 	regie = Regie.new(self)
 	add_child(regie)
 	hud = Hud.new()
