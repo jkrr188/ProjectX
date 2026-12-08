@@ -24,6 +24,8 @@ func _alle() -> void:
 	teste_kaufpunkt()
 	await teste_bunker()
 	Engine.time_scale = 1.0
+	await teste_tarnung_im_testraum()
+	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
@@ -458,10 +460,10 @@ func teste_strom(b: Bunker) -> void:
 
 
 ## Zombie für die Tarnung: ohne Schaden, schon aus dem Einstieg heraus. Er sucht nach der Witterung.
-func _sucher(b: Bunker, ort: Vector3) -> Zombie:
+func _sucher(welt: Node3D, sp: Spieler, ort: Vector3) -> Zombie:
 	var z := Zombie.new().einrichten({"sorte": ZombieKoerper.VARIANTEN[0], "leben": 500.0, "tempo": 1.6,
-		"gang": Wellen.Gang.SCHLURFEN, "schaden": 0.0, "ziel": b.spieler})
-	b.add_child(z)
+		"gang": Wellen.Gang.SCHLURFEN, "schaden": 0.0, "ziel": sp})
+	welt.add_child(z)
 	z.global_position = ort
 	z.reset_physics_interpolation()
 	z._aufgetaucht()
@@ -527,62 +529,155 @@ func teste_verstecken(b: Bunker) -> void:
 	pruefe(lm.messen(hoehen.call(100.0, 120.0)) == 0.0, "außer Reichweite kein Licht")
 	lampe.queue_free()
 	wand.queue_free()
-	# Ab hier steuert der Test die Sichtbarkeit selbst (headless lässt sich Strg nicht drücken)
+	r.vorbei = false
+	await process_frame
+
+
+## Testraum für die Tarnung: ebener Boden (30 × 30 m), eine Mauer (4 m breit, 3 m hoch, bei z = 0), Wegfindung und
+## ein Spieler. Unabhängig vom Bunker, damit Umbauten der Map diese Tests nicht berühren.
+func _testraum() -> Node3D:
+	var raum := Node3D.new()
+	raum.name = "Testraum"
+	var quelle := NavigationMeshSourceGeometryData3D.new()
+	for teil: Array in [[Vector3(0, -0.25, 0), Vector3(30, 0.5, 30)], [Vector3(0, 1.5, 0), Vector3(4, 3, 0.4)]]:
+		var ort: Vector3 = teil[0]
+		var groesse: Vector3 = teil[1]
+		var koerper := StaticBody3D.new()
+		var form := CollisionShape3D.new()
+		var kasten := BoxShape3D.new()
+		kasten.size = groesse
+		form.shape = kasten
+		koerper.add_child(form)
+		koerper.position = ort
+		raum.add_child(koerper)
+		quelle.add_faces(Bau.quader_flaechen(groesse), Transform3D(Basis.IDENTITY, ort))
+	var netz := NavigationMesh.new()
+	netz.agent_radius = 0.5
+	netz.agent_height = 1.75
+	netz.agent_max_climb = 0.25
+	netz.cell_size = 0.25
+	netz.cell_height = 0.25
+	NavigationServer3D.bake_from_source_geometry_data(netz, quelle)
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = netz
+	raum.add_child(region)
+	var sp := Spieler.new()
+	sp.name = "Spieler"
+	sp.position = Vector3(0, 0.05, 8)
+	raum.add_child(sp)
+	return raum
+
+
+func _jagt(z: Zombie) -> bool:
+	return z.zustand == Zombie.Zustand.JAGEN or z.zustand == Zombie.Zustand.ANGRIFF
+
+
+func teste_tarnung_im_testraum() -> void:
+	if current_scene:
+		current_scene.queue_free()
+	for i in 3:
+		await process_frame
+	var raum := _testraum()
+	root.add_child(raum)
+	current_scene = raum
+	for i in 6:
+		await physics_frame
+	var sp: Spieler = raum.get_node("Spieler")
+	var t := sp.tarnung
+	var karte := raum.get_world_3d().navigation_map
+	pruefe(NavigationServer3D.map_get_path(karte, Vector3(-8, 0, 3), Vector3(8, 0, -3), true).size() > 1, "Testraum hat Wegfindung")
+	# der Test steuert die Sichtbarkeit selbst (headless lässt sich Strg nicht drücken)
 	sp.set_process(false)
 	Engine.time_scale = 3.0
 	var versteckt := Tarnung.berechne(0.0, true, 0.0)
 	var sichtbar := Tarnung.berechne(2.0, false, Spieler.TEMPO_GEHEN)
-	# 1) versteckt: ein suchender Zombie läuft in 3 m Abstand vorbei
-	_spieler_hin(sp, BunkerPlan.strecken(Vector3(3.5, 0.05, 6.0)), versteckt, true)
-	var z := _sucher(b, BunkerPlan.strecken(Vector3(-5.0, 0.05, 3.0)))
-	pruefe(z.zustand == Zombie.Zustand.SUCHEN, "ohne Sicht auf den Spieler sucht der Zombie")
-	z.suchen_bei(BunkerPlan.strecken(Vector3(5.5, 0, 3.0)), 0)
-	var vorbei := await warte_bis(func(): return z.global_position.x > BunkerPlan.strecken(Vector3(5.5, 0, 3.0)).x - 1.0, 25.0)
-	pruefe(vorbei, "Zombie läuft an der Stelle vorbei (x = %.1f)" % z.global_position.x)
+	# 1) Witterung: ein neuer Zombie ohne Spur streift im weiten Umkreis, nicht direkt zum Spieler
+	_spieler_hin(sp, Vector3(3.0, 0.05, 8.0), versteckt, true)
+	t.neu_wittern()
+	var w := _sucher(raum, sp, Vector3(-10.0, 0.05, -10.0))
+	pruefe(w.zustand == Zombie.Zustand.SUCHEN and w.such_grund == Zombie.Grund.WITTERUNG, "ohne Sicht auf den Spieler streift der Zombie herum")
+	pruefe(w.spur.distance_to(sp.global_position) >= Tarnung.WITTERUNG_WEIT * Tarnung.WITTERUNG_INNEN - 0.1,
+		"die Witterung führt nicht direkt zum Spieler (%.1f m)" % w.spur.distance_to(sp.global_position))
+	pruefe(t.anzeige(t.uhr) == "Versteckt", "herumstreifende Zombies verraten nichts: Anzeige „Versteckt“")
+	w.zurueckziehen()
+	# 2) versteckt: ein suchender Zombie läuft in 2,5 m Abstand vorbei
+	_spieler_hin(sp, Vector3(3.0, 0.05, 6.0), versteckt, true)
+	var z := _sucher(raum, sp, Vector3(-8.0, 0.05, 3.5))
+	z.suchen_bei(Vector3(8.0, 0, 3.5), 0)
+	pruefe(await warte_bis(func(): return z.global_position.x > 6.5, 30.0), "Zombie läuft an der Stelle vorbei (x = %.1f)" % z.global_position.x)
 	pruefe(z.zustand == Zombie.Zustand.SUCHEN and z.aufmerksamkeit < 1.0, "versteckt im Dunkeln: Zombie läuft weiter")
-	pruefe(not sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt nicht „Entdeckt“")
-	# 2) im Licht und in Bewegung: derselbe Zombie entdeckt ihn
-	sp.tarnung.sichtbarkeit = sichtbar
-	z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)
-	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.JAGEN, 4.0), "sichtbar: Zombie entdeckt den Spieler")
-	pruefe(sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt „Entdeckt“")
-	# 3) wieder versteckt und weit weg: er verliert die Spur und sucht an der letzten Stelle
+	pruefe(not t.gejagt(t.uhr), "Anzeige zeigt nicht „Entdeckt“")
+	# 3) im Licht und in Bewegung: derselbe Zombie entdeckt ihn, sobald er in die Richtung sieht
+	t.sichtbarkeit = sichtbar
+	z.suchen_bei(z.global_position, 0)   # stehen bleiben …
+	await warte(0.3)
+	z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)   # … und hinsehen
+	pruefe(await warte_bis(func(): return _jagt(z), 4.0), "sichtbar: Zombie entdeckt den Spieler")
+	pruefe(t.anzeige(t.uhr) == Tarnung.ENTDECKT, "Anzeige „Entdeckt“")
+	# 4) wieder versteckt und weiter weg: er verliert die Spur, sucht an der letzten Stelle, Anzeige „Gesucht“
 	var letzte := sp.global_position
-	_spieler_hin(sp, BunkerPlan.strecken(Vector3(-5.5, 0.05, 10.5)), versteckt, true)
-	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.SUCHEN, Tarnung.VERLIEREN + 3.0), "aus den Augen: Zombie verliert den Spieler")
-	pruefe(z.spur.distance_to(letzte) < 6.0, "er sucht dort, wo er ihn zuletzt gesehen hat")
+	_spieler_hin(sp, Vector3(-9.0, 0.05, 10.0), versteckt, true)
+	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.SUCHEN, Tarnung.VERLIEREN + 3.0), "versteckt: Zombie verliert den Spieler")
+	pruefe(z.such_grund == Zombie.Grund.VERLOREN and z.spur.distance_to(letzte) < 6.0, "er sucht dort, wo er ihn zuletzt gesehen hat")
+	pruefe(await warte_bis(func(): return t.anzeige(t.uhr) == Tarnung.GESUCHT, 1.0), "Anzeige „Gesucht“ (%s)" % t.anzeige(t.uhr))
 	z.zurueckziehen()
-	# 4) direkt daneben hilft kein Schatten
-	_spieler_hin(sp, BunkerPlan.strecken(Vector3(3.5, 0.05, 6.0)), versteckt, true)
-	var nah := _sucher(b, BunkerPlan.strecken(Vector3(3.5, 0.05, 7.1)))
-	nah.suchen_bei(BunkerPlan.strecken(Vector3(3.5, 0, 9.0)), 0)
-	pruefe(await warte_bis(func(): return nah.zustand == Zombie.Zustand.JAGEN, 2.0), "direkt neben dem Zombie wird man entdeckt, auch im Dunkeln")
+	# 5) hinter einer Mauer verliert ein jagender Zombie den Spieler, auch aus der Nähe und wenn der gut zu sehen wäre
+	_spieler_hin(sp, Vector3(0.0, 0.05, -1.5), sichtbar, false)
+	var m := _sucher(raum, sp, Vector3(0.0, 0.05, 2.0))
+	m.entdecken(false)
+	m.spur = m.global_position
+	pruefe(_jagt(m), "Zombie vor der Mauer jagt")
+	pruefe(not m.sieht_frei(m.global_position + Vector3(0, Zombie.AUGEN, 0)), "die Mauer verdeckt den Spieler")
+	pruefe(await warte_bis(func(): return m.zustand == Zombie.Zustand.SUCHEN, Tarnung.VERLIEREN + 2.0), "ohne freie Sicht verliert er die Spur (3,5 m durch die Mauer)")
+	m.zurueckziehen()
+	# 6) direkt daneben hilft kein Schatten, durch die Mauer aber schon
+	_spieler_hin(sp, Vector3(-6.0, 0.05, 6.0), versteckt, true)
+	var nah := _sucher(raum, sp, Vector3(-6.0, 0.05, 7.4))
+	nah.suchen_bei(Vector3(-6.0, 0, 3.0), 0)   # läuft direkt auf das Versteck zu
+	pruefe(await warte_bis(func(): return _jagt(nah), 2.0), "direkt neben dem Zombie wird man entdeckt, auch im Dunkeln")
 	nah.zurueckziehen()
-	# 5) Lärm: ein Schuss lockt Zombies in Hörweite an, nahe wissen genau Bescheid
-	_spieler_hin(sp, BunkerPlan.strecken(Vector3(5.0, 0.05, 9.0)), versteckt, true)
-	var fern := _sucher(b, BunkerPlan.strecken(Vector3(-5.5, 0.05, 1.5)))
-	fern.suchen_bei(BunkerPlan.strecken(Vector3(-6.0, 0, 1.0)), 0)
-	var dicht := _sucher(b, BunkerPlan.strecken(Vector3(3.0, 0.05, 6.5)))
-	dicht.suchen_bei(BunkerPlan.strecken(Vector3(3.0, 0, 4.0)), 0)
+	_spieler_hin(sp, Vector3(0.0, 0.05, -0.55), versteckt, false)
+	var wand := _sucher(raum, sp, Vector3(0.0, 0.05, 0.55))
+	wand.suchen_bei(wand.global_position, 0)
+	await warte(1.5)
+	pruefe(not _jagt(wand), "durch die Mauer bemerkt er niemanden, auch nicht aus 1 m")
+	wand.zurueckziehen()
+	# 7) wer entdeckt, knurrt: Zombies in der Nähe kommen nachsehen, jagen aber nicht blind mit
+	_spieler_hin(sp, Vector3(6.0, 0.05, 9.0), versteckt, true)
+	var a := _sucher(raum, sp, Vector3(6.0, 0.05, 5.0))
+	var b := _sucher(raum, sp, Vector3(2.0, 0.05, 3.0))
+	b.suchen_bei(Vector3(-2.0, 0, 1.0), 0)
+	a.entdecken()
+	pruefe(_jagt(a), "der erste Zombie jagt")
+	pruefe(b.zustand == Zombie.Zustand.SUCHEN and b.alarmiert and b.such_grund == Zombie.Grund.GERAEUSCH, "der zweite hört das Knurren und kommt nachsehen")
+	pruefe(b.spur.distance_to(sp.global_position) < 1.0, "er läuft dorthin, wo der erste den Spieler sieht")
+	a.zurueckziehen()
+	b.zurueckziehen()
+	# 8) Lärm: ein Schuss lockt Zombies in Hörweite an, nahe wissen genau Bescheid
+	_spieler_hin(sp, Vector3(5.0, 0.05, 9.0), versteckt, true)
+	var fern := _sucher(raum, sp, Vector3(-5.5, 0.05, 1.5))
+	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
+	var dicht := _sucher(raum, sp, Vector3(3.0, 0.05, 6.5))
+	dicht.suchen_bei(Vector3(3.0, 0, 4.0), 0)
 	await warte(0.3)
 	pruefe(fern.zustand == Zombie.Zustand.SUCHEN and dicht.zustand == Zombie.Zustand.SUCHEN, "vor dem Schuss suchen beide")
-	Tarnung.laerm(b.get_tree(), sp.global_position, Tarnung.LAERM_SCHUSS)
-	pruefe(dicht.zustand == Zombie.Zustand.JAGEN, "naher Zombie hört genau, wo der Schuss fiel")
+	Tarnung.laerm(raum.get_tree(), sp.global_position, Tarnung.LAERM_SCHUSS)
+	pruefe(_jagt(dicht), "naher Zombie hört genau, wo der Schuss fiel")
 	pruefe(fern.zustand == Zombie.Zustand.SUCHEN and fern.alarmiert and fern.spur.distance_to(sp.global_position) < 2.0,
 		"fernerer Zombie läuft zum Lärm (%s)" % fern.spur)
 	dicht.zurueckziehen()
-	# 6) ein Treffer verrät den Schützen
-	fern.alarmiert = false
-	fern.suchen_bei(BunkerPlan.strecken(Vector3(-6.0, 0, 1.0)), 0)
+	pruefe(await warte_bis(func(): return t.anzeige(t.uhr) == Tarnung.GEHOERT, 1.0), "Anzeige „Gehört“ (%s)" % t.anzeige(t.uhr))
+	# 9) ein Treffer verrät den Schützen
+	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
 	fern.treffer(5.0, &"koerper", fern.global_position, Vector3.FORWARD)
-	pruefe(fern.zustand == Zombie.Zustand.JAGEN, "getroffen: Zombie weiß, wo der Spieler ist")
+	pruefe(_jagt(fern), "getroffen: Zombie weiß, wo der Spieler ist")
 	fern.zurueckziehen()
-	# 7) harmlose Zombies (Grube) hören nicht hin
-	pruefe(b.get_tree().get_nodes_in_group(Tarnung.GRUPPE_HOERER).all(func(k): return not k.harmlos), "nur echte Zombies hören zu")
 	Engine.time_scale = 1.0
-	sp.set_process(true)
-	r.vorbei = false
-	await process_frame
+	# Testraum ganz abräumen (samt Wegfindung), bevor das Hauptmenü kommt
+	raum.queue_free()
+	current_scene = null
+	for i in 6:
+		await physics_frame
 
 
 func teste_tod(b: Bunker) -> void:

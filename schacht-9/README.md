@@ -44,10 +44,11 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   die Lampen vom Generator aus nacheinander an, der Reaktor leuchtet.
 - **Munitionsschrank** in der Schachthalle (250 Punkte, nur für Pistolen), Benutzen mit E
 - **Verstecken im Dunkeln**: Zombies jagen nur, wen sie bemerkt haben. Wie weit sie einen sehen, hängt vom Licht am
-  eigenen Platz, vom Ducken und vom Tempo ab: unter hellen Lampen rund 18 m, geduckt in einer dunklen Ecke gut 2 m, direkt
-  daneben immer. Schüsse hört man 30 m weit, Schritte 5 bis 10 m, geduckt gar nicht. Wer niemanden auf der Spur hat,
-  sucht der Witterung nach und kommt mit der Zeit immer näher. Unten in der Mitte zeigt ein Auge, wie gut man versteckt
-  ist, ein gelber Ring, dass ein Zombie etwas bemerkt, Rot heißt „Entdeckt“.
+  eigenen Platz, vom Ducken und vom Tempo ab: unter hellen Lampen rund 18 m, geduckt in einer dunklen Ecke knapp 2 m,
+  direkt daneben immer, durch Wände nie. Schüsse hört man 30 m weit, Schritte 5 bis 10 m, geduckt gar nicht. Wer den
+  Spieler aus den Augen verliert, sucht an der letzten Stelle; wer keine Spur hat, streift im weiten Umkreis herum und
+  kommt erst nach gut zwei Minuten näher. Unten in der Mitte zeigt ein Auge, wie gut man versteckt ist, ein gelber Ring,
+  dass ein Zombie etwas bemerkt, Gelb „Gehört“ oder „Gesucht“, was sie gerade tun, Rot heißt „Entdeckt“.
 - **HUD**: Punkte, Welle, Munition, Kaufhinweis, roter Rand und Richtungsanzeige bei Schlägen; das Leben heilt nach
   kurzer Ruhe von selbst. Nach dem Tod: Statistik, Schwierigkeit mit 1/2/3 wählen, Enter startet neu.
 - **Hauptmenü** beim Start: Bunker, Zombie-Grube oder Schießstand wählen, dazu die Schwierigkeit der Wellen. Rechts steht

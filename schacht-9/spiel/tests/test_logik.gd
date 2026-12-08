@@ -274,19 +274,41 @@ func teste_tarnung() -> void:
 	t.melden(1.0, true, 12.0)
 	pruefe(t.gejagt(12.3) and not t.gejagt(13.0), "Jagd gilt, solange Zombies sie melden")
 	nahe(t.unentdeckt(12.0), 0.0, "Jagd setzt die Zeit unentdeckt zurück")
-	# Witterung: suchende Zombies kommen mit der Zeit immer näher
+	# Verfolgung: wer jagt, behält den Spieler etwas weiter im Auge, einen versteckten aber nur aus der Nähe
+	pruefe(Tarnung.halteweite(hell_laufend) > Tarnung.erkennungsweite(hell_laufend), "jagende Zombies halten Sichtkontakt etwas länger")
+	pruefe(Tarnung.halteweite(dunkel_geduckt) < 4.0, "versteckt ist man ab 4 m aus den Augen (%.1f m)" % Tarnung.halteweite(dunkel_geduckt))
+	# Anzeige: Jagd vor Geräusch vor Suche vor der Stufe
+	var a := Tarnung.new()
+	a.sichtbarkeit = dunkel_geduckt
+	pruefe(a.anzeige(5.0) == "Versteckt", "ohne Zombies zeigt die Anzeige die Stufe")
+	a.melden_spur(false, 5.0)
+	pruefe(a.anzeige(5.1) == Tarnung.GESUCHT and a.anzeige(6.0) == "Versteckt", "„Gesucht“, solange ein Zombie die verlorene Spur absucht")
+	a.melden_spur(true, 6.0)
+	a.melden_spur(false, 6.0)
+	pruefe(a.anzeige(6.1) == Tarnung.GEHOERT, "„Gehört“ geht vor „Gesucht“")
+	a.melden(1.0, true, 6.0)
+	pruefe(a.anzeige(6.1) == Tarnung.ENTDECKT, "„Entdeckt“ geht allem vor")
+	# Witterung: Zombies ohne Spur streifen um den Spieler herum, nicht auf ihn zu, und erst spät enger
 	nahe(Tarnung.witterung_radius(0.0), Tarnung.WITTERUNG_WEIT, "Witterung anfangs weit")
+	pruefe(Tarnung.witterung_radius(60.0) > 11.0, "nach einer Minute unentdeckt noch weit (%.1f m)" % Tarnung.witterung_radius(60.0))
 	nahe(Tarnung.witterung_radius(Tarnung.WITTERUNG_DAUER * 2.0), Tarnung.WITTERUNG_ENG, "nach langem Verstecken eng")
 	var zufall := RandomNumberGenerator.new()
 	zufall.seed = 7
 	var mitte := Vector3(3, 0, 4)
 	var weit := 0.0
+	var innen := 100.0
 	var eng := 0.0
-	for i in 60:
-		weit = maxf(weit, t.witterung(mitte, 12.0, zufall).distance_to(mitte))
+	for i in 80:
+		var d := t.witterung(mitte, 12.0, zufall).distance_to(mitte)
+		weit = maxf(weit, d)
+		innen = minf(innen, d)
 		eng = maxf(eng, t.witterung(mitte, 12.0 + Tarnung.WITTERUNG_DAUER, zufall).distance_to(mitte))
-	pruefe(weit <= Tarnung.WITTERUNG_WEIT + 0.01 and weit > Tarnung.WITTERUNG_ENG + 2.0, "Witterung streut im weiten Umkreis (%.1f m)" % weit)
-	pruefe(eng <= Tarnung.WITTERUNG_ENG + 0.01, "nach einer Minute unentdeckt nur noch dicht am Spieler (%.1f m)" % eng)
+	pruefe(weit <= Tarnung.WITTERUNG_WEIT + 0.01 and weit > Tarnung.WITTERUNG_WEIT - 2.0, "Witterung streut im weiten Umkreis (%.1f m)" % weit)
+	pruefe(innen >= Tarnung.WITTERUNG_WEIT * Tarnung.WITTERUNG_INNEN - 0.01, "Ziele liegen nicht direkt beim Spieler (%.1f m)" % innen)
+	pruefe(eng <= Tarnung.WITTERUNG_ENG + 0.01, "nach langem Verstecken nur noch dicht am Spieler (%.1f m)" % eng)
+	t.uhr = 500.0
+	t.neu_wittern()
+	nahe(t.unentdeckt(500.0), 0.0, "neue Welle: Witterung beginnt wieder weit")
 	# Licht wie in Godots Beleuchtung: Abklingen und Kegel
 	nahe(Lichtmesser.abklingen(9.0, 9.0, 1.0), 0.0, "am Ende der Reichweite kein Licht")
 	pruefe(Lichtmesser.abklingen(2.0, 9.0, 1.2) > Lichtmesser.abklingen(4.0, 9.0, 1.2), "Licht nimmt mit dem Abstand ab")
