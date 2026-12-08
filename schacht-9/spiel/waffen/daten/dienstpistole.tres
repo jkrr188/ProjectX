@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 name = "Dienstpistole"
+beschreibung = "Präzise und verlässlich"
+art = "pistole"
 schaden = 34.0
 kopf_faktor = 2.5
 feuerrate = 6.0
@@ -19,4 +21,13 @@ streuung_visier = 0.25
 rueckstoss_hoch = 1.4
 rueckstoss_seite = 0.5
 halbautomatisch = true
+schrot = 1
+schrot_streuung = 0.0
+einzeln_laden = false
+repetieren = false
+preis = 400
+klang = "pistole"
 modell = "res://assets/waffen/dienstpistole.glb"
+skala = 0.108
+halten = Vector3(0.0, 0.0, 0.0)
+visier_abstand = 0.24

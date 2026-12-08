@@ -7,6 +7,7 @@ extends CharacterBody3D
 
 signal verletzt(menge: float, von: Vector3)
 signal gestorben
+signal waffe_gewechselt(waffe: Waffe)
 
 const TEMPO_GEHEN := 4.5
 const TEMPO_SPRINT := 7.0
@@ -26,7 +27,8 @@ const BLICK_WINKEL := 0.55    ## Kaufpunkt gilt als „im Blick“ ab diesem Ska
 
 var kopf: Node3D
 var kamera: Camera3D
-var waffe: Waffe
+var waffe: Waffe                  ## die Waffe in der Hand (aus dem Arsenal)
+var arsenal: Arsenal              ## alle getragenen Waffen (höchstens zwei)
 var schritt_phase := 0.0
 var gesundheit := Gesundheit.new()
 var tarnung := Tarnung.new()
@@ -77,10 +79,14 @@ func _ready() -> void:
 	kopf.add_child(kamera)
 	_blick = Vector2(rotation_degrees.y, 0.0)
 	rotation = Vector3.ZERO
+	arsenal = Arsenal.new()
+	kamera.add_child(arsenal)
+	arsenal.einrichten(self, kamera)
+	arsenal.gewechselt.connect(func(w: Waffe):
+		waffe = w
+		waffe_gewechselt.emit(w))
 	if start_waffe:
-		waffe = Waffe.new()
-		kamera.add_child(waffe)
-		waffe.einrichten(start_waffe, self, kamera)
+		arsenal.geben(start_waffe, false)
 	_geraeusch = AudioStreamPlayer.new()
 	_geraeusch.max_polyphony = 3
 	add_child(_geraeusch)

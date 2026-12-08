@@ -25,8 +25,14 @@ func _init(g: Grube) -> void:
 
 
 func _ready() -> void:
-	var w := grube.spieler.waffe
-	w.geschossen.connect(wertung.schuss)
+	grube.spieler.waffe_gewechselt.connect(_waffe_zaehlen)
+	_waffe_zaehlen(grube.spieler.waffe)
+
+
+## Jede Waffe in der Hand zählt ihre Schüsse für die Trefferquote (einmal verbinden genügt).
+func _waffe_zaehlen(w: Waffe) -> void:
+	if w and not w.geschossen.is_connected(wertung.schuss):
+		w.geschossen.connect(wertung.schuss)
 
 
 ## Wie viele Zombies gerade gleichzeitig in der Grube sein sollen.
@@ -36,10 +42,10 @@ func soll_anzahl() -> int:
 
 func _physics_process(delta: float) -> void:
 	zeit += delta
-	# Munition geht nie aus
-	var w := grube.spieler.waffe
-	if w.magazin.reserve < w.daten.reserve:
-		w.munition_auffuellen()
+	# Munition geht nie aus, bei keiner Waffe
+	for w in grube.spieler.arsenal.waffen:
+		if w.magazin.reserve < w.daten.reserve:
+			w.munition_auffuellen()
 	var jetzt := Time.get_ticks_msec() / 1000.0
 	for z in lebend.duplicate():
 		if z.zustand == Zombie.Zustand.JAGEN and jetzt - z.steckt_seit > FEST_DAUER:

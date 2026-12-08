@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Sturmgewehr"
+beschreibung = "Allrounder mit Holzschaft und Dauerfeuer"
+art = "gewehr"
+schaden = 40.0
+kopf_faktor = 2.2
+feuerrate = 10.0
+magazin = 30
+reserve = 180
+nachladezeit = 2.3
+reichweite_voll = 25.0
+reichweite_null = 70.0
+min_faktor = 0.6
+streuung_huefte = 2.6
+streuung_visier = 0.25
+rueckstoss_hoch = 1.05
+rueckstoss_seite = 0.5
+halbautomatisch = false
+schrot = 1
+schrot_streuung = 0.0
+einzeln_laden = false
+repetieren = false
+preis = 1400
+klang = "gewehr"
+modell = "res://assets/waffen/sturmgewehr.glb"
+skala = 0.12
+halten = Vector3(0.03, -0.05, -0.02)
+visier_abstand = 0.03

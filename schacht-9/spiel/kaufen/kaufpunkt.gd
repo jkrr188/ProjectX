@@ -1,6 +1,6 @@
 class_name Kaufpunkt
 extends Node3D
-## Etwas, das man mit E benutzen kann: Schott öffnen, Munition kaufen, Hebel ziehen.
+## Etwas, das man mit E benutzen kann: Schott öffnen, Munition kaufen, Hebel ziehen, Waffe von der Wand kaufen.
 ## Der Spieler sucht in der Gruppe „kaufpunkte“ den Punkt, auf den er schaut und der nah genug ist.
 
 signal benutzt(spieler: Spieler)
@@ -28,7 +28,13 @@ func einrichten(beschriftung: String, preis: int, punkte: Konto, weite := 2.4) -
 	return self
 
 
+## Wird vor jeder Prüfung aufgerufen; Unterklassen (Wandkauf) passen hier Text und Preis an den Spieler an.
+func vorbereiten(_spieler: Spieler) -> void:
+	pass
+
+
 func hindernis(spieler: Spieler) -> String:
+	vorbereiten(spieler)
 	if not aktiv:
 		return "-"
 	if pruefung.is_valid():

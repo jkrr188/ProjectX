@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Wachpistole"
+beschreibung = "Schwere Pistole mit mehr Wumms"
+art = "pistole"
+schaden = 50.0
+kopf_faktor = 2.4
+feuerrate = 4.2
+magazin = 8
+reserve = 64
+nachladezeit = 1.5
+reichweite_voll = 14.0
+reichweite_null = 40.0
+min_faktor = 0.6
+streuung_huefte = 1.8
+streuung_visier = 0.3
+rueckstoss_hoch = 2.3
+rueckstoss_seite = 0.6
+halbautomatisch = true
+schrot = 1
+schrot_streuung = 0.0
+einzeln_laden = false
+repetieren = false
+preis = 500
+klang = "pistole"
+modell = "res://assets/waffen/wachpistole.glb"
+skala = 0.108
+halten = Vector3(0.0, 0.0, 0.0)
+visier_abstand = 0.24

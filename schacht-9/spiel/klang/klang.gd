@@ -7,15 +7,25 @@ extends RefCounted
 const RATE := 44100
 const ORDNER := "res://assets/klang/"
 const STIMMEN := 4   ## Varianten je Zombie-Laut
+## Schussklänge je Waffenart: Druck (Hz), Abklingen von Knall und Körper, Länge des Ausklangs (s), Körper, Lautstärke, Saat.
+const SCHUSS := {
+	"pistole": {"druck": 90.0, "knall": 55.0, "koerper": 14.0, "dauer": 0.9, "tief": 3.0, "laut": 0.75, "saat": 9},
+	"revolver": {"druck": 62.0, "knall": 38.0, "koerper": 9.0, "dauer": 1.3, "tief": 4.2, "laut": 0.85, "saat": 21},
+	"schrot": {"druck": 48.0, "knall": 26.0, "koerper": 7.0, "dauer": 1.4, "tief": 5.5, "laut": 0.9, "saat": 33},
+	"mp": {"druck": 120.0, "knall": 75.0, "koerper": 22.0, "dauer": 0.5, "tief": 2.4, "laut": 0.62, "saat": 44},
+	"gewehr": {"druck": 75.0, "knall": 48.0, "koerper": 16.0, "dauer": 0.75, "tief": 3.4, "laut": 0.72, "saat": 57},
+}
 
 static var _cache := {}
 
 
 ## Erzeugt alle Klänge vorab, damit der erste Schuss nicht ruckelt.
 static func vorbereiten() -> void:
-	for k in [schuss(), klick(), treffer(), kopfschuss(), kill(), magazin_raus(), magazin_rein(), schlitten(), einschlag(),
-			kaufen(), absage()]:
+	for k in [klick(), treffer(), kopfschuss(), kill(), magazin_raus(), magazin_rein(), schlitten(), einschlag(),
+			kaufen(), absage(), pumpe(), patrone()]:
 		pass
+	for art in SCHUSS:
+		schuss(art)
 	for i in STIMMEN:
 		_hole(StringName("stimme%d" % i), func(): return _knurren(0.9 + 0.15 * i, 85.0 + 12.0 * i, 40 + i, 0.0))
 		_hole(StringName("angriff%d" % i), func(): return _knurren(0.5, 120.0 + 10.0 * i, 60 + i, 0.6))
@@ -40,8 +50,19 @@ static func raum_hall() -> void:
 	AudioServer.add_bus_effect(i, hall)
 
 
-static func schuss() -> AudioStreamWAV:
-	return _hole(&"schuss", func(): return _schuss())
+static func schuss(art := "pistole") -> AudioStreamWAV:
+	var werte: Dictionary = SCHUSS.get(art, SCHUSS["pistole"])
+	return _hole(StringName("schuss_" + art), func(): return _schuss(werte))
+
+
+## Pumpgun durchladen: Vorderschaft zurück und wieder vor.
+static func pumpe() -> AudioStreamWAV:
+	return _hole(&"pumpe", func(): return _zweimal(_klick(0.09, 700.0, 0.65), _klick(0.1, 1100.0, 0.7), 0.13))
+
+
+## Eine Schrotpatrone rutscht ins Röhrenmagazin.
+static func patrone() -> AudioStreamWAV:
+	return _hole(&"patrone", func(): return _klick(0.07, 1650.0, 0.45))
 
 
 static func klick() -> AudioStreamWAV:
@@ -185,26 +206,47 @@ static func _zu_wav(proben: PackedFloat32Array) -> AudioStreamWAV:
 	return wav
 
 
-## Pistolenschuss: scharfer Knall (Rauschen), tiefer Druck (Sinus) und Hall-Ausklang.
-static func _schuss() -> AudioStreamWAV:
+## Schuss: scharfer Knall (Rauschen), tiefer Druck (Sinus) und Hall-Ausklang. Die Werte je Waffenart stehen in SCHUSS.
+static func _schuss(w: Dictionary) -> AudioStreamWAV:
 	var z := RandomNumberGenerator.new()
-	z.seed = 9
-	var n := int(RATE * 0.9)
+	z.seed = int(w.saat)
+	var dauer: float = w.dauer
+	var n := int(RATE * dauer)
 	var p := PackedFloat32Array()
 	p.resize(n)
 	var tief := 0.0
 	var hall := 0.0
+	var knall_ab: float = w.knall
+	var koerper_ab: float = w.koerper
+	var druck_hz: float = w.druck
+	var tief_stark: float = w.tief
+	var laut: float = w.laut
+	var ausklang_ab := 4.0 / dauer
 	for i in n:
 		var t := float(i) / RATE
 		var r := z.randf_range(-1.0, 1.0)
-		var knall := r * exp(-t * 55.0)
+		var knall := r * exp(-t * knall_ab)
 		tief += (r - tief) * 0.08  # Tiefpass für den Körper
-		var koerper := tief * 3.0 * exp(-t * 14.0)
-		var druck := sin(TAU * (90.0 - 50.0 * t) * t) * exp(-t * 18.0) * 0.9
+		var koerper := tief * tief_stark * exp(-t * koerper_ab)
+		var druck := sin(TAU * (druck_hz - druck_hz * 0.55 * t) * t) * exp(-t * 18.0) * 0.9
 		hall += (r - hall) * 0.03
-		var ausklang := hall * 1.6 * exp(-t * 4.5) * smoothstep(0.0, 0.03, t)
-		p[i] = (knall * 0.9 + koerper + druck + ausklang) * 0.75
+		var ausklang := hall * 1.6 * exp(-t * ausklang_ab) * smoothstep(0.0, 0.03, t)
+		p[i] = (knall * 0.9 + koerper + druck + ausklang) * laut
 	return _zu_wav(_weich(p))
+
+
+## Zwei Klänge nacheinander (mit Pause in Sekunden) zu einem zusammengesetzt.
+static func _zweimal(a: AudioStreamWAV, b: AudioStreamWAV, pause: float) -> AudioStreamWAV:
+	var na := a.data.size() / 2
+	var nb := b.data.size() / 2
+	var versatz := int(RATE * pause)
+	var p := PackedFloat32Array()
+	p.resize(maxi(na, versatz + nb))
+	for i in na:
+		p[i] += a.data.decode_s16(i * 2) / 32767.0
+	for i in nb:
+		p[versatz + i] += b.data.decode_s16(i * 2) / 32767.0
+	return _zu_wav(p)
 
 
 ## Kurzes metallisches Klicken (Abzug leer, Magazin, Schlitten).

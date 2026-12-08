@@ -91,8 +91,9 @@ func _eingang() -> void:
 	_rohr(Vector3(-7, 4.0, 0.45), Vector3(7, 4.0, 0.45), 0.12)
 	_rohr(Vector3(-7, 4.15, 0.8), Vector3(7, 4.15, 0.8), 0.07)
 	_rohr(Vector3(6.55, 3.9, 0), Vector3(6.55, 3.9, 12), 0.1)
-	# Munitionsschrank an der Ostwand
+	# Munitionsschrank an der Ostwand, erste Wandwaffe gegenüber
 	_munitionsschrank(Vector3(7, 0, 9.6), Vector3(-1, 0, 0))
+	bunker.wandkauf("wachpistole", Vector3(-7, 0, 8.1), Vector3(1, 0, 0))
 
 
 # --- Lager: x -34..-14, z -6..12, Höhe 6 -------------------------------------------------------
@@ -131,6 +132,9 @@ func _lager() -> void:
 	licht.notlampe(Vector3(-24.0, 3.0, 11.93), Vector3(0, 0, -1))
 	licht.scheinwerfer(Vector3(-15.6, 0, 1.2), Vector3(-24.0, 1.0, 4.0), 7.0, false)
 	_rohr(Vector3(-34, 5.5, -5.5), Vector3(-14, 5.5, -5.5), 0.18)
+	# Wandwaffen: Pumpgun an der Südwand, Doppelflinte an der Ostwand neben dem Gang
+	bunker.wandkauf("pumpgun", Vector3(-25.0, 0, 12), Vector3(0, 0, -1))
+	bunker.wandkauf("doppelflinte", Vector3(-14, 0, 8.4), Vector3(-1, 0, 0))
 	_rohr(Vector3(-33.5, 5.4, -6), Vector3(-33.5, 5.4, 12), 0.14)
 
 
@@ -174,6 +178,8 @@ func _labor() -> void:
 	licht.notlampe(Vector3(-16.07, 2.8, -19.0), Vector3(-1, 0, 0), true)
 	licht.notlampe(Vector3(-22.0, 2.8, -31.93), Vector3(0, 0, 1))
 	_rohr(Vector3(-34, 4.1, -31.6), Vector3(-16, 4.1, -31.6), 0.1)
+	# Sturmgewehr an der Südwand neben dem Gang zum Lager
+	bunker.wandkauf("sturmgewehr", Vector3(-19.5, 0, -14), Vector3(0, 0, -1))
 
 
 func _tank(fuss: Vector3, farbe: Color) -> void:
@@ -377,6 +383,7 @@ func _generator() -> void:
 	licht.notlampe(Vector3(31.93, 3.0, -29.0), Vector3(-1, 0, 0), true)
 	licht.notlampe(Vector3(18.0, 3.0, -14.07), Vector3(0, 0, -1))
 	_schild("GENERATOR 2", Vector3(31.97, 3.6, -22.0), Vector3(-1, 0, 0), 0.01, Color(0.85, 0.82, 0.72, 0.75))
+	bunker.wandkauf("revolver", Vector3(16, 0, -20.6), Vector3(1, 0, 0))
 	# Brummen der Generatoren, sobald der Strom läuft
 	var brummen := AudioStreamPlayer3D.new()
 	brummen.position = licht.generator
@@ -427,6 +434,9 @@ func _kantine() -> void:
 	licht.notlampe(Vector3(19.0, 2.6, 11.93), Vector3(0, 0, -1), true)
 	licht.notlampe(Vector3(20.0, 2.6, -5.93), Vector3(0, 0, 1))
 	_rohr(Vector3(14, 3.6, 11.55), Vector3(34, 3.6, 11.55), 0.1)
+	# Wandwaffen: Maschinenpistole an der Westwand, Schnellfeuerpistole bei den Quartieren
+	bunker.wandkauf("maschinenpistole", Vector3(14, 0, 1.2), Vector3(1, 0, 0))
+	bunker.wandkauf("schnellfeuerpistole", Vector3(27.6, 0, 12), Vector3(0, 0, -1))
 
 
 func _esstisch(ort: Vector3) -> void:
@@ -507,7 +517,7 @@ func _munitionsschrank(wand: Vector3, normale: Vector3) -> void:
 	var waffe := bau.modell("res://assets/waffen/dienstpistole.glb", ort + b * Vector3(0, 1.62, 0.4), dreh + 90.0, 0.32, false, -1.0)
 	if waffe:
 		waffe.rotation_degrees.z = 0.0
-	_schild("MUNITION · 250", ort + b * Vector3(0, 2.38, 0.38), normale, 0.006, Color(0.85, 0.95, 0.75))
+	_schild("PISTOLENMUNITION · 250", ort + b * Vector3(0, 2.38, 0.38), normale, 0.0052, Color(0.85, 0.95, 0.75))
 	var l := OmniLight3D.new()
 	l.position = ort + b * Vector3(0, 2.0, 0.8)
 	l.light_color = Color(0.75, 1.0, 0.7)

@@ -26,6 +26,7 @@ func _alle() -> void:
 	teste_schaden(pistole)
 	teste_magazin(pistole)
 	teste_rueckstoss(pistole)
+	teste_waffen()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -42,6 +43,63 @@ func _alle() -> void:
 	else:
 		printerr("%d von %d Prüfungen fehlgeschlagen" % [fehler, anzahl])
 	quit(1 if fehler else 0)
+
+
+func teste_waffen() -> void:
+	var namen := {}
+	for kennung in Arsenal.ALLE:
+		var d := Arsenal.daten(kennung)
+		pruefe(d != null and Arsenal.kennung(d) == kennung, "Waffe %s lädt" % kennung)
+		if d == null:
+			continue
+		pruefe(not namen.has(d.name), "Name %s ist eindeutig" % d.name)
+		namen[d.name] = true
+		pruefe(ResourceLoader.exists(d.modell), "Modell von %s liegt in assets/waffen" % d.name)
+		pruefe(d.magazin > 0 and d.reserve >= d.magazin * 3 and d.feuerrate > 0.5 and d.schaden > 0.0, "Werte von %s sind sinnvoll" % d.name)
+		pruefe(d.reichweite_null > d.reichweite_voll and d.min_faktor > 0.0 and d.min_faktor <= 1.0, "Reichweite von %s" % d.name)
+		pruefe(d.preis >= 300 and d.preis % 50 == 0, "Preis von %s (%d)" % [d.name, d.preis])
+		pruefe(d.art in ["pistole", "schrot", "mp", "gewehr"], "Art von %s (%s)" % [d.name, d.art])
+		pruefe(Klang.SCHUSS.has(d.klang), "Schussklang von %s (%s)" % [d.name, d.klang])
+		pruefe(d.beschreibung != "", "Beschreibung von %s" % d.name)
+		pruefe(d.ist_schrot() == (d.art == "schrot"), "nur Schrotflinten verschießen Schrot (%s)" % d.name)
+		pruefe(d.skala > 0.05 and d.skala < 0.2, "Größe in der Hand von %s" % d.name)
+	pruefe(Arsenal.ALLE[0] == Arsenal.START, "Dienstpistole ist die Standard-Startwaffe")
+	pruefe(Arsenal.daten("gibt_es_nicht").name == "Dienstpistole", "unbekannte Startwaffe: Dienstpistole")
+	var pump := Arsenal.daten("pumpgun")
+	var flinte := Arsenal.daten("doppelflinte")
+	var ak := Arsenal.daten("sturmgewehr")
+	var pistole := Arsenal.daten("dienstpistole")
+	var nah := pump.schrot * Schaden.berechne(pump, &"koerper", 3.0)
+	pruefe(nah >= Wellen.leben(5, Wellen.Stufe.NORMAL), "Pumpgun legt aus 3 m einen Zombie aus Welle 5 um (%.0f)" % nah)
+	pruefe(flinte.schrot * Schaden.berechne(flinte, &"koerper", 3.0) >= nah, "Doppelflinte ist nah noch stärker")
+	var weit := pump.schrot * Schaden.berechne(pump, &"koerper", 30.0)
+	pruefe(weit < Schaden.berechne(ak, &"koerper", 30.0) * 2.0, "auf 30 m ist die Pumpgun schwach (%.0f)" % weit)
+	pruefe(not ak.halbautomatisch and ak.feuerrate >= 8.0 and ak.magazin == 30, "Sturmgewehr: Dauerfeuer mit 30 Schuss")
+	pruefe(ak.schaden * ak.feuerrate > pistole.schaden * pistole.feuerrate * 1.5, "Sturmgewehr macht deutlich mehr Schaden pro Sekunde")
+	pruefe(pump.einzeln_laden and pump.repetieren and not flinte.einzeln_laden, "Pumpgun lädt Patrone für Patrone, die Doppelflinte beide Läufe auf einmal")
+	pruefe(Wandkauf.munitionspreis(1200) == 600 and Wandkauf.munitionspreis(750) == 400 and Wandkauf.munitionspreis(100) == 50,
+		"Munition an der Wand kostet die Hälfte, auf 50 gerundet")
+	# zwei Plätze: frei, sonst ersetzt die neue Waffe die in der Hand; vorhandene behalten ihren Platz
+	pruefe(Arsenal.platz_fuer([], -1, "pumpgun") == 0, "erste Waffe in Platz 1")
+	pruefe(Arsenal.platz_fuer(["dienstpistole"], 0, "pumpgun") == 1, "zweite Waffe in den freien Platz")
+	pruefe(Arsenal.platz_fuer(["dienstpistole", "pumpgun"], 1, "sturmgewehr") == 1, "dritte Waffe ersetzt die in der Hand (Platz 2)")
+	pruefe(Arsenal.platz_fuer(["dienstpistole", "pumpgun"], 0, "sturmgewehr") == 0, "dritte Waffe ersetzt die in der Hand (Platz 1)")
+	pruefe(Arsenal.platz_fuer(["dienstpistole", "pumpgun"], 0, "pumpgun") == 1, "vorhandene Waffe behält ihren Platz")
+	# Patrone für Patrone
+	var m := Magazin.new(pump)
+	m.inhalt = 4
+	m.reserve = 1
+	pruefe(m.nachladen_eine() and m.inhalt == 5 and m.reserve == 0, "eine Patrone rutscht ins Magazin")
+	pruefe(not m.nachladen_eine() and m.inhalt == 5, "ohne Reserve keine Patrone")
+	m.inhalt = 6
+	m.reserve = 10
+	pruefe(not m.nachladen_eine() and m.reserve == 10, "volles Röhrenmagazin nimmt nichts")
+	# Streukegel: alle Richtungen liegen im Kegel
+	var im_kegel := true
+	for i in 200:
+		var r := Waffe.streuen(Vector3.FORWARD, 5.0, Vector3.RIGHT, Vector3.UP)
+		im_kegel = im_kegel and rad_to_deg(r.angle_to(Vector3.FORWARD)) <= 5.0001 and absf(r.length() - 1.0) < 0.001
+	pruefe(im_kegel, "Schrotkugeln bleiben im Streukegel")
 
 
 func teste_wellen(p: WaffenDaten) -> void:
@@ -264,8 +322,16 @@ func teste_rueckstoss(p: WaffenDaten) -> void:
 func teste_szene_klang(_p: WaffenDaten) -> void:
 	var s := Klang.schuss()
 	pruefe(s is AudioStreamWAV and s.data.size() > 1000 and s.mix_rate == 44100, "Schussklang wird erzeugt")
-	pruefe(Klang.schuss() == s, "Klang wird zwischengespeichert")
-	for k in [Klang.klick(), Klang.treffer(), Klang.kopfschuss(), Klang.kill(), Klang.magazin_raus(), Klang.magazin_rein(), Klang.schlitten(), Klang.einschlag()]:
+	pruefe(Klang.schuss() == s and Klang.schuss("pistole") == s, "Klang wird zwischengespeichert")
+	var arten := {}
+	for art in Klang.SCHUSS:
+		var k := Klang.schuss(art)
+		pruefe(k.data.size() > 1000, "Schussklang %s hat Daten" % art)
+		arten[k.get_instance_id()] = true
+	pruefe(arten.size() == Klang.SCHUSS.size(), "jede Waffenart klingt anders")
+	pruefe(Klang.schuss("schrot").data.size() > Klang.schuss("mp").data.size(), "Schrot hallt länger als die MP")
+	for k in [Klang.klick(), Klang.treffer(), Klang.kopfschuss(), Klang.kill(), Klang.magazin_raus(), Klang.magazin_rein(), Klang.schlitten(),
+			Klang.einschlag(), Klang.pumpe(), Klang.patrone()]:
 		pruefe(k.data.size() > 100, "Klang hat Daten")
 
 
@@ -285,6 +351,7 @@ func teste_szene_zombie(p: WaffenDaten) -> void:
 
 ## Ganzer Ablauf im Testraum: auf den Kopf des nächsten Zombies zielen, schießen, Schaden prüfen.
 func teste_schuss_im_testraum() -> void:
+	Steuerung.startwaffe = Arsenal.START   # nicht speichern: die Wahl im Menü bleibt
 	change_scene_to_file("res://maps/schiessstand/schiessstand.tscn")
 	for i in 20:
 		await physics_frame
@@ -327,6 +394,83 @@ func teste_schuss_im_testraum() -> void:
 	naechster.aufstehen()
 	pruefe(naechster._figur.hat_kopf() and not naechster.tot, "nach dem Aufstehen ist der Kopf wieder dran")
 	spieler.waffe.daten.streuung_visier = 0.25
+	await teste_pumpgun_im_testraum(szene, spieler, naechster)
+
+
+func warte_bis(bedingung: Callable, sekunden: float) -> bool:
+	var ende := Time.get_ticks_msec() + int(sekunden * 1000.0)
+	while Time.get_ticks_msec() < ende:
+		if bedingung.call():
+			return true
+		await process_frame
+	return bedingung.call()
+
+
+## Waffenwand im Testraum: Pumpgun nehmen, ein Schrotschuss trifft mit allen Kugeln und zählt als ein Treffer,
+## Patrone für Patrone nachladen und abbrechen, zurück zur Pistole wechseln.
+func teste_pumpgun_im_testraum(szene: Node, spieler: Spieler, ziel: ZielZombie) -> void:
+	var wand := szene.get_tree().get_nodes_in_group(Wandkauf.GRUPPE_WAND)
+	pruefe(wand.size() == Arsenal.ALLE.size(), "Waffenwand mit allen Waffen (%d)" % wand.size())
+	var tafel: Wandkauf = null
+	for w in wand:
+		if Arsenal.kennung((w as Wandkauf).waffe) == "pumpgun":
+			tafel = w
+	if tafel == null:
+		pruefe(false, "Pumpgun hängt an der Waffenwand")
+		return
+	pruefe(tafel.hindernis(spieler) == "" and tafel.kosten == 0 and tafel.text == "Pumpgun nehmen", "Waffenwand ist umsonst (%s)" % tafel.text)
+	pruefe(tafel.benutzen(spieler), "Pumpgun von der Wand genommen")
+	pruefe(spieler.arsenal.namen() == ["dienstpistole", "pumpgun"], "Pistole bleibt im ersten Platz (%s)" % [spieler.arsenal.namen()])
+	var w := spieler.waffe
+	pruefe(w.daten.name == "Pumpgun", "Pumpgun ist in der Hand")
+	pruefe(not w.kann_schiessen(), "beim Ziehen wird noch nicht geschossen")
+	pruefe(await warte_bis(w.ist_bereit, 2.0), "nach dem Ziehen ist die Pumpgun bereit")
+	var hud: Hud = szene.find_children("*", "Hud", false, false)[0]
+	pruefe(hud.waffe == w and hud._waffen_name.text == "Pumpgun", "HUD zeigt die Pumpgun")
+	pruefe(hud._zweitwaffe.text.contains("Dienstpistole"), "HUD zeigt die zweite Waffe (%s)" % hud._zweitwaffe.text)
+	# auf die Brust zielen, Streuung aus: alle acht Kugeln treffen denselben Zombie
+	var brust: Area3D = null
+	for a in ziel.find_children("*", "Area3D", true, false):
+		if a.get_meta("zone") == &"koerper" and (brust == null or (a.get_child(0) as Node3D).global_position.y > (brust.get_child(0) as Node3D).global_position.y):
+			brust = a
+	var punkt := (brust.get_child(0) as Node3D).global_position
+	var richtung := (punkt - spieler.kamera.global_position).normalized()
+	spieler._blick = Vector2(rad_to_deg(atan2(-richtung.x, -richtung.z)), rad_to_deg(asin(richtung.y)))
+	var streu := [w.daten.streuung_visier, w.daten.schrot_streuung]
+	w.daten.streuung_visier = 0.0
+	w.daten.schrot_streuung = 0.3
+	w.zielen = 1.0
+	for i in 3:
+		await process_frame
+	ziel.leben = 1000.0
+	var zaehler := [0]
+	w.getroffen.connect(func(_art): zaehler[0] += 1)
+	pruefe(w.schiessen(), "Pumpgun schießt")
+	var erwartet := w.daten.schrot * Schaden.berechne(w.daten, &"koerper", spieler.kamera.global_position.distance_to(punkt))
+	pruefe(absf((1000.0 - ziel.leben) - erwartet) < erwartet * 0.1, "alle Kugeln treffen (%.0f von %.0f)" % [1000.0 - ziel.leben, erwartet])
+	pruefe(zaehler[0] == 1, "eine Ladung Schrot ist ein Treffer (%d)" % zaehler[0])
+	pruefe(w.magazin.inhalt == 5, "eine Patrone verbraucht (%d)" % w.magazin.inhalt)
+	w.daten.streuung_visier = streu[0]
+	w.daten.schrot_streuung = streu[1]
+	# nachladen Patrone für Patrone, Schießen bricht ab
+	w._abklingen = 0.0
+	w.magazin.inhalt = 2
+	w.nachladen()
+	pruefe(w.laedt_nach and w.magazin.inhalt == 2, "Nachladen beginnt")
+	pruefe(await warte_bis(func(): return w.magazin.inhalt >= 3, 2.0), "eine Patrone nach der anderen (%d)" % w.magazin.inhalt)
+	pruefe(w.magazin.inhalt < 6, "nicht alles auf einmal")
+	w.nachladen_abbrechen()
+	var drin := w.magazin.inhalt
+	pruefe(not w.laedt_nach and w.kann_schiessen(), "Abbrechen: sofort wieder schussbereit")
+	await warte_bis(func(): return false, 0.8)
+	pruefe(w.magazin.inhalt == drin, "nach dem Abbruch kommen keine Patronen mehr dazu")
+	w.nachladen()
+	pruefe(await warte_bis(func(): return not w.laedt_nach, 6.0) and w.magazin.inhalt == 6, "ganz nachgeladen (%d)" % w.magazin.inhalt)
+	# zurück zur Pistole
+	pruefe(spieler.arsenal.wechseln(0) and spieler.waffe.daten.name == "Dienstpistole", "Wechsel zurück zur Pistole")
+	pruefe(not w.visible and spieler.waffe.visible, "nur die Waffe in der Hand ist zu sehen")
+	pruefe(hud.waffe == spieler.waffe and hud._zweitwaffe.text.contains("Pumpgun"), "HUD folgt dem Wechsel")
+	pruefe(not spieler.arsenal.wechseln(0), "Wechsel auf dieselbe Waffe tut nichts")
 
 
 func teste_atlas() -> void:

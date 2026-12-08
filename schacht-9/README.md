@@ -6,10 +6,21 @@ Shooter-Look der frühen 2000er mit modernem Licht (globale Beleuchtung, Spiegel
 Bauplan: <https://claude.ai/artifact/3gmkCsayJ5vGaSXkmgLJeb> · Umsetzung Schritt 1: [`doku/plan-schritt-1.md`](doku/plan-schritt-1.md) ·
 Schritt 2: [`doku/schritt-2-bunker.md`](doku/schritt-2-bunker.md) · Verstecken: [`doku/tarnung.md`](doku/tarnung.md)
 
-## Stand: Schritt 2 – der Bunker
+## Stand: Schritt 2 – der Bunker, dazu Waffen und Wandkauf aus Schritt 3
 
-Ab hier ist es ein Spiel: Man startet mit der Dienstpistole und 500 Punkten in der Eingangsschleuse, Welle um Welle
+Ab hier ist es ein Spiel: Man startet mit der gewählten Startwaffe und 500 Punkten in der Eingangsschleuse, Welle um Welle
 kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
+
+- **Acht Waffen** in vier Arten, man trägt zwei (wechseln mit Mausrad oder 1/2, die Waffe wird dabei gezogen):
+  Pistolen: Dienstpistole, Wachpistole, Schnellfeuerpistole, Revolver · Schrot: Pumpgun (lädt Patrone für Patrone,
+  repetiert nach jedem Schuss), Doppelflinte · Maschinenpistole · Sturmgewehr (Holzschaft, Dauerfeuer). Schrot verteilt
+  8 bis 10 Kugeln, die pro Zombie als ein Treffer zählen. Jede Art hat ihren eigenen Schussklang.
+- **Startwaffe** im Hauptmenü wählen (gilt für alle Maps und wird gespeichert).
+- **Wandkauf**: Jede Waffe außer der Dienstpistole hängt im Bunker als beleuchtete Tafel an einer Wand (Preis 500 bis
+  1400): Wachpistole in der Schleuse, Pumpgun und Doppelflinte im Lager, Maschinenpistole und Schnellfeuerpistole in der
+  Kantine, Sturmgewehr im Labor, Revolver im Generatorraum. Mit E kaufen; sind beide Plätze voll, ersetzt die neue Waffe
+  die in der Hand. Eine Waffe, die man schon trägt, bekommt an ihrer Tafel Munition zum halben Preis.
+  In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit allen Waffen zum freien Nehmen.
 
 - **Map** mit sechs Bereichen im Kreis: Eingangsschleuse, Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle
 - **Schotte** zwischen den Bereichen kosten Punkte (750 bis 1250) und fahren rumpelnd hoch; Zombies kommen nur aus offenen Bereichen
@@ -19,7 +30,7 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   breite Koloss. Trefferzonen sind genau die Kästen; ein tödlicher Kopfschuss lässt den Kopf als Klotz davonfliegen.
 - **Strom**: Bis der Hebel im Generatorraum umgelegt ist, brennen nur Notlicht und Akku-Scheinwerfer. Danach springen
   die Lampen vom Generator aus nacheinander an, der Reaktor leuchtet.
-- **Munitionsschrank** in der Schleuse (250 Punkte), Benutzen mit E
+- **Munitionsschrank** in der Schleuse (250 Punkte, nur für Pistolen), Benutzen mit E
 - **Verstecken im Dunkeln**: Zombies jagen nur, wen sie bemerkt haben. Wie weit sie einen sehen, hängt vom Licht am
   eigenen Platz, vom Ducken und vom Tempo ab: unter Neonröhren rund 18 m, geduckt in einer dunklen Ecke gut 2 m, direkt
   daneben immer. Schüsse hört man 30 m weit, Schritte 5 bis 10 m, geduckt gar nicht. Wer niemanden auf der Spur hat,
@@ -34,7 +45,7 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   und greifen ins Leere. Munition geht nie aus; Punkte, Kills, Trefferquote und eine Kopfschuss-Serie (bis ×5) zählen mit.
   Gelbe Geländer halten den Spieler über eine unsichtbare Sperre, Schüsse gehen durch.
 - Der **Schießstand** aus Schritt 1 ist geblieben: stehende Ziele zum Üben.
-- Bewegung und Dienstpistole wie in Schritt 1 (Zielen, Rückstoß, Trefferanzeige, Schadenszahlen)
+- Bewegung und Schießen wie in Schritt 1 (Zielen, Rückstoß, Trefferanzeige, Schadenszahlen)
 - Bildrate oben links; Ziel sind mindestens 100 fps in 2560 × 1440 (RTX 4060). F2 schaltet die Grafikstufe:
   Ultra, Hoch (Standard), Mittel, Leistung (mit FSR 2).
 
@@ -53,7 +64,7 @@ Godot muss dafür nicht installiert sein (es gibt kein `apt`-Paket): `bauen.py` 
 `~/.cache/schacht-9/` und holt aus dem Vorlagenpaket nur die Linux-Vorlage (rund 75 MB statt 1,3 GB).
 
 Steuerung: WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen ·
-R nachladen · E benutzen (Schott, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
+R nachladen · Mausrad oder 1/2 Waffe wechseln · E benutzen (Schott, Wandkauf, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
 Esc Pause · F11 Vollbild
 
 ## Entwickeln
@@ -75,10 +86,10 @@ spiel/
 ├── project.godot · icon.svg · CREDITS.md · export_presets.cfg
 ├── kern/                 was überall gilt: Steuerung (Autoload „Eingabe“, eingabe.gd), Grafikstufen (grafik.gd)
 ├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
-├── waffen/               Waffe in der Hand (waffe.gd), Werte (waffen_daten.gd), Schaden, Rückstoß, Magazin
-│   └── daten/            eine .tres pro Waffe (dienstpistole.tres)
+├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Schaden, Rückstoß, Magazin
+│   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
-├── kaufen/               Punktekonto (konto.gd) und Kaufpunkte, die man mit E benutzt (kaufpunkt.gd)
+├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
 │   └── schiessbude/      Spaß-Modus der Zombie-Grube: Nachschub (schiessbude.gd) und Punkte mit Kopfschuss-Serie (wertung.gd)
@@ -107,9 +118,9 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 
 | Neu | Ordner |
 |---|---|
-| Waffe | Werte als `waffen/daten/<name>.tres`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`) |
+| Waffe | Werte als `waffen/daten/<name>.tres` und Name in `Arsenal.ALLE`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`), im Bunker eine Tafel in `einrichtung.gd` |
 | Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
-| Wandkauf, Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen) |
+| Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen, wie `wandkauf.gd`) |
 | Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
 | Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
 | Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |

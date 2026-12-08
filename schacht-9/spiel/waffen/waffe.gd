@@ -1,7 +1,8 @@
 class_name Waffe
 extends Node3D
-## Die Waffe in der Hand: Schießen (Hitscan), Zielen, Nachladen, Rückstoß, Schwanken und Effekte.
-## Hängt an der Kamera des Spielers.
+## Die Waffe in der Hand: Schießen (Hitscan, bei Schrotflinten mehrere Kugeln), Zielen, Nachladen (Magazin oder
+## Patrone für Patrone), Durchladen, Ziehen, Rückstoß, Schwanken und Effekte. Hängt über das Arsenal an der Kamera.
+## Hüft- und Visierhaltung, Mündung und Auswurf werden aus dem Modell vermessen, damit jede Waffe richtig sitzt.
 
 signal munition_geaendert(inhalt: int, reserve: int)
 signal getroffen(art: int)  ## 0 = Treffer, 1 = Kopfschuss, 2 = Kill
@@ -18,8 +19,9 @@ const POS_SPRINT := Vector3(0.12, -0.2, -0.3)
 const ROT_SPRINT := Vector3(-0.35, 0.9, 0.25)
 const FOV_HUEFTE := 62.0          ## vertikal, entspricht etwa 95° horizontal in 16:9
 const FOV_VISIER := 46.0
-const MODELL_SKALA := 0.108
 const EBENE_WAFFE := 2           ## Render-Ebene der Waffe (für ihr eigenes Fülllicht)
+const ZIEH_DAUER := 0.35         ## so lange dauert das Ziehen nach einem Wechsel
+const MAX_EINSCHLAEGE := 4       ## Einschlagspuren pro Schrotschuss (spart Partikel)
 
 var daten: WaffenDaten
 var magazin: Magazin
@@ -43,6 +45,12 @@ var _maus := Vector2.ZERO
 var _nachlade_dreh := 0.0
 var _audio: AudioStreamPlayer          ## nur Schüsse: Stream bleibt gesetzt, damit sich Ausklänge überlagern
 var _audio_klein: AudioStreamPlayer
+var _lade_tween: Tween
+var _zieh := 0.0                       ## 1 = gerade gezogen (unten), 0 = bereit
+var _pump := 0.0                       ## Durchladebewegung (0..1)
+var _pos_huefte := POS_HUEFTE
+var _pos_visier := POS_VISIER
+var _pos_sprint := POS_SPRINT
 
 
 func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> void:
@@ -55,7 +63,7 @@ func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> 
 	_baue_modell()
 	_audio = AudioStreamPlayer.new()
 	_audio.max_polyphony = 6
-	_audio.stream = Klang.schuss()
+	_audio.stream = Klang.schuss(daten.klang)
 	_audio.volume_db = -3.0
 	add_child(_audio)
 	_audio_klein = AudioStreamPlayer.new()
@@ -70,10 +78,19 @@ func _baue_modell() -> void:
 		_modell = (load(daten.modell) as PackedScene).instantiate()
 	else:
 		_modell = Node3D.new()
-	_modell.scale = Vector3.ONE * MODELL_SKALA
+	var s := daten.skala
+	_modell.scale = Vector3.ONE * s
 	_modell.rotation_degrees = Vector3(0, 90, 0)   # Lauf zeigt nach -Z
 	_halter.add_child(_modell)
-	_materialien(_modell)
+	materialien(_modell)
+	# Haltung aus dem Modell: Griff am Ursprung, Lauf entlang +X; Visier auf Höhe der Oberkante
+	var mass := vermessen(_modell)
+	var box: AABB = mass.box
+	var oben := box.end.y if box.size != Vector3.ZERO else 0.72
+	var vorn := box.end.x if box.size != Vector3.ZERO else 1.45
+	_pos_huefte = POS_HUEFTE + daten.halten
+	_pos_visier = Vector3(0.0, -oben * s - 0.003, -daten.visier_abstand)
+	_pos_sprint = POS_SPRINT + daten.halten
 	for netz in _modell.find_children("*", "MeshInstance3D", true, false):
 		(netz as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(netz as MeshInstance3D).layers = EBENE_WAFFE
@@ -87,10 +104,10 @@ func _baue_modell() -> void:
 	fuell.shadow_enabled = false
 	add_child(fuell)
 	_muendung = Node3D.new()
-	_muendung.position = Vector3(0, 0.055, -0.165)
+	_muendung.position = Vector3(0, float(mass.muendung_y) * s, -(vorn + 0.08) * s)
 	_halter.add_child(_muendung)
 	_auswurf = Node3D.new()
-	_auswurf.position = Vector3(0.01, 0.07, -0.06)
+	_auswurf.position = Vector3(0.01, oben * 0.85 * s, -vorn * 0.35 * s)
 	_halter.add_child(_auswurf)
 	_blitz = OmniLight3D.new()
 	_blitz.light_color = Color(1.0, 0.72, 0.4)
@@ -100,7 +117,7 @@ func _baue_modell() -> void:
 	_muendung.add_child(_blitz)
 	_blitz_netz = MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.13, 0.13)
+	quad.size = Vector2(0.13, 0.13) * (1.6 if daten.ist_schrot() else 1.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -114,8 +131,8 @@ func _baue_modell() -> void:
 	_muendung.add_child(_blitz_netz)
 
 
-## Ersetzt die flachen Farben des Modells durch Metall und Kunststoff mit Glanz.
-func _materialien(wurzel: Node) -> void:
+## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
+static func materialien(wurzel: Node) -> void:
 	for netz in wurzel.find_children("*", "MeshInstance3D", true, false):
 		var m := netz as MeshInstance3D
 		for i in m.mesh.get_surface_count():
@@ -131,6 +148,20 @@ func _materialien(wurzel: Node) -> void:
 					neu.albedo_color = Color(0.55, 0.56, 0.58)
 					neu.metallic = 1.0
 					neu.roughness = 0.22
+				"DarkMetal":
+					neu.albedo_color = Color(0.15, 0.155, 0.16)
+					neu.metallic = 0.8
+					neu.roughness = 0.4
+				"Grey":
+					neu.albedo_color = Color(0.3, 0.31, 0.32)
+					neu.metallic = 0.4
+					neu.roughness = 0.5
+				"Wood":
+					neu.albedo_color = Color(0.2, 0.1, 0.045)
+					neu.roughness = 0.6
+				"DarkWood":
+					neu.albedo_color = Color(0.11, 0.06, 0.03)
+					neu.roughness = 0.65
 				_:
 					neu.albedo_color = Color(0.09, 0.09, 0.095)
 					neu.metallic = 0.0
@@ -140,13 +171,42 @@ func _materialien(wurzel: Node) -> void:
 			m.set_surface_override_material(i, neu)
 
 
+## Umriss des Modells (eigene Einheiten, ohne Skalierung der Wurzel) und die Höhe der Laufmitte vorn an der Mündung.
+static func vermessen(m: Node3D) -> Dictionary:
+	var box := Bau.umriss(m)
+	var vorn := box.end.x - box.size.x * 0.04
+	var unten := INF
+	var oben := -INF
+	for netz in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := netz as MeshInstance3D
+		var t := Transform3D.IDENTITY
+		var k: Node = mi
+		while k != m and k is Node3D:
+			t = (k as Node3D).transform * t
+			k = k.get_parent()
+		for i in mi.mesh.get_surface_count():
+			var punkte: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for p in punkte:
+				var q := t * p
+				if q.x >= vorn:
+					unten = minf(unten, q.y)
+					oben = maxf(oben, q.y)
+	var mitte := (unten + oben) / 2.0 if oben > unten else box.end.y * 0.7
+	return {"box": box, "muendung_y": mitte}
+
+
 func _process(delta: float) -> void:
 	if daten == null:
 		return
 	_abklingen = maxf(_abklingen - delta, 0.0)
+	_zieh = move_toward(_zieh, 0.0, delta / ZIEH_DAUER)
+	_pump = move_toward(_pump, 0.0, delta * 3.2)
 	var will_zielen := Input.is_action_pressed("zielen") and not spieler.sprintet() and Steuerung.ist_gefangen()
-	zielen = move_toward(zielen, 1.0 if will_zielen and not laedt_nach else 0.0, delta * 6.5)
+	zielen = move_toward(zielen, 1.0 if will_zielen and not laedt_nach and _zieh < 0.5 else 0.0, delta * 6.5)
 	if Steuerung.darf_schiessen() and not spieler.tot:
+		# Patrone für Patrone: Schießen bricht das Nachladen ab, sobald etwas im Magazin ist
+		if laedt_nach and daten.einzeln_laden and magazin.inhalt > 0 and Input.is_action_just_pressed("schiessen"):
+			nachladen_abbrechen()
 		var drueckt := Input.is_action_just_pressed("schiessen") if daten.halbautomatisch else Input.is_action_pressed("schiessen")
 		if drueckt:
 			schiessen()
@@ -166,7 +226,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func kann_schiessen() -> bool:
-	return not spieler.tot and not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet()
+	return not spieler.tot and not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet() and _zieh <= 0.0
+
+
+## Nach einem Wechsel: Waffe kommt von unten ins Bild und schießt erst, wenn sie oben ist.
+func ziehen() -> void:
+	_zieh = 1.0
+	zielen = 0.0
+	_bewegung(0.0)
+	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+func ist_bereit() -> bool:
+	return _zieh <= 0.0
 
 
 func schiessen() -> bool:
@@ -185,12 +257,24 @@ func schiessen() -> bool:
 	_blitz_netz.rotation.z = randf() * TAU
 	_tritt = 1.0
 	spieler.rueckstoss_geben(rueckstoss.schuss(daten).lerp(rueckstoss.schuss(daten) * 0.55, zielen))
-	_strahl()
-	Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
+	_schuss_strahlen()
+	if daten.repetieren:
+		# Pumpgun: kurz nach dem Knall durchladen, dabei fliegt die Hülse
+		get_tree().create_timer(0.24, false).timeout.connect(_durchladen)
+	elif not daten.ist_schrot():
+		Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 	geschossen.emit()
 	Tarnung.laerm(get_tree(), spieler.global_position, Tarnung.LAERM_SCHUSS)
 	return true
+
+
+func _durchladen() -> void:
+	if not is_inside_tree() or not visible:
+		return
+	_pump = 1.0
+	_spiele_klein(Klang.pumpe(), randf_range(0.96, 1.04))
+	Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 
 
 func streuung_grad() -> float:
@@ -200,48 +284,83 @@ func streuung_grad() -> float:
 	return basis + bewegung + luft
 
 
-func _strahl() -> void:
+## Wie weit das Fadenkreuz aufgeht: Streuung plus der Kegel der Schrotkugeln.
+func kreuz_grad() -> float:
+	return streuung_grad() + daten.schrot_streuung
+
+
+## Zufällige Richtung in einem Kegel um achse (Öffnungswinkel in Grad), gleichmäßig über die Fläche verteilt.
+static func streuen(achse: Vector3, grad: float, quer: Vector3, hoch: Vector3) -> Vector3:
+	var winkel := randf() * TAU
+	var radius := sqrt(randf()) * tan(deg_to_rad(grad))
+	return (achse + quer * cos(winkel) * radius + hoch * sin(winkel) * radius).normalized()
+
+
+## Ein Schuss: eine Kugel oder eine Ladung Schrot. Treffer derselben Ladung auf denselben Gegner werden
+## zusammengezählt, damit er einen Treffer mit dem ganzen Schaden bekommt (eine Zahl, ein Blutspritzer, Punkte einmal).
+func _schuss_strahlen() -> void:
 	var raum := get_world_3d().direct_space_state
 	var start := kamera.global_position
-	var streu := deg_to_rad(streuung_grad())
-	var winkel := randf() * TAU
-	var radius := sqrt(randf()) * tan(streu)
 	var b := kamera.global_basis
-	var richtung := (-b.z + b.x * cos(winkel) * radius + b.y * sin(winkel) * radius).normalized()
-	var abfrage := PhysicsRayQueryParameters3D.create(start, start + richtung * 200.0, MASKE_SCHUSS, [spieler.get_rid()])
-	abfrage.collide_with_areas = true
-	var ergebnis := raum.intersect_ray(abfrage)
-	if ergebnis.is_empty():
-		return
-	var ziel: Object = ergebnis.collider
-	var punkt: Vector3 = ergebnis.position
+	var mitte := streuen(-b.z, streuung_grad(), b.x, b.y)
 	var welt := get_tree().current_scene
-	if ziel is Area3D and ziel.has_meta("zone"):
-		var zone: StringName = ziel.get_meta("zone")
-		var gegner = ziel.get_meta("besitzer")
-		var menge := Schaden.berechne(daten, zone, start.distance_to(punkt))
-		var kopf := zone == &"kopf"
-		var tot: bool = gegner.treffer(menge, zone, punkt, richtung)
-		Effekte.blut(welt, punkt, richtung, kopf)
-		Effekte.schadenszahl(welt, punkt, menge, kopf)
-		var art := KILL if tot else (KOPF if kopf else TREFFER)
-		getroffen.emit(art)
-		if tot:
+	var getroffene := {}   ## Kennung des Gegners → {gegner, menge, zone, punkt, richtung}
+	var einschlaege := 0
+	for i in maxi(daten.schrot, 1):
+		var richtung := mitte if daten.schrot <= 1 else streuen(mitte, daten.schrot_streuung, b.x, b.y)
+		var abfrage := PhysicsRayQueryParameters3D.create(start, start + richtung * 200.0, MASKE_SCHUSS, [spieler.get_rid()])
+		abfrage.collide_with_areas = true
+		var ergebnis := raum.intersect_ray(abfrage)
+		if ergebnis.is_empty():
+			continue
+		var ziel: Object = ergebnis.collider
+		var punkt: Vector3 = ergebnis.position
+		if ziel is Area3D and ziel.has_meta("zone"):
+			var zone: StringName = ziel.get_meta("zone")
+			var gegner = ziel.get_meta("besitzer")
+			var kennung: int = gegner.get_instance_id()
+			if not getroffene.has(kennung):
+				getroffene[kennung] = {"gegner": gegner, "menge": 0.0, "zone": zone, "punkt": punkt, "richtung": richtung}
+			var e: Dictionary = getroffene[kennung]
+			e.menge += Schaden.berechne(daten, zone, start.distance_to(punkt))
+			if zone == &"kopf":
+				e.zone = zone
+				e.punkt = punkt
+		elif einschlaege < MAX_EINSCHLAEGE:
+			einschlaege += 1
+			Effekte.einschlag(welt, punkt, ergebnis.normal)
+	var beste := -1
+	for e: Dictionary in getroffene.values():
+		var gegner = e.gegner
+		if not is_instance_valid(gegner):
+			continue
+		var kopf: bool = e.zone == &"kopf"
+		var tot: bool = gegner.treffer(e.menge, e.zone, e.punkt, e.richtung)
+		Effekte.blut(welt, e.punkt, e.richtung, kopf)
+		Effekte.schadenszahl(welt, e.punkt, e.menge, kopf)
+		beste = maxi(beste, KILL if tot else (KOPF if kopf else TREFFER))
+	if beste < 0:
+		return
+	getroffen.emit(beste)
+	match beste:
+		KILL:
 			_spiele_klein(Klang.kill(), 1.0)
-		elif kopf:
+		KOPF:
 			_spiele_klein(Klang.kopfschuss(), randf_range(0.97, 1.05))
-		else:
+		_:
 			_spiele_klein(Klang.treffer(), randf_range(0.95, 1.1))
-	else:
-		Effekte.einschlag(welt, punkt, ergebnis.normal)
 
 
 func nachladen() -> void:
-	if laedt_nach or not magazin.kann_nachladen():
+	if laedt_nach or not magazin.kann_nachladen() or _zieh > 0.0:
 		return
 	laedt_nach = true
+	if daten.einzeln_laden:
+		_einzeln_laden()
+		return
 	_spiele_klein(Klang.magazin_raus(), 1.0)
 	var t := create_tween()
+	_lade_tween = t
 	t.tween_property(self, "_nachlade_dreh", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_interval(daten.nachladezeit * 0.35)
 	t.tween_callback(func(): _spiele_klein(Klang.magazin_rein(), 1.0))
@@ -249,6 +368,43 @@ func nachladen() -> void:
 	t.tween_callback(func(): _spiele_klein(Klang.schlitten(), 1.0))
 	t.tween_property(self, "_nachlade_dreh", 0.0, daten.nachladezeit * 0.4 - 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
+
+
+## Patrone für Patrone: anheben, je Patrone einen Takt, am Ende durchladen.
+func _einzeln_laden() -> void:
+	var noetig := mini(magazin.groesse - magazin.inhalt, magazin.reserve)
+	var t := create_tween()
+	_lade_tween = t
+	t.tween_property(self, "_nachlade_dreh", 0.55, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for i in noetig:
+		t.tween_interval(daten.nachladezeit)
+		t.tween_callback(_patrone_rein)
+	t.tween_callback(_durchladen)
+	t.tween_property(self, "_nachlade_dreh", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_callback(_nachladen_fertig)
+
+
+func _patrone_rein() -> void:
+	if magazin.nachladen_eine():
+		_spiele_klein(Klang.patrone(), randf_range(0.95, 1.08))
+		_tritt = 0.25
+		munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+## Bricht das Nachladen ab (Schießen mit der Pumpgun, Waffenwechsel). Schon geladene Patronen bleiben drin.
+func nachladen_abbrechen() -> void:
+	if _lade_tween:
+		_lade_tween.kill()
+		_lade_tween = null
+	if not laedt_nach:
+		return
+	laedt_nach = false
+	if is_inside_tree():
+		_lade_tween = create_tween()
+		_lade_tween.tween_property(self, "_nachlade_dreh", 0.0, 0.12)
+	else:
+		_nachlade_dreh = 0.0
+	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
 ## Reserve und Magazin sind voll (Munitionsschrank bietet dann nichts an).
@@ -263,15 +419,21 @@ func munition_auffuellen() -> void:
 
 
 func _nachladen_fertig() -> void:
-	magazin.nachladen()
+	if not daten.einzeln_laden:
+		magazin.nachladen()
 	laedt_nach = false
+	_lade_tween = null
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+func position_visier() -> Vector3:
+	return _pos_visier
 
 
 ## Position zwischen Hüfte, Visier und Sprint; Schwanken, Wippen, Rückstoß und Nachladekippen.
 func _bewegung(delta: float) -> void:
 	var sprint := 1.0 if spieler.sprintet() else 0.0
-	var ziel_pos := POS_HUEFTE.lerp(POS_VISIER, ease(zielen, -2.0)).lerp(POS_SPRINT, sprint)
+	var ziel_pos := _pos_huefte.lerp(_pos_visier, ease(zielen, -2.0)).lerp(_pos_sprint, sprint)
 	var ziel_rot := Vector3(0, deg_to_rad(3.5) * (1.0 - zielen), 0).lerp(ROT_SPRINT, sprint)
 	position = position.lerp(ziel_pos, 1.0 - exp(-delta * 14.0))
 	rotation = rotation.lerp(ziel_rot, 1.0 - exp(-delta * 10.0))
@@ -287,12 +449,17 @@ func _bewegung(delta: float) -> void:
 	# Rückstoß der Waffe: nach hinten und nach oben kippen, dann zurückfedern
 	_tritt = move_toward(_tritt, 0.0, delta * 9.0)
 	var kick := ease(_tritt, 0.4)
-	_halter.position = wipp + Vector3(0, 0.004, 0.045 * lerpf(1.0, 0.6, zielen)) * kick
+	var schwer := 1.6 if daten.ist_schrot() else 1.0
+	var pump := sin(_pump * PI)
+	var zieh := ease(_zieh, 1.8)
+	_halter.position = wipp + Vector3(0, 0.004, 0.045 * schwer * lerpf(1.0, 0.6, zielen)) * kick
 	_halter.rotation = Vector3(
-		deg_to_rad(9.0 * lerpf(1.0, 0.45, zielen)) * kick + _schwanken.y - deg_to_rad(28.0) * _nachlade_dreh,
+		deg_to_rad(9.0 * schwer * lerpf(1.0, 0.45, zielen)) * kick + _schwanken.y - deg_to_rad(28.0) * _nachlade_dreh
+			- deg_to_rad(45.0) * zieh + deg_to_rad(5.0) * pump,
 		_schwanken.x,
-		_schwanken.x * 0.6 + deg_to_rad(22.0) * _nachlade_dreh)
-	_halter.position.y -= 0.06 * _nachlade_dreh
+		_schwanken.x * 0.6 + deg_to_rad(22.0) * _nachlade_dreh - deg_to_rad(10.0) * zieh)
+	_halter.position.y -= 0.06 * _nachlade_dreh + 0.24 * zieh
+	_halter.position.z += 0.035 * pump
 
 
 func _spiele_klein(strom: AudioStream, tonhoehe: float) -> void:

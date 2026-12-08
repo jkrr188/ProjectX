@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Schnellfeuerpistole"
+beschreibung = "Pistole mit Dauerfeuer"
+art = "pistole"
+schaden = 24.0
+kopf_faktor = 2.0
+feuerrate = 13.0
+magazin = 20
+reserve = 140
+nachladezeit = 1.6
+reichweite_voll = 10.0
+reichweite_null = 32.0
+min_faktor = 0.5
+streuung_huefte = 2.4
+streuung_visier = 0.65
+rueckstoss_hoch = 0.85
+rueckstoss_seite = 0.7
+halbautomatisch = false
+schrot = 1
+schrot_streuung = 0.0
+einzeln_laden = false
+repetieren = false
+preis = 750
+klang = "mp"
+modell = "res://assets/waffen/schnellfeuerpistole.glb"
+skala = 0.108
+halten = Vector3(0.0, 0.0, 0.0)
+visier_abstand = 0.24

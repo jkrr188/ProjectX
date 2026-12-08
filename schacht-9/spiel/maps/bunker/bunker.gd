@@ -3,7 +3,6 @@ extends Node3D
 ## Hauptszene: baut den Forschungsbunker aus dem Grundriss (BunkerPlan), richtet Licht, Nebel und
 ## Wegfindung ein und startet eine Partie im Wellen-Modus.
 
-const PISTOLE := preload("res://waffen/daten/dienstpistole.tres")
 const MUNITION_PREIS := 250
 
 var bau: Bau
@@ -13,6 +12,7 @@ var spieler: Spieler
 var hud: Hud
 var regie: Regie
 var schotte: Array[Schott] = []
+var wandkaeufe: Array[Wandkauf] = []
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
 var umgebung: Environment
@@ -53,7 +53,7 @@ func _ready() -> void:
 	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
 	Klang.vorbereiten()
 	spieler = Spieler.new()
-	spieler.start_waffe = PISTOLE
+	spieler.start_waffe = Steuerung.startwaffe_daten()
 	spieler.position = BunkerPlan.START
 	add_child(spieler)
 	spieler.gestorben.connect(_spieler_gestorben)
@@ -252,18 +252,29 @@ func _einstiege() -> void:
 		einstiege.append(e)
 
 
-## Munitionsschrank: füllt die Reserve der aktuellen Waffe auf.
+## Munitionsschrank: füllt die Reserve der Pistole in der Hand auf (andere Waffen: Munition an ihrer Wand).
 func munitionsschrank(ort: Vector3, normale: Vector3) -> Kaufpunkt:
 	var k := Kaufpunkt.new()
-	k.einrichten("Munition auffüllen", MUNITION_PREIS, konto, 2.2)
+	k.einrichten("Pistolenmunition", MUNITION_PREIS, konto, 2.2)
 	k.position = ort + normale * 0.3 + Vector3(0, 1.3, 0)
 	k.pruefung = func(sp: Spieler) -> String:
+		if sp.waffe and sp.waffe.daten.art != "pistole":
+			return "Nur für Pistolen"
 		return "Munition ist voll" if sp.waffe and sp.waffe.munition_voll() else ""
 	k.benutzt.connect(func(sp: Spieler):
 		sp.waffe.munition_auffuellen()
 		Effekte.klang_bei(self, Klang.kaufen(), k.global_position, -4.0))
 	add_child(k)
 	return k
+
+
+## Waffe an der Wand (Wandkauf); boden liegt auf der Wandlinie, normale zeigt in den Raum.
+func wandkauf(waffe: String, boden: Vector3, normale: Vector3) -> Wandkauf:
+	var w := Wandkauf.new().fuer_waffe(Arsenal.daten(waffe), konto)
+	add_child(w)
+	w.aufhaengen(boden, normale, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	wandkaeufe.append(w)
+	return w
 
 
 ## Hebel im Generatorraum: schaltet den Strom ein (kostenlos, nur einmal).
