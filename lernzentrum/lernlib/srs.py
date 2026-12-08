@@ -107,13 +107,37 @@ def fehler_liste(fach: str | None = None, nur_faellige: bool = True) -> list[dic
     return sorted((f for f in alle if not nur_faellige or f["faellig"] <= jetzt), key=lambda f: f["faellig"])
 
 
-def versuch(fach: str, aufgabe: str, thema: str, richtig: bool, seed=None, wieder: bool = False) -> None:
+def _knapp(wert, grenze: int = 600):
+    """Antworten klein halten: kurze Werte unverändert, lange als gekürzten Text."""
+    roh = wert if isinstance(wert, str) else json.dumps(wert, ensure_ascii=False)
+    if len(roh) <= grenze:
+        return wert
+    return roh[: grenze - 1] + "…"
+
+
+def versuch(fach: str, aufgabe: str, thema: str, richtig: bool, seed=None, wieder: bool = False, **details) -> None:
+    """Einen Versuch merken. details (optional, für den Bericht an Claude): antwort, meldung, quelle,
+    probeklausur, fehler = [{teil|schritt, antwort, gezeigt}] bei geführten Aufgaben."""
     with _lock:
         data = _laden()
         if wieder and aufgabe:
             _fehler_merken(data, fach, aufgabe, seed, bool(richtig))
-        data["versuche"].append({"zeit": dt.datetime.now().isoformat(timespec="seconds"), "fach": fach, "aufgabe": aufgabe,
-                                 "thema": thema, "richtig": bool(richtig)})
+        eintrag = {"zeit": dt.datetime.now().isoformat(timespec="seconds"), "fach": fach, "aufgabe": aufgabe,
+                   "thema": thema, "richtig": bool(richtig)}
+        if seed is not None:
+            eintrag["seed"] = seed
+        for k, v in details.items():
+            if v is None or v is False or (isinstance(v, (str, list)) and not v):
+                continue  # Antwort 0 (erste Option) bleibt erhalten
+            if k == "antwort":
+                v = _knapp(v)
+            elif k == "meldung":
+                v = str(v)[:300]
+            elif k == "fehler":
+                v = [{kk: (_knapp(vv, 300) if kk == "antwort" else vv) for kk, vv in f.items() if kk in ("teil", "schritt", "antwort", "gezeigt")}
+                     for f in v[:20] if isinstance(f, dict)]
+            eintrag[k] = v
+        data["versuche"].append(eintrag)
         data["versuche"] = data["versuche"][-8000:]
         _tag_merken(data)
         _speichern(data)

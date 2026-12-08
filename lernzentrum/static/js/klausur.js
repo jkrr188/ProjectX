@@ -1,5 +1,6 @@
 // Klausur-Tab: Countdown, Probeklausur mit Timer, Trainer, Lernplan mit Fortschritt, Randnotizen fürs Skript.
 import { aufgabeKarte } from "./aufgabe.js";
+import { berichtAbschnitt, berichtKnopf } from "./bericht.js";
 import { fortschrittKarte } from "./blatt.js";
 import { api, el, md, ohneEmoji, speicher, toast } from "./lib.js";
 
@@ -88,6 +89,7 @@ function uebersicht(box, d) {
         d.fach.lernplan ? lernplan(d) : "",
         (kl.trainer || []).length ? training(kl.trainer) : "",
         el("section", { class: "abschnitt" }, el("div", { class: "rand" }, "Stand je Thema"), fortschrittKarte(d)),
+        berichtAbschnitt(id),
         d.fach.randnotizen ? randnotizen(d.fach.randnotizen) : "",
     );
 }
@@ -288,7 +290,7 @@ async function probeklausur(box, d, ctx) {
         const dauer = Math.round((Date.now() - start) / 60000);
         const max = Math.round(maxPunkte * 2) / 2;
         const prozent = (100 * summe) / max;
-        api(`/api/klausur/${id}`, { punkte: summe, max, minuten: dauer, bloecke: [...bloecke.values()] }).catch(() => {});
+        await api(`/api/klausur/${id}`, { punkte: summe, max, minuten: dauer, bloecke: [...bloecke.values()] }).catch(() => {});
         leiste.replaceChildren(el("b", {}, `Ergebnis: ${summe} / ${max} Punkte`), el("span", { style: { flex: 1 } }),
             el("a", { class: "btn sm", href: `#/fach/${id}/klausur` }, "Zur Übersicht"),
             el("button", { class: "btn primary sm", onclick: () => ctx.router() }, "Neue Probeklausur"));
@@ -299,7 +301,9 @@ async function probeklausur(box, d, ctx) {
             el("table", { class: "tabelle", style: { marginTop: "12px" } }, el("tr", {}, el("th", {}, "Block"), el("th", {}, "Punkte"), el("th", {}, "")),
                 [...bloecke.values()].map((b) => el("tr", {}, el("td", { style: { textAlign: "left" } }, b.titel), el("td", {}, `${b.punkte} / ${+b.max.toFixed(1)}`),
                     el("td", {}, b.punkte < b.max && b.generator ? el("a", { href: `#/fach/${id}/ueben/${b.generator}` }, "gezielt üben") : b.punkte >= b.max ? "volle Punkte" : "")))),
-            el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Unten siehst du bei jeder Aufgabe, was richtig war, und die Musterlösung.")));
+            el("div", { class: "muted", style: { marginTop: "10px", fontSize: "13px" } }, "Unten siehst du bei jeder Aufgabe, was richtig war, und die Musterlösung."),
+            el("div", { class: "row", style: { marginTop: "14px" } }, berichtKnopf(id, "Ergebnis für Claude kopieren"),
+                el("span", { class: "muted klein" }, "mit deinen Antworten, zum Einfügen im Chat"))));
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 }

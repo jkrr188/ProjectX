@@ -229,6 +229,12 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .weitere-themen > summary { cursor: pointer; color: var(--leise); font-weight: 500; margin-bottom: 34px; }
 .weitere-themen > summary:hover { color: var(--schrift); }
 
+/* Auswertung für Claude: Vorschau des Textes zum Kopieren */
+.bericht { margin-top: 18px; max-width: var(--lese); }
+.bericht > summary { cursor: pointer; color: var(--leise); font-weight: 500; width: max-content; }
+.bericht > summary:hover { color: var(--schrift); }
+.bericht-text { margin-top: 12px; max-height: 480px; white-space: pre-wrap; word-break: break-word; color: #c9cdd6; background: var(--flaeche); }
+
 /* Die Klausuraufgaben */
 .punkte-tabelle { display: grid; gap: 14px; grid-template-columns: repeat(var(--spalten, 5), minmax(0, 1fr)) minmax(0, 1fr); }
 .pt-spalte {
