@@ -29,6 +29,8 @@ static var empfindlichkeit_visier := GRUND_EMPFINDLICHKEIT * 0.7
 static var grafik_stufe := Grafik.HOCH
 static var schwierigkeit := Wellen.Stufe.NORMAL   ## gilt ab der nächsten Partie bzw. Welle
 static var startwaffe := Arsenal.START            ## Kennung der Waffe, mit der man in jede Map startet
+static var frei := true                           ## freier Modus: Startwaffe mit Aufsätzen und Resonanz aus dem Editor
+static var ausruestung := {}                      ## Kennung → Eintrag aus dem Waffeneditor (siehe Ausruestung)
 static var meldung := ""
 static var meldung_bis := 0
 static var _gefangen_seit := 0
@@ -145,6 +147,31 @@ static func setze_startwaffe(name: String) -> void:
 	_speichern()
 
 
+static func setze_frei(an: bool) -> void:
+	frei = an
+	_speichern()
+
+
+## Ausrüstung einer Waffe aus dem Editor (bereinigt; leer, wenn nichts gewählt).
+static func ausruestung_von(kennung: String) -> Dictionary:
+	return Ausruestung.bereinigen(kennung, ausruestung.get(kennung, {}))
+
+
+static func setze_ausruestung(kennung: String, eintrag: Dictionary) -> void:
+	var e := Ausruestung.bereinigen(kennung, eintrag)
+	if e.aufsaetze.is_empty() and e.resonanz == "":
+		ausruestung.erase(kennung)
+	else:
+		ausruestung[kennung] = e
+	_speichern()
+
+
+## Beim Spawn: im freien Modus bekommt die Startwaffe ihre Ausrüstung aus dem Editor, im normalen bleibt sie nackt.
+static func ausruesten(w: Waffe) -> void:
+	if w and frei:
+		Ausruestung.anwenden(w, ausruestung_von(Arsenal.kennung(w.daten)))
+
+
 ## Daten der gewählten Startwaffe (für Bunker, Grube und Schießstand).
 static func startwaffe_daten() -> WaffenDaten:
 	return Arsenal.daten(startwaffe)
@@ -164,6 +191,13 @@ func _laden() -> void:
 	schwierigkeit = clampi(int(cfg.get_value("partie", "schwierigkeit", Wellen.Stufe.NORMAL)), 0, Wellen.STUFEN_NAMEN.size() - 1)
 	var waffe := str(cfg.get_value("partie", "startwaffe", Arsenal.START))
 	startwaffe = waffe if waffe in Arsenal.ALLE else Arsenal.START
+	frei = bool(cfg.get_value("editor", "frei", true))
+	var gespeichert: Variant = cfg.get_value("editor", "ausruestung", {})
+	ausruestung = {}
+	if gespeichert is Dictionary:
+		for kennung: Variant in gespeichert:
+			if kennung is String and kennung in Arsenal.ALLE:
+				ausruestung[kennung] = Ausruestung.bereinigen(kennung, gespeichert[kennung])
 
 
 static func _speichern() -> void:
@@ -172,4 +206,6 @@ static func _speichern() -> void:
 	cfg.set_value("grafik", "stufe", grafik_stufe)
 	cfg.set_value("partie", "schwierigkeit", schwierigkeit)
 	cfg.set_value("partie", "startwaffe", startwaffe)
+	cfg.set_value("editor", "frei", frei)
+	cfg.set_value("editor", "ausruestung", ausruestung)
 	cfg.save(DATEI)

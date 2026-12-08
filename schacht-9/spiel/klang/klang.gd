@@ -14,6 +14,7 @@ const SCHUSS := {
 	"schrot": {"druck": 48.0, "knall": 26.0, "koerper": 7.0, "dauer": 1.4, "tief": 5.5, "laut": 0.9, "saat": 33},
 	"mp": {"druck": 120.0, "knall": 75.0, "koerper": 22.0, "dauer": 0.5, "tief": 2.4, "laut": 0.62, "saat": 44},
 	"gedaempft": {"druck": 150.0, "knall": 140.0, "koerper": 45.0, "dauer": 0.3, "tief": 1.4, "laut": 0.38, "saat": 71},
+	"resonanz": {"druck": 55.0, "knall": 30.0, "koerper": 6.0, "dauer": 1.5, "tief": 5.0, "laut": 0.85, "saat": 99},
 	"gewehr": {"druck": 75.0, "knall": 48.0, "koerper": 16.0, "dauer": 0.75, "tief": 3.4, "laut": 0.72, "saat": 57},
 }
 
@@ -53,7 +54,57 @@ static func raum_hall() -> void:
 
 static func schuss(art := "pistole") -> AudioStreamWAV:
 	var werte: Dictionary = SCHUSS.get(art, SCHUSS["pistole"])
+	if art == "resonanz":
+		# Stufe 3 der Resonanzkammer: Knall mit singendem Nachhall darüber
+		return _hole(&"schuss_resonanz", func(): return _mischen(_schuss(werte), _gleiten(1.2, 1400.0, 300.0, 0.35)))
 	return _hole(StringName("schuss_" + art), func(): return _schuss(werte))
+
+
+## Klänge der Resonanzen: sog, blitz, echo, splitter, seele, zeit.
+static func resonanz_klang(art: String) -> AudioStreamWAV:
+	return _hole(StringName("resonanz_" + art), func():
+		match art:
+			"sog":
+				return _gleiten(1.4, 90.0, 40.0, 0.6)
+			"blitz":
+				return _mischen(_klick(0.25, 2400.0, 0.8), _gleiten(0.35, 3000.0, 600.0, 0.3))
+			"echo":
+				return _gleiten(0.25, 900.0, 1500.0, 0.25)
+			"splitter":
+				return _mischen(_klick(0.3, 3200.0, 0.9), _gleiten(0.4, 2200.0, 1200.0, 0.25))
+			"seele":
+				return _gleiten(0.6, 300.0, 700.0, 0.3)
+			"zeit":
+				return _gleiten(1.2, 500.0, 120.0, 0.4)
+		return _ton(0.3, 600.0, 0.3, 8.0))
+
+
+## Gleitender Ton von f1 nach f2 (Hz) mit leichtem Schimmer, weich ein- und ausgeblendet.
+static func _gleiten(dauer: float, f1: float, f2: float, staerke: float) -> AudioStreamWAV:
+	var n := int(RATE * dauer)
+	var p := PackedFloat32Array()
+	p.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var f := lerpf(f1, f2, t / dauer)
+		phase += TAU * f / RATE
+		var huelle := smoothstep(0.0, 0.02, t) * (1.0 - smoothstep(dauer * 0.5, dauer, t))
+		p[i] = (sin(phase) * 0.7 + sin(phase * 2.01) * 0.2 + sin(phase * 0.5) * 0.25) * huelle * staerke
+	return _zu_wav(_weich(p))
+
+
+## Zwei Klänge übereinander.
+static func _mischen(a: AudioStreamWAV, b: AudioStreamWAV) -> AudioStreamWAV:
+	var na := a.data.size() / 2
+	var nb := b.data.size() / 2
+	var p := PackedFloat32Array()
+	p.resize(maxi(na, nb))
+	for i in na:
+		p[i] += a.data.decode_s16(i * 2) / 32767.0
+	for i in nb:
+		p[i] += b.data.decode_s16(i * 2) / 32767.0
+	return _zu_wav(p)
 
 
 ## Pumpgun durchladen: Vorderschaft zurück und wieder vor.

@@ -14,6 +14,7 @@ var regie: Regie
 var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
 var werkbank: Werkbank
+var resonanzkammer: Resonanzkammer
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
 var umgebung: Environment
@@ -344,6 +345,18 @@ func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
 	add_child(werkbank)
 	werkbank.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	return werkbank
+
+
+## Resonanzkammer (läuft nur mit Strom); ort = Mitte, blick zeigt zum Pult und zum Spieler.
+func resonanzkammer_aufstellen(ort: Vector3, blick: Vector3) -> Resonanzkammer:
+	resonanzkammer = Resonanzkammer.new()
+	add_child(resonanzkammer)
+	resonanzkammer.aufstellen(bau, ort, blick, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	resonanzkammer.strom_da = func() -> bool: return licht.strom
+	resonanzkammer.fertig.connect(func(w: Waffe):
+		if hud:
+			hud.ansage(w.anzeige_name(), Resonanz.farbe_von(w.resonanz)))
+	return resonanzkammer
 
 
 ## Hebel im Generatorraum: schaltet den Strom ein (kostenlos, nur einmal).

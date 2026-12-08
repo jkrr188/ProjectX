@@ -15,18 +15,28 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   Pistolen: Dienstpistole, Wachpistole, Schnellfeuerpistole, Revolver · Schrot: Pumpgun (lädt Patrone für Patrone,
   repetiert nach jedem Schuss), Doppelflinte · Maschinenpistole · Sturmgewehr (Holzschaft, Dauerfeuer). Schrot verteilt
   8 bis 10 Kugeln, die pro Zombie als ein Treffer zählen. Jede Art hat ihren eigenen Schussklang.
-- **Startwaffe** im Hauptmenü wählen (gilt für alle Maps und wird gespeichert).
+- **Startwaffe** im Hauptmenü wählen (alle Waffen, gilt für alle Maps und wird gespeichert).
+- **Waffeneditor** im Hauptmenü („Anpassen“): links dreht sich die Startwaffe in 3D (mit der Maus drehbar), rechts für
+  jeden der sechs Plätze ein Aufsatz zum Durchblättern, dazu eine Resonanz mit Stufe I–III und die Werte im Vergleich zur
+  nackten Waffe. Die Liste der Waffen kommt aus `Arsenal.ALLE`, neue Waffen tauchen von selbst auf. Der Schalter oben
+  rechts wählt den Spawn: **Frei** (mit Aufsätzen und Resonanz aus dem Editor) oder **Normal** (nackte Startwaffe).
 - **Wandkauf**: Jede Waffe außer der Dienstpistole hängt im Bunker als beleuchtete Tafel an einer Wand (Preis 500 bis
   1400): Wachpistole in der Schachthalle, Pumpgun und Doppelflinte im Lager, Maschinenpistole in der Kantine,
   Schnellfeuerpistole in der Werkstatt, Sturmgewehr im Labor, Revolver im Generatorraum. Mit E kaufen; sind beide Plätze voll, ersetzt die neue Waffe
   die in der Hand. Eine Waffe, die man schon trägt, bekommt an ihrer Tafel Munition zum halben Preis.
   In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit allen Waffen zum freien Nehmen.
 
-- **Werkbank** in der Werkstatt: An einer Lochwand hängen acht Aufsätze für vier Plätze (Optik: Rotpunkt-, Holovisier,
-  Zielfernrohr nur fürs Gewehr · Lauf: Schalldämpfer, langer Lauf · Unterlauf: Griff gegen Rückstoß, Laser für die Hüfte ·
-  großes Magazin), 500 bis 1000 Punkte. Draufschauen und E baut den Aufsatz an die Waffe in der Hand, ohne Menü; ein neuer
+- **Werkbank** in der Werkstatt: An einer Lochwand hängen in zwei Reihen 18 Aufsätze für sechs Plätze (Optik: Rotpunkt-,
+  Holovisier, Zielfernrohr für Gewehr und Revolver · Lauf: Schalldämpfer, langer, kurzer, Präzisions- und schwerer Lauf ·
+  Unterlauf: Griff, Laser mit sichtbarem Strahl · Magazin: groß, Trommel, Schnellwechsel, Gurt · Schaft: Klapp- und
+  Präzisionsschaft · Abzug: Schnell- und Feinabzug), 500 bis 2000 Punkte. Damit lässt sich umbauen: die MP mit schwerem
+  Lauf, Präzisionsschaft und Feinabzug zum Gewehr, das Sturmgewehr mit Kurzlauf, Klappschaft und Schnellabzug fast zur MP. Draufschauen und E baut den Aufsatz an die Waffe in der Hand, ohne Menü; ein neuer
   Aufsatz ersetzt den im selben Platz. Aufsätze sitzen sichtbar an der Waffe. Mit Schalldämpfer hören Zombies einen Schuss
   nur noch 6 statt 30 m weit; das Zielfernrohr vergrößert und zeigt beim Zielen den runden Blick durchs Glas.
+- **Resonanzkammer** neben der Schachthalle (braucht Strom): Waffe in der Hand mit einer von sechs Resonanzen aufladen,
+  Stufe I/II/III für 5000/15000/30000 Punkte. Mehr Schaden und Munition, die Waffe leuchtet in ihrer Farbe, dazu ein Effekt:
+  Singularität (violett, schwarzes Loch saugt an), Überspannung (cyan, Energiebogen springt über), Echo (Geisterschuss),
+  Kristallsaat (grün, Kristalle platzen), Seelenfaden (rot, Kills heilen), Zeitriss (gold, Zeitlupe-Blase).
 - **Map** mit sieben Bereichen, geräumig gebaut (Grundriss um 1,4 gestreckt, Deckenträger in den Hallen): Schachthalle (Start), Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle im Kreis,
   dazu die Werkstatt als Seitenflügel nördlich der Schachthalle
 - **Schachthalle**: In der Mitte steckt ein Förderkorb im Schacht fest, oben im Schacht hängt ein Arbeitslicht (Lichtsäule im
@@ -99,10 +109,10 @@ spiel/
 ├── project.godot · icon.svg · CREDITS.md · export_presets.cfg
 ├── kern/                 was überall gilt: Steuerung (Autoload „Eingabe“, eingabe.gd), Grafikstufen (grafik.gd)
 ├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
-├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Schaden, Rückstoß, Magazin
+├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Ausrüstung aus dem Editor (ausruestung.gd), Schaden, Rückstoß, Magazin
 │   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
-├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd)
+├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd), Resonanzkammer (resonanzkammer.gd, resonanzwahl.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
 │   └── schiessbude/      Spaß-Modus der Zombie-Grube: Nachschub (schiessbude.gd) und Punkte mit Kopfschuss-Serie (wertung.gd)
@@ -111,8 +121,9 @@ spiel/
 │   ├── bunker/           bunker.tscn, bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
 │   ├── grube/            grube.tscn und grube.gd: Zombie-Grube (Galerie, Steg, Kanzel, Geländer mit Sperre)
 │   └── schiessstand/     schiessstand.tscn und schiessstand.gd
+├── magie/                Resonanzen: Werte je Stufe (resonanz.gd), Effekte in der Welt (wirkung.gd)
 ├── tarnung/              Verstecken im Dunkeln: Sichtbarkeit, Erkennungsweite, Lärm, Witterung (tarnung.gd), Licht am Spieler (lichtmesser.gd)
-├── ui/                   Hauptmenü (menue.tscn, Startszene), HUD und Tarnungsanzeige (versteck.gd)
+├── ui/                   Hauptmenü (menue.tscn, Startszene), Waffeneditor (waffeneditor.gd), HUD und Tarnungsanzeige (versteck.gd)
 ├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut
 ├── klang/                Klänge (prozedural und aus assets/klang/)
 ├── assets/               fremde Modelle und Klänge (CC0) nach Verwendung: waffen, gegner, klang, fabrik, station, props

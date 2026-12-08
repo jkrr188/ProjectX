@@ -28,6 +28,8 @@ func _alle() -> void:
 	teste_rueckstoss(pistole)
 	teste_waffen()
 	teste_aufsaetze()
+	teste_resonanz()
+	teste_ausruestung()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -113,7 +115,18 @@ func teste_aufsaetze() -> void:
 		var m := Aufsaetze.modell(id)
 		pruefe(m.find_children("*", "MeshInstance3D", true, false).size() > 0, "%s hat ein Modell" % id)
 		m.free()
-	pruefe(plaetze.size() == 4, "vier Plätze sind belegt")
+	pruefe(plaetze.size() == Aufsaetze.PLAETZE.size(), "jeder Platz hat Aufsätze")
+	# Umbauen: MP wird zum Gewehr, Sturmgewehr fast zur MP
+	var mp_gewehr := Aufsaetze.werte(Arsenal.daten("maschinenpistole"), ["schwerer_lauf", "praezisionsschaft", "feinabzug", "praezisionslauf"].slice(0, 3))
+	var ak_roh := Arsenal.daten("sturmgewehr")
+	pruefe(mp_gewehr.schaden >= ak_roh.schaden and mp_gewehr.halbautomatisch, "MP mit schwerem Lauf und Feinabzug trifft wie ein Gewehr (%.0f)" % mp_gewehr.schaden)
+	var ak_mp := Aufsaetze.werte(ak_roh, ["kurzlauf", "klappschaft", "schnellabzug"])
+	pruefe(ak_mp.feuerrate >= Arsenal.daten("maschinenpistole").feuerrate and ak_mp.streuung_huefte < ak_roh.streuung_huefte * 0.7,
+		"Sturmgewehr mit Kurzlauf, Klappschaft und Schnellabzug feuert wie eine MP (%.1f)" % ak_mp.feuerrate)
+	pruefe(Aufsaetze.werte(Arsenal.daten("maschinenpistole"), ["trommel"]).magazin == 75, "Trommel: 75 Schuss in der MP")
+	pruefe(Aufsaetze.werte(ak_roh, ["gurt"]).magazin == 100, "Gurt: 100 Schuss")
+	var reihen := Werkbank.verteilen(Aufsaetze.ALLE.keys())
+	pruefe(reihen[0].size() + reihen[1].size() == Aufsaetze.ALLE.size() and absi(reihen[0].size() - reihen[1].size()) <= 4, "Werkbank: zwei ähnlich lange Reihen (%d/%d)" % [reihen[0].size(), reihen[1].size()])
 	var mp := Arsenal.daten("maschinenpistole")
 	var ak := Arsenal.daten("sturmgewehr")
 	var pistole := Arsenal.daten("dienstpistole")
@@ -147,6 +160,83 @@ func teste_aufsaetze() -> void:
 			if Aufsaetze.passt(id, Arsenal.daten(kennung)) == "":
 				anzahl += 1
 		pruefe(anzahl >= 4, "an %s passen mindestens vier Aufsätze (%d)" % [kennung, anzahl])
+
+
+## Ausrüstung aus dem Waffeneditor: nur Passendes bleibt, Blättern mit „nichts“, Speicherform.
+func teste_ausruestung() -> void:
+	var e := Ausruestung.bereinigen("dienstpistole", {"aufsaetze": ["rotpunkt", "holo", "griff", "gibt_es_nicht", "laser", 7],
+		"resonanz": "echo", "stufe": 9})
+	pruefe(e.aufsaetze == ["holo", "laser"], "Editor: eine Optik, kein Griff an der Pistole (%s)" % [e.aufsaetze])
+	pruefe(e.resonanz == "echo" and e.stufe == Resonanz.STUFEN, "Editor: Stufe wird begrenzt")
+	pruefe(Ausruestung.bereinigen("pumpgun", "Unsinn") == {"aufsaetze": [], "resonanz": "", "stufe": 0}, "Editor: kaputter Eintrag wird leer")
+	pruefe(Ausruestung.bereinigen("pumpgun", {"resonanz": "zauber", "stufe": 2}).resonanz == "", "Editor: unbekannte Resonanz fällt weg")
+	pruefe(Ausruestung.bereinigen("pumpgun", {"resonanz": "echo", "stufe": 0}).resonanz == "", "Editor: Resonanz braucht Stufe")
+	var mp := Arsenal.daten("maschinenpistole")
+	pruefe(Ausruestung.auswahl("magazin", mp) == ["magazin_gross", "trommel", "schnellwechsel", "gurt"], "Editor: alle Magazine für die MP")
+	pruefe(Ausruestung.auswahl("schaft", Arsenal.daten("dienstpistole")).is_empty(), "Editor: kein Schaft für Pistolen")
+	for kennung: String in Arsenal.ALLE:
+		var d := Arsenal.daten(kennung)
+		if d.get("sonder"):
+			continue   # Sonderwaffen (Rohrpost) nehmen keine Aufsätze
+		var zahl := 0
+		for platz: String in Aufsaetze.PLAETZE:
+			zahl += Ausruestung.auswahl(platz, d).size()
+		pruefe(zahl > 0, "Editor: %s hat Aufsätze zur Wahl" % d.name)
+	pruefe(Ausruestung.blaettern(["a", "b"], "", 1) == "a" and Ausruestung.blaettern(["a", "b"], "b", 1) == "", "Editor: Blättern vorwärts mit „nichts“")
+	pruefe(Ausruestung.blaettern(["a", "b"], "", -1) == "b", "Editor: Blättern rückwärts")
+	var liste := Ausruestung.belegen(["rotpunkt", "griff"], "optik", "holo")
+	pruefe(liste.has("holo") and not liste.has("rotpunkt") and liste.has("griff"), "Editor: Platz neu belegen")
+	pruefe(Ausruestung.belegen(liste, "unterlauf", "") == ["holo"], "Editor: Aufsatz abnehmen")
+	pruefe(Ausruestung.am_platz(liste, "unterlauf") == "griff" and Ausruestung.am_platz(liste, "schaft") == "", "Editor: Aufsatz am Platz")
+	pruefe(Ausruestung.zusammenfassung({"aufsaetze": ["rotpunkt"], "resonanz": "zeitriss", "stufe": 2}) == "Rotpunktvisier · Zeitriss II",
+		"Editor: Kurzfassung fürs Menü")
+	# Speicherform: übersteht ConfigFile
+	var cfg := ConfigFile.new()
+	cfg.set_value("editor", "ausruestung", {"sturmgewehr": e})
+	var wieder := ConfigFile.new()
+	wieder.parse(cfg.encode_to_text())
+	var zurueck: Variant = wieder.get_value("editor", "ausruestung", {})
+	pruefe(zurueck is Dictionary and Ausruestung.bereinigen("sturmgewehr", zurueck.sturmgewehr).resonanz == "echo", "Editor: Ausrüstung lässt sich speichern")
+
+
+func teste_resonanz() -> void:
+	pruefe(Resonanz.ARTEN.size() == 6, "sechs Resonanzen")
+	var farben := {}
+	for art: String in Resonanz.ARTEN:
+		farben[Resonanz.farbe_von(art).to_html()] = true
+		pruefe(Resonanz.name_von(art) != "" and Resonanz.ARTEN[art].info != "", "%s hat Name und Beschreibung" % art)
+	pruefe(farben.size() == 6, "jede Resonanz hat ihre eigene Farbe")
+	pruefe(Resonanz.PREISE == [5000, 15000, 30000], "Stufen kosten 5000, 15000, 30000")
+	pruefe(Resonanz.naechste_stufe("", 0, "echo") == 1 and Resonanz.naechste_stufe("echo", 1, "echo") == 2
+		and Resonanz.naechste_stufe("echo", 3, "echo") == 0 and Resonanz.naechste_stufe("echo", 2, "zeitriss") == 1,
+		"Kammer: gleiche Resonanz steigt, andere beginnt bei 1, nach 3 ist Schluss")
+	pruefe(Resonanz.waffen_name("Sturmgewehr", "singularitaet", 2) == "Sturmgewehr · Singularität II", "Name der aufgeladenen Waffe")
+	pruefe(Resonanz.waffen_name("Revolver", "", 0) == "Revolver", "ohne Resonanz bleibt der Name")
+	var mp := Arsenal.daten("maschinenpistole")
+	var w := Aufsaetze.werte(mp, [])
+	Resonanz.verstaerken(w, "echo", 1)
+	pruefe(is_equal_approx(w.schaden, mp.schaden * 2.0) and w.magazin > mp.magazin and w.reserve > mp.reserve, "Stufe 1: doppelter Schaden, mehr Munition")
+	var w3 := Aufsaetze.werte(mp, [])
+	Resonanz.verstaerken(w3, "echo", 3)
+	pruefe(w3.schaden > w.schaden and w3.klang == "resonanz" and Klang.SCHUSS.has("resonanz"), "Stufe 3: stärker und eigener Schussklang")
+	for stufe in [1, 2, 3]:
+		pruefe(float(Resonanz.singularitaet(stufe).chance) > 0.0 and float(Resonanz.zeitriss(stufe).faktor) < 1.0, "Werte für Stufe %d" % stufe)
+	pruefe(float(Resonanz.echo(3).anteil) > float(Resonanz.echo(1).anteil) and float(Resonanz.seelenfaden(3).heilung) > float(Resonanz.seelenfaden(1).heilung),
+		"höhere Stufen wirken stärker")
+	var l := Resonanz.aufladen(0, 1)
+	for i in int(Resonanz.ueberspannung(1).ladung) - 2:
+		l = Resonanz.aufladen(l[0], 1)
+	pruefe(not l[1], "Überspannung lädt erst auf")
+	l = Resonanz.aufladen(l[0], 1)
+	pruefe(l[1] and l[0] == 0, "… und entlädt sich nach %d Treffern" % int(Resonanz.ueberspannung(1).ladung))
+	for art in ["sog", "blitz", "echo", "splitter", "seele", "zeit"]:
+		pruefe(Klang.resonanz_klang(art).data.size() > 1000, "Klang %s" % art)
+	var g := Gesundheit.new()
+	g.schaden(50.0)
+	g.heilen(20.0)
+	pruefe(is_equal_approx(g.wert, 70.0), "Seelenfaden heilt sofort")
+	g.heilen(500.0)
+	pruefe(g.wert == Gesundheit.MAX, "nicht über das Maximum")
 
 
 func teste_wellen(p: WaffenDaten) -> void:

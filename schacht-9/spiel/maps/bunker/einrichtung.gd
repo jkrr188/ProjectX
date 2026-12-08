@@ -309,6 +309,7 @@ func _versuchsstand(ort: Vector3) -> void:
 	Bau.ausblenden(strahler)
 	bau.wurzel.add_child(strahler)
 	licht.am_netz(strahler)
+	bunker.resonanzkammer_aufstellen(ort + Vector3(0, 0, -0.5), BunkerPlan.PLAETZE.upgrade_maschine.blick)
 
 
 ## Platz für die Werkbank: Lochwand mit Werkzeug an der Wand, Markierung am Boden, Lampe darüber.
