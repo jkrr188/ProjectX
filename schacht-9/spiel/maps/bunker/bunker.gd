@@ -175,6 +175,7 @@ func _raum(i: int) -> void:
 	for seite in BunkerPlan.seiten(r):
 		_wand(i, seite, stil)
 	if not raum.get("gang", false):
+		_traeger(r, h, raum.get("deckenloch", Rect2()))
 		var sonde := ReflectionProbe.new()
 		sonde.size = Vector3(r.size.x, h, r.size.y)
 		sonde.position = mitte + Vector3(0, h / 2.0, 0)
@@ -184,6 +185,27 @@ func _raum(i: int) -> void:
 		sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		add_child(sonde)
 		_sonden.append(sonde)
+
+
+## Stahlträger unter der Decke quer über die kürzere Seite, etwa alle 5 m, dazu Eckpfeiler. Gliedert große
+## Räume und wirft im Licht der Lampen Schatten. Über einem Deckenloch bleibt die Stelle frei.
+func _traeger(r: Rect2, h: float, loch: Rect2) -> void:
+	var stahl := Stoffe.metall(Color(0.22, 0.23, 0.23), 0.55, 0.8)
+	var quer_x := r.size.x <= r.size.y   # Träger laufen entlang x und folgen einander in z
+	var laenge := r.size.y if quer_x else r.size.x
+	var anzahl := maxi(int(round(laenge / 5.0)) - 1, 1)
+	for k in anzahl:
+		var t := (k + 1) * laenge / (anzahl + 1)
+		var ort := Vector3(r.get_center().x, h - 0.22, r.position.y + t) if quer_x else Vector3(r.position.x + t, h - 0.22, r.get_center().y)
+		var groesse := Vector3(r.size.x, 0.44, 0.3) if quer_x else Vector3(0.3, 0.44, r.size.y)
+		var streifen := Rect2(ort.x - groesse.x / 2.0, ort.z - groesse.z / 2.0, groesse.x, groesse.z)
+		if loch.size != Vector2.ZERO and streifen.intersects(loch.grow(0.3)):
+			continue
+		bau.block(ort, groesse, stahl, false)
+		bau.block(ort + Vector3(0, -0.2, 0), Vector3(groesse.x + 0.0, 0.04, groesse.z + 0.0) * (Vector3(1, 1, 1.6) if quer_x else Vector3(1.6, 1, 1)), stahl, false, 0.0, false)
+	for x in [r.position.x + 0.25, r.end.x - 0.25]:
+		for z in [r.position.y + 0.25, r.end.y - 0.25]:
+			bau.block(Vector3(x, h / 2.0, z), Vector3(0.5, h, 0.5), Stoffe.beton(Color(0.3, 0.3, 0.29), 0.9, 0.4))
 
 
 ## Decke über dem Rechteck r, mit Loch (z. B. für den Förderschacht der Schachthalle).

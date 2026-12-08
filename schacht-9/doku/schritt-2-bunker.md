@@ -21,7 +21,13 @@ ein Loch in der Decke (`deckenloch` in `RAEUME`, Lage in `BunkerPlan.SCHACHT`) 1
 für den Spieler (Ebene 16), Schüsse gehen hindurch. Die Werkstatt hält in `BunkerPlan.PLAETZE` je einen Platz für Upgrade-Maschine und
 Werkbank frei. Sie liegt auf Render-Ebene 11, weil Ebene 10 den Zombies gehört (`Bunker.ebene_von`).
 
-Meter, Boden auf y = 0, Norden ist −z. Alles steht in `spiel/maps/bunker/plan.gd`:
+Meter, Boden auf y = 0, Norden ist −z.
+
+**Rohmaß und Streckung:** Der Grundriss und die Einrichtung sind in einem Rohmaß notiert (`RAEUME_ROH`, `EINSTIEGE_ROH`, die
+Koordinaten in `einrichtung.gd`). Im Spiel wird alles um `BunkerPlan.SKALA` (1,4) gestreckt: Räume, Gänge und Abstände wachsen, Möbel,
+Türen und Höhen bleiben gleich groß. `BunkerPlan.strecken()` rechnet einen Ort um und lässt dabei alles, was nah an einer Wand steht
+(bis 1,2 m), an seiner Wand. In `einrichtung.gd` stehen Orte als `_s(Vector3(...))`, Versätze innerhalb eines Möbels bleiben ungestreckt.
+Große Räume bekommen von selbst Deckenträger und Eckpfeiler (`Bunker._traeger`). Alles steht in `spiel/maps/bunker/plan.gd`:
 
 | Konstante | Inhalt |
 |---|---|
