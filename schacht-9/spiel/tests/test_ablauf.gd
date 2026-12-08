@@ -157,7 +157,7 @@ func _weg_erreicht(b: Bunker, von: Vector3, nach: Vector3) -> bool:
 
 
 func teste_schott(b: Bunker) -> void:
-	var lager := Vector3(-24, 0, 3)
+	var lager := BunkerPlan.strecken(Vector3(-24, 0, 3))
 	await warte(0.3)
 	pruefe(not _weg_erreicht(b, BunkerPlan.START, lager), "geschlossenes Schott versperrt den Weg ins Lager")
 	var schott: Schott = null
@@ -194,7 +194,7 @@ func teste_schachthalle(b: Bunker) -> void:
 		laenge += weg[i].distance_to(weg[i - 1])
 	pruefe(laenge > 7.0, "Zombies laufen um den Korb herum statt hindurch (%.1f m)" % laenge)
 	# Werkstatt: zu, bis das Schott gekauft ist; dann erreichbar, die freien Plätze stehen nicht zu
-	var werkstatt := Vector3(0, 0, -9)
+	var werkstatt := BunkerPlan.strecken(Vector3(0, 0, -9))
 	pruefe(not _weg_erreicht(b, BunkerPlan.START, werkstatt), "Werkstatt ist am Anfang zu")
 	var schott: Schott = null
 	for s in b.schotte:
@@ -414,12 +414,12 @@ func teste_verstecken(b: Bunker) -> void:
 	if b.hud.versteck:
 		pruefe(b.hud.versteck.size == b.hud.versteck.get_viewport_rect().size, "Tarnungsanzeige füllt das Bild (%s)" % b.hud.versteck.size)
 	# Licht im Bunker: unter den Hängelampen der Schachthalle hell, hinten im Lager dunkel
-	sp.global_position = Vector3(-4.4, 0.05, 9.0)
+	sp.global_position = BunkerPlan.strecken(Vector3(-4.4, 0.05, 9.0))
 	sp.reset_physics_interpolation()
 	await warte(0.4)
 	var hell := sp.tarnung.licht
 	var s_hell := sp.tarnung.sichtbarkeit
-	sp.global_position = Vector3(-33.0, 0.05, -5.0)
+	sp.global_position = BunkerPlan.strecken(Vector3(-33.0, 0.05, -5.0))
 	sp.reset_physics_interpolation()
 	await warte(0.4)
 	pruefe(hell > 0.5 and sp.tarnung.licht < hell * 0.2, "Schachthalle hell, Ecke im Lager dunkel (%.2f / %.2f)" % [hell, sp.tarnung.licht])
@@ -459,11 +459,11 @@ func teste_verstecken(b: Bunker) -> void:
 	var versteckt := Tarnung.berechne(0.0, true, 0.0)
 	var sichtbar := Tarnung.berechne(2.0, false, Spieler.TEMPO_GEHEN)
 	# 1) versteckt: ein suchender Zombie läuft in 3 m Abstand vorbei
-	_spieler_hin(sp, Vector3(3.5, 0.05, 6.0), versteckt, true)
-	var z := _sucher(b, Vector3(-5.0, 0.05, 3.0))
+	_spieler_hin(sp, BunkerPlan.strecken(Vector3(3.5, 0.05, 6.0)), versteckt, true)
+	var z := _sucher(b, BunkerPlan.strecken(Vector3(-5.0, 0.05, 3.0)))
 	pruefe(z.zustand == Zombie.Zustand.SUCHEN, "ohne Sicht auf den Spieler sucht der Zombie")
-	z.suchen_bei(Vector3(5.5, 0, 3.0), 0)
-	var vorbei := await warte_bis(func(): return z.global_position.x > 4.5, 25.0)
+	z.suchen_bei(BunkerPlan.strecken(Vector3(5.5, 0, 3.0)), 0)
+	var vorbei := await warte_bis(func(): return z.global_position.x > BunkerPlan.strecken(Vector3(5.5, 0, 3.0)).x - 1.0, 25.0)
 	pruefe(vorbei, "Zombie läuft an der Stelle vorbei (x = %.1f)" % z.global_position.x)
 	pruefe(z.zustand == Zombie.Zustand.SUCHEN and z.aufmerksamkeit < 1.0, "versteckt im Dunkeln: Zombie läuft weiter")
 	pruefe(not sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt nicht „Entdeckt“")
@@ -474,22 +474,22 @@ func teste_verstecken(b: Bunker) -> void:
 	pruefe(sp.tarnung.gejagt(sp.tarnung.uhr), "HUD zeigt „Entdeckt“")
 	# 3) wieder versteckt und weit weg: er verliert die Spur und sucht an der letzten Stelle
 	var letzte := sp.global_position
-	_spieler_hin(sp, Vector3(-5.5, 0.05, 10.5), versteckt, true)
+	_spieler_hin(sp, BunkerPlan.strecken(Vector3(-5.5, 0.05, 10.5)), versteckt, true)
 	pruefe(await warte_bis(func(): return z.zustand == Zombie.Zustand.SUCHEN, Tarnung.VERLIEREN + 3.0), "aus den Augen: Zombie verliert den Spieler")
 	pruefe(z.spur.distance_to(letzte) < 6.0, "er sucht dort, wo er ihn zuletzt gesehen hat")
 	z.zurueckziehen()
 	# 4) direkt daneben hilft kein Schatten
-	_spieler_hin(sp, Vector3(3.5, 0.05, 6.0), versteckt, true)
-	var nah := _sucher(b, Vector3(3.5, 0.05, 7.1))
-	nah.suchen_bei(Vector3(3.5, 0, 9.0), 0)
+	_spieler_hin(sp, BunkerPlan.strecken(Vector3(3.5, 0.05, 6.0)), versteckt, true)
+	var nah := _sucher(b, BunkerPlan.strecken(Vector3(3.5, 0.05, 7.1)))
+	nah.suchen_bei(BunkerPlan.strecken(Vector3(3.5, 0, 9.0)), 0)
 	pruefe(await warte_bis(func(): return nah.zustand == Zombie.Zustand.JAGEN, 2.0), "direkt neben dem Zombie wird man entdeckt, auch im Dunkeln")
 	nah.zurueckziehen()
 	# 5) Lärm: ein Schuss lockt Zombies in Hörweite an, nahe wissen genau Bescheid
-	_spieler_hin(sp, Vector3(5.0, 0.05, 9.0), versteckt, true)
-	var fern := _sucher(b, Vector3(-5.5, 0.05, 1.5))
-	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
-	var dicht := _sucher(b, Vector3(3.0, 0.05, 6.5))
-	dicht.suchen_bei(Vector3(3.0, 0, 4.0), 0)
+	_spieler_hin(sp, BunkerPlan.strecken(Vector3(5.0, 0.05, 9.0)), versteckt, true)
+	var fern := _sucher(b, BunkerPlan.strecken(Vector3(-5.5, 0.05, 1.5)))
+	fern.suchen_bei(BunkerPlan.strecken(Vector3(-6.0, 0, 1.0)), 0)
+	var dicht := _sucher(b, BunkerPlan.strecken(Vector3(3.0, 0.05, 6.5)))
+	dicht.suchen_bei(BunkerPlan.strecken(Vector3(3.0, 0, 4.0)), 0)
 	await warte(0.3)
 	pruefe(fern.zustand == Zombie.Zustand.SUCHEN and dicht.zustand == Zombie.Zustand.SUCHEN, "vor dem Schuss suchen beide")
 	Tarnung.laerm(b.get_tree(), sp.global_position, Tarnung.LAERM_SCHUSS)
@@ -499,7 +499,7 @@ func teste_verstecken(b: Bunker) -> void:
 	dicht.zurueckziehen()
 	# 6) ein Treffer verrät den Schützen
 	fern.alarmiert = false
-	fern.suchen_bei(Vector3(-6.0, 0, 1.0), 0)
+	fern.suchen_bei(BunkerPlan.strecken(Vector3(-6.0, 0, 1.0)), 0)
 	fern.treffer(5.0, &"koerper", fern.global_position, Vector3.FORWARD)
 	pruefe(fern.zustand == Zombie.Zustand.JAGEN, "getroffen: Zombie weiß, wo der Spieler ist")
 	fern.zurueckziehen()

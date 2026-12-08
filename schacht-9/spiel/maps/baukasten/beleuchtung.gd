@@ -30,7 +30,7 @@ func _init(baukasten: Bau) -> void:
 
 ## Neonröhre unter der Decke. am_netz: erst mit Strom an. quer: Röhre entlang x statt z.
 func neonroehre(ort: Vector3, quer := false, schatten := false, flackert := false, am_netz := true,
-		farbe := WEISS, energie := 2.4, reichweite := 9.0) -> OmniLight3D:
+		farbe := WEISS, energie := 2.6, reichweite := 11.0) -> OmniLight3D:
 	var drehung := 90.0 if quer else 0.0
 	var halter := bau.block(ort + Vector3(0, 0.1, 0), Vector3(0.22, 0.06, 1.7), Stoffe.metall(Color(0.25, 0.25, 0.26), 0.5), false, drehung, false)
 	halter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -91,7 +91,7 @@ func haengelampe(ort: Vector3, schatten := false, flackert := false, energie := 
 	licht.rotation_degrees = Vector3(-90, 0, 0)
 	licht.light_color = WARM
 	licht.light_energy = energie
-	licht.spot_range = 12.0
+	licht.spot_range = 14.0
 	licht.spot_angle = winkel
 	licht.spot_attenuation = 1.1
 	licht.light_size = 0.15
