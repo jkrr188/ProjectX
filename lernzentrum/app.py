@@ -20,7 +20,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
-from lernlib import aufgaben, automaten, c_lab, ki, linalg, material, pruefen, srs
+from lernlib import aufgaben, automaten, bericht, c_lab, ki, linalg, material, pruefen, srs
 from lernlib.form import EingabeFehler, tex_matrix
 
 ROOT = Path(__file__).resolve().parent
@@ -191,7 +191,15 @@ def api_pruefen():
     einzelschritt = isinstance(antwort, dict) and (("teil" in antwort and a["check"]["typ"] == "schritte")
                                                     or ("schritt" in antwort and a["check"]["typ"] == "konvergenz"))
     if not ergebnis.get("eingabefehler") and not ergebnis.get("selbst") and not einzelschritt:
-        srs.versuch(fach_id, aufgabe_id, thema, ergebnis["richtig"], seed=seed, wieder=wieder)
+        # Klausur-Modus geführter Aufgaben: welche Teile falsch waren, für den Bericht an Claude
+        fehler = None
+        if isinstance(antwort, dict) and isinstance(antwort.get("alle"), list) and ergebnis.get("teile"):
+            alle = antwort["alle"]
+            fehler = [{"teil": i, "antwort": alle[i] if i < len(alle) else None} for i, t in enumerate(ergebnis["teile"]) if not t.get("richtig")]
+        srs.versuch(fach_id, aufgabe_id, thema, ergebnis["richtig"], seed=seed, wieder=wieder,
+                    antwort=None if fehler else antwort, meldung=ergebnis.get("meldung", ""), fehler=fehler,
+                    quelle="generator" if d.get("generator") else "quiz" if d.get("quiz") else "sheet",
+                    probeklausur=bool(d.get("klausur")))
     return jsonify(ergebnis)
 
 
@@ -201,8 +209,18 @@ def api_selbst():
     d = request.get_json(silent=True) or {}
     fach(d.get("fach", ""))
     seed = d.get("seed") if isinstance(d.get("seed"), int) else None
-    srs.versuch(d["fach"], d.get("aufgabe", ""), d.get("thema", ""), bool(d.get("richtig")), seed=seed, wieder=True)
+    fehler = d.get("fehler") if isinstance(d.get("fehler"), list) else None
+    quelle = d.get("quelle") if d.get("quelle") in ("generator", "sheet", "quiz") else None
+    srs.versuch(d["fach"], d.get("aufgabe", ""), d.get("thema", ""), bool(d.get("richtig")), seed=seed, wieder=True,
+                antwort=d.get("antwort"), fehler=fehler, quelle=quelle, selbst=bool(d.get("selbst")))
     return jsonify(ok=True)
+
+
+@app.get("/api/bericht/<fach_id>")
+def api_bericht(fach_id):
+    """Auswertung als reiner Text zum Kopieren – für ein Gespräch mit Claude über die Schwachstellen."""
+    info = fach(fach_id)
+    return jsonify(text=bericht.bericht(info, sheets(fach_id), _json(FAECHER / fach_id / "quiz.json", [])))
 
 
 @app.get("/api/fehler")

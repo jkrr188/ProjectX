@@ -26,9 +26,16 @@ export function aufgabeKarte(a, o) {
 }
 
 function pruefBody(a, o, antwort) {
-    if (o.quelle === "generator") return { generator: a.id, seed: a.seed, antwort };
-    if (o.quelle === "quiz") return { fach: o.fach, quiz: a.id, antwort };
-    return { fach: o.fach, aufgabe: a.id, antwort };
+    const klausur = o.klausur || undefined; // nur für die Auswertung: Versuch stammt aus einer Probeklausur
+    if (o.quelle === "generator") return { generator: a.id, seed: a.seed, antwort, klausur };
+    if (o.quelle === "quiz") return { fach: o.fach, quiz: a.id, antwort, klausur };
+    return { fach: o.fach, aufgabe: a.id, antwort, klausur };
+}
+
+/** Gesamtergebnis einer geführten Aufgabe melden – mit den falschen Schritten für die Auswertung. */
+function ergebnisMelden(a, o, richtig, fehler) {
+    return api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig, fehler,
+        quelle: o.quelle === "generator" ? "generator" : "sheet" }).catch(() => {});
 }
 
 const meldungBox = (r, extra = "") => {
@@ -130,7 +137,8 @@ function rahmen(karte, a, o, cfg) {
     }
 
     async function selbst(ok) {
-        await api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok }).catch(() => {});
+        await api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok, selbst: true,
+            quelle: o.quelle === "generator" ? "generator" : "sheet" }).catch(() => {});
         toast(ok ? "Stark – weiter so!" : "Gut, dass du es merkst – die Aufgabe kommt wieder dran.");
         if (o.onNaechste) o.onNaechste();
     }
@@ -238,7 +246,7 @@ function schritteKarte(karte, a, o) {
     const teile = a.teile || [];
     const checks = a.check?.teile || [];
     let aktiv = 0, fehler = 0;
-    const getter = [], boxen = [];
+    const getter = [], boxen = [], falsch = [];
     const liste = el("div", { class: "teile" });
     karte.append(liste);
 
@@ -292,7 +300,7 @@ function schritteKarte(karte, a, o) {
             boxen[i]._rueck.replaceChildren(meldungBox(r, erkl));
             if (r.eingabefehler) return;
             if (r.richtig) weiterschalten(i);
-            else fehler++;
+            else { fehler++; falsch.push({ teil: i, antwort: getter[i]() }); }
         } catch (e) {
             boxen[i]._rueck.replaceChildren(el("div", { class: "rueckmeldung bad" }, e.message));
         }
@@ -301,6 +309,7 @@ function schritteKarte(karte, a, o) {
     function teilZeigen(i) {
         if (i !== aktiv) return;
         fehler++;
+        falsch.push({ teil: i, gezeigt: true });
         boxen[i]._rueck.replaceChildren(el("div", { class: "rueckmeldung info", style: { marginTop: "12px" } },
             md("**Lösung dieses Schritts:** " + (teile[i].loesung || "–") + (teile[i].erklaerung ? "\n\n" + teile[i].erklaerung : ""), "span")));
         weiterschalten(i);
@@ -310,7 +319,7 @@ function schritteKarte(karte, a, o) {
         const ok = fehler === 0;
         fertigBox.replaceChildren(el("div", { class: `rueckmeldung ${ok ? "ok" : "info"}`, style: { marginTop: "14px" } },
             ok ? "Alle Schritte auf Anhieb richtig – der Beweis steht." : `Geschafft (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} bzw. gezeigte Schritte). Unten der komplette Beweis zum Vergleich.`));
-        api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: ok }).catch(() => {});
+        ergebnisMelden(a, o, ok, falsch);
         o.onErgebnis && o.onErgebnis(ok);
         ui.geloestMarkieren(true);
     }
@@ -336,6 +345,7 @@ function konvergenzKarte(karte, a, o) {
     const kriterien = a.eingabe?.kriterien || [];
     const ergebnisse = a.eingabe?.ergebnisse || [];
     let gewaehlt = null, fehler = 0;
+    const falsch = [];
     const phase1 = el("div", { class: "teil" }, el("div", { class: "teil-kopf" }, el("span", { class: "teil-nr" }, "1"), el("b", {}, "Welches Kriterium wendest du an?")));
     const phase2 = el("div", { class: "teil gesperrt" }, el("div", { class: "teil-kopf" }, el("span", { class: "teil-nr" }, "2"), el("b", {}, "Kenngröße ausrechnen")));
     const phase3 = el("div", { class: "teil gesperrt" }, el("div", { class: "teil-kopf" }, el("span", { class: "teil-nr" }, "3"), el("b", {}, "Ergebnis")));
@@ -359,6 +369,7 @@ function konvergenzKarte(karte, a, o) {
                 zeigePhase2(r.frage);
             } else {
                 fehler++;
+                falsch.push({ schritt: "kriterium", antwort: k.id });
                 b.classList.add("falsch");
                 b.disabled = true;
                 r1.replaceChildren(el("div", { class: "rueckmeldung bad", style: { marginTop: "12px" } }, md(r.meldung || "Passt hier nicht.", "span"),
@@ -380,11 +391,11 @@ function konvergenzKarte(karte, a, o) {
                 feld.querySelectorAll("input").forEach((x) => (x.disabled = true));
                 knopfReihe.remove();
                 zeigePhase3();
-            } else fehler++;
+            } else { fehler++; falsch.push({ schritt: "wert", antwort: hole() }); }
         };
         const knopfReihe = el("div", { class: "row", style: { marginTop: "8px" } },
             el("button", { class: "btn primary sm", type: "button", onclick: pruefe }, "Prüfen"),
-            el("button", { class: "btn ghost sm", type: "button", onclick: () => { fehler++; const k = a.check?.kriterien?.[gewaehlt] || {};
+            el("button", { class: "btn ghost sm", type: "button", onclick: () => { fehler++; falsch.push({ schritt: "wert", gezeigt: true }); const k = a.check?.kriterien?.[gewaehlt] || {};
                 r2.replaceChildren(el("div", { class: "rueckmeldung info", style: { marginTop: "12px" } },
                     md("**Richtig wäre:** $" + (k.wert_tex || k.bereich_tex || k.wert || "") + "$" + (k.nach_wert ? "\n\n" + k.nach_wert : ""), "span")));
                 feld.querySelectorAll("input").forEach((x) => (x.disabled = true)); knopfReihe.remove(); zeigePhase3(); } }, "Zeigen"));
@@ -403,11 +414,12 @@ function konvergenzKarte(karte, a, o) {
                     b.classList.add("richtig");
                     box.querySelectorAll(".option").forEach((x) => (x.disabled = true));
                     r3.replaceChildren(el("div", { class: "rueckmeldung ok", style: { marginTop: "12px" } }, fehler ? `Richtig. (${fehler} Fehlversuch${fehler === 1 ? "" : "e"} unterwegs)` : "Komplett richtig!"));
-                    api("/api/selbst", { fach: o.fach, aufgabe: a.id, seed: a.seed, thema: a.thema, richtig: fehler === 0 }).catch(() => {});
+                    ergebnisMelden(a, o, fehler === 0, falsch);
                     o.onErgebnis && o.onErgebnis(fehler === 0);
                     ui.geloestMarkieren(true);
                 } else {
                     fehler++;
+                    falsch.push({ schritt: "ergebnis", antwort: e.id });
                     b.classList.add("falsch");
                     b.disabled = true;
                     r3.replaceChildren(meldungBox({ ...r, meldung: "Das stimmt nicht – überlege nochmal, was dein Kriterium aussagt." }));

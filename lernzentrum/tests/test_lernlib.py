@@ -194,6 +194,37 @@ def test_linalg():
     assert linalg.mult(L, U) == linalg.M([[2, 1], [4, 5]])
 
 
+def test_bericht():
+    """Auswertung für Claude: gespeicherte Antworten landen lesbar im Text, auch mit alten Einträgen ohne Details."""
+    import datetime as dt
+    import tempfile
+
+    from lernlib import bericht, srs
+    alt = srs.DATEI
+    srs.DATEI = Path(tempfile.mkdtemp()) / "fortschritt.json"
+    try:
+        info = json.loads((ROOT / "faecher" / "analysis" / "fach.json").read_text(encoding="utf-8"))
+        quiz = json.loads((ROOT / "faecher" / "analysis" / "quiz.json").read_text(encoding="utf-8"))
+        q = quiz[0]
+        srs.versuch("analysis", "ana.kl_reihen", "Reihen", False)  # alter Eintrag ohne Antwort
+        srs.versuch("analysis", q["id"], q["thema"], False, wieder=True, antwort=0, quelle="quiz")
+        srs.versuch("analysis", "ana.kl_grenzwerte", "Folgen und Grenzwerte", False, seed=3, wieder=True, quelle="generator",
+                    fehler=[{"teil": 1, "antwort": "17"}, {"teil": 2, "gezeigt": True}])
+        srs.versuch("analysis", "ana.konvergenz", "Reihen", False, seed=5, wieder=True, quelle="generator",
+                    fehler=[{"schritt": "kriterium", "antwort": "quotient"}])
+        jetzt = dt.datetime.fromisoformat(info["klausur"]["datum"] + "T09:00")
+        t = bericht.bericht(info, [], quiz, jetzt=jetzt)
+        assert "## Ergebnisse je Klausuraufgabe" in t and "(heute)" in t
+        assert f"„{q['optionen'][0]}“" in t, "Quiz-Antwort als Optionstext"
+        assert "Teil 2:" in t and "meine Antwort: 17" in t and "Schritt anzeigen lassen" in t
+        assert "Falsches Kriterium gewählt" in t
+        assert "vier Reihen mit Kriterium" in t, "alter Eintrag zählt bei den Aufgabentypen mit"
+        assert t.rstrip().endswith("verbleibenden Zeit konzentrieren soll.")
+        assert len(t) < 20000
+    finally:
+        srs.DATEI = alt
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

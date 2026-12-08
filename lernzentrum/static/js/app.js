@@ -1,5 +1,6 @@
 // Lernzentrum – Router und Ansichten.
 import { aufgabeKarte } from "./aufgabe.js";
+import { berichtAbschnitt, berichtKnopf } from "./bericht.js";
 import { blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
 import { buehne, klausurSteht, klausurTab, punktetabelle } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
@@ -86,6 +87,7 @@ async function dashboard() {
                 el("a", { class: "btn primary gross", href: `#/fach/${f.id}/klausur` }, "Weiterlernen"),
                 el("a", { class: "btn gross", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
                 (f.statistik.fehler || {}).faellig ? el("a", { class: "btn gross", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "",
+                berichtKnopf(f.id, "Ergebnisse für Claude kopieren", "btn gross"),
             ]),
             el("section", { class: "abschnitt" },
                 el("div", { class: "rand" }, "Die Klausuraufgaben", el("small", {}, "Klick auf eine Aufgabe, um genau diesen Typ zu üben")),
@@ -189,6 +191,7 @@ function uebenTab(box, d, rest) {
             el("p", { class: "muted klein spalte", style: { marginTop: "10px" } }, "Immer neue Aufgaben mit Lösungsweg. Was noch wackelt, kommt öfter dran."),
             el("div", { class: "row", style: { marginTop: "22px" } }, wahl)),
         !klausurAktiv && d.statistik.versuche ? el("section", { class: "abschnitt" }, el("div", { class: "rand" }, "Stand je Thema"), fortschrittKarte(d)) : "",
+        !klausurAktiv && d.statistik.versuche ? berichtAbschnitt(id) : "",
         ...sortiert.filter(([t]) => !klThemen.length || klThemen.includes(t)).map(themaBox),
         klThemen.length ? el("details", { class: "weitere-themen" }, el("summary", {}, "Weitere Themen, die nicht in der Klausur vorkommen"),
             sortiert.filter(([t]) => !klThemen.includes(t)).map(themaBox)) : "",
@@ -443,7 +446,7 @@ async function quizTab(box, d) {
                 const ok = q.richtig.includes(j);
                 if (ok) punkte++;
                 optionen.querySelectorAll(".option").forEach((x, k) => x.classList.add(q.richtig.includes(k) ? "richtig" : k === j ? "falsch" : "x"));
-                api("/api/selbst", { fach: d.fach.id, aufgabe: q.id, thema: q.thema, richtig: ok }).catch(() => {});
+                api("/api/selbst", { fach: d.fach.id, aufgabe: q.id, thema: q.thema, richtig: ok, antwort: j, quelle: "quiz" }).catch(() => {});
                 buehne.append(el("div", { class: `rueckmeldung ${ok ? "ok" : "bad"}`, style: { marginTop: "12px" } }, md((ok ? "Richtig. " : "Leider nicht. ") + (q.erklaerung || ""), "span")),
                     el("button", { class: "btn primary", style: { marginTop: "12px" }, onclick: () => { i++; zeige(); } }, "Weiter"));
             });
