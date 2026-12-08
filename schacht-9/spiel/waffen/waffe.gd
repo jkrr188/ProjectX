@@ -502,7 +502,7 @@ func _anbau_zeigen() -> void:
 				_pos_visier = _visier_ohne - Vector3(0, mitte * klein - 0.002, 0)
 			"lauf":
 				m.position = Vector3(0, _muendung_y, -_vorn + 0.004)
-				muendung_z = -_vorn - (0.13 if id == "schalldaempfer" else 0.075)
+				muendung_z = -_vorn - float(Aufsaetze.LAUF_LAENGE.get(id, 0.0))
 			"unterlauf":
 				var unter := _muendung_y - (0.03 if pistole else 0.035)
 				m.position = Vector3(0, unter, -_vorn * (0.8 if pistole else 0.68))
@@ -510,6 +510,10 @@ func _anbau_zeigen() -> void:
 					_laser_quelle = Vector3(0, unter - 0.01, m.position.z - 0.025)
 			"magazin":
 				m.position = Vector3(0, _unten + 0.03, -_vorn * (0.05 if pistole else 0.3))
+			"schaft":
+				m.position = Vector3(0, _oben * 0.35, 0.0)
+			"abzug":
+				m.position = Vector3(0, _unten * 0.35, -_vorn * 0.12)
 		_anbau.add_child(m)
 	_muendung.position.z = muendung_z - 0.08 * daten.skala
 	_blitz_quad.size = Vector2(0.13, 0.13) * (1.6 if daten.ist_schrot() else 1.0) * (0.35 if gedaempft() else 1.0)

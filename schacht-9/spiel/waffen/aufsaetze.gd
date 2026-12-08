@@ -5,20 +5,36 @@ extends RefCounted
 ## Die Werte einer Waffe mit Aufsätzen sind eine Kopie ihrer WaffenDaten (werte()); die Daten selbst bleiben unverändert.
 ## Wie die Aufsätze aussehen, baut modell() aus Kästen und Zylindern (in Metern, Lauf zeigt nach -Z).
 
-const PLAETZE := ["optik", "lauf", "unterlauf", "magazin"]
-const PLATZ_NAMEN := {"optik": "Optik", "lauf": "Lauf", "unterlauf": "Unterlauf", "magazin": "Magazin"}
+const PLAETZE := ["optik", "lauf", "unterlauf", "magazin", "schaft", "abzug"]
+const PLATZ_NAMEN := {"optik": "Optik", "lauf": "Lauf", "unterlauf": "Unterlauf", "magazin": "Magazin", "schaft": "Schaft",
+	"abzug": "Abzug"}
 
-## Reihenfolge = Reihenfolge an der Werkbank.
+## Reihenfolge = Reihenfolge an der Werkbank und im Waffeneditor (nach Plätzen geordnet).
+## Mit Läufen, Magazinen, Schäften und Abzügen lässt sich eine Waffe umbauen: die Maschinenpistole mit schwerem Lauf,
+## Präzisionsschaft und Feinabzug zum Gewehr, das Sturmgewehr mit Kurzlauf, Klappschaft und Schnellabzug fast zur MP.
 const ALLE := {
 	"rotpunkt": {"name": "Rotpunktvisier", "platz": "optik", "preis": 500, "info": "ruhiger zielen"},
 	"holo": {"name": "Holovisier", "platz": "optik", "preis": 750, "info": "genauer zielen, auch aus der Hüfte"},
-	"zielfernrohr": {"name": "Zielfernrohr", "platz": "optik", "preis": 1000, "info": "vierfach vergrößert, weit tödlich"},
+	"zielfernrohr": {"name": "Zielfernrohr", "platz": "optik", "preis": 1000, "info": "vergrößert stark, weit tödlich"},
 	"schalldaempfer": {"name": "Schalldämpfer", "platz": "lauf", "preis": 750, "info": "Zombies hören Schüsse kaum"},
 	"langer_lauf": {"name": "Langer Lauf", "platz": "lauf", "preis": 750, "info": "mehr Schaden und Reichweite"},
+	"kurzlauf": {"name": "Kurzlauf", "platz": "lauf", "preis": 500, "info": "handlich aus der Hüfte, kürzere Reichweite"},
+	"praezisionslauf": {"name": "Präzisionslauf", "platz": "lauf", "preis": 1000, "info": "trifft genau, auch auf Distanz"},
+	"schwerer_lauf": {"name": "Schwerer Lauf", "platz": "lauf", "preis": 1250, "info": "viel mehr Schaden, langsamer"},
 	"griff": {"name": "Griff", "platz": "unterlauf", "preis": 500, "info": "weniger Rückstoß"},
 	"laser": {"name": "Laser", "platz": "unterlauf", "preis": 750, "info": "trifft aus der Hüfte"},
-	"magazin_gross": {"name": "Großes Magazin", "platz": "magazin", "preis": 1000, "info": "mehr Schuss pro Magazin"},
+	"magazin_gross": {"name": "Großes Magazin", "platz": "magazin", "preis": 1000, "info": "anderthalbmal so viel Schuss"},
+	"trommel": {"name": "Trommelmagazin", "platz": "magazin", "preis": 1500, "info": "75 Schuss, lädt langsam"},
+	"schnellwechsel": {"name": "Schnellwechsel", "platz": "magazin", "preis": 750, "info": "lädt viel schneller nach"},
+	"gurt": {"name": "Munitionsgurt", "platz": "magazin", "preis": 2000, "info": "100 Schuss Dauerfeuer"},
+	"klappschaft": {"name": "Klappschaft", "platz": "schaft", "preis": 500, "info": "wendig, schneller im Ziel"},
+	"praezisionsschaft": {"name": "Präzisionsschaft", "platz": "schaft", "preis": 750, "info": "ruhig, kaum Rückstoß"},
+	"schnellabzug": {"name": "Schnellabzug", "platz": "abzug", "preis": 1000, "info": "schießt deutlich schneller"},
+	"feinabzug": {"name": "Feinabzug", "platz": "abzug", "preis": 1000, "info": "Einzelfeuer, viel mehr Schaden"},
 }
+
+## Wie weit ein Lauf-Aufsatz über die Mündung ragt (Meter in der Hand); die Mündung wandert mit.
+const LAUF_LAENGE := {"schalldaempfer": 0.13, "langer_lauf": 0.075, "kurzlauf": 0.0, "praezisionslauf": 0.1, "schwerer_lauf": 0.09}
 
 const FOV_ZIELFERNROHR := 15.0
 const FOV_ROTPUNKT := 42.0
@@ -43,18 +59,25 @@ static func passt(id: String, d: WaffenDaten) -> String:
 	if d == null or not ALLE.has(id):
 		return "Keine Waffe"
 	var kennung := Arsenal.kennung(d)
+	var lang := d.art in ["mp", "gewehr"]
 	match id:
 		"zielfernrohr":
-			if d.art != "gewehr":
-				return "Nur für Gewehre"
+			if d.art != "gewehr" and kennung != "revolver":
+				return "Nur für Gewehr und Revolver"
 		"griff":
 			if d.art == "pistole":
 				return "Nicht für Pistolen"
-		"magazin_gross":
+		"magazin_gross", "schalldaempfer", "schnellwechsel", "trommel":
 			if kennung in ["doppelflinte", "revolver"]:
 				return "Passt nicht an %s" % d.name
-		"schalldaempfer":
-			if kennung in ["doppelflinte", "revolver"]:
+		"gurt":
+			if not lang:
+				return "Nur für MP und Gewehr"
+		"klappschaft", "praezisionsschaft":
+			if d.art == "pistole":
+				return "Nicht für Pistolen"
+		"schnellabzug":
+			if kennung == "doppelflinte":
 				return "Passt nicht an %s" % d.name
 	return ""
 
@@ -107,10 +130,56 @@ static func werte(d: WaffenDaten, liste: Array) -> WaffenDaten:
 			"laser":
 				w.streuung_huefte *= 0.5
 			"magazin_gross":
-				w.magazin = grosses_magazin(d.magazin)
-				w.reserve = d.reserve + (w.magazin - d.magazin) * 3
-				w.nachladezeit *= 1.0 if d.einzeln_laden else 1.12
+				_magazin(w, d, grosses_magazin(d.magazin), 1.0 if d.einzeln_laden else 1.12)
+			"trommel":
+				_magazin(w, d, maxi(roundi(d.magazin * 2.5), d.magazin + 6), 1.0 if d.einzeln_laden else 1.6)
+			"gurt":
+				_magazin(w, d, maxi(100, d.magazin * 3), 2.2)
+				w.feuerrate *= 1.1
+				w.halbautomatisch = false
+			"schnellwechsel":
+				w.nachladezeit *= 0.6
+			"kurzlauf":
+				w.streuung_huefte *= 0.75
+				w.schaden *= 0.9
+				w.reichweite_voll *= 0.7
+				w.reichweite_null *= 0.75
+				w.feuerrate *= 1.08
+			"praezisionslauf":
+				w.streuung_visier *= 0.55
+				w.streuung_huefte *= 0.9
+				w.reichweite_voll *= 1.5
+				w.reichweite_null *= 1.3
+				w.schrot_streuung *= 0.6
+			"schwerer_lauf":
+				w.schaden *= 1.35
+				w.feuerrate *= 0.8
+				w.reichweite_voll *= 1.4
+				w.reichweite_null *= 1.4
+				w.rueckstoss_hoch *= 1.2
+			"klappschaft":
+				w.streuung_huefte *= 0.75
+				w.rueckstoss_hoch *= 1.15
+				w.rueckstoss_seite *= 1.15
+			"praezisionsschaft":
+				w.rueckstoss_hoch *= 0.6
+				w.rueckstoss_seite *= 0.6
+				w.streuung_visier *= 0.75
+			"schnellabzug":
+				w.feuerrate *= 1.35
+				w.rueckstoss_seite *= 1.15
+			"feinabzug":
+				w.halbautomatisch = true
+				w.schaden *= 1.3
+				w.kopf_faktor *= 1.2
+				w.streuung_visier *= 0.7
 	return w
+
+
+static func _magazin(w: WaffenDaten, d: WaffenDaten, groesse: int, nachladen: float) -> void:
+	w.magazin = groesse
+	w.reserve = d.reserve + (groesse - d.magazin) * 3
+	w.nachladezeit *= nachladen
 
 
 ## Wie weit Zombies einen Schuss hören.
@@ -184,9 +253,42 @@ static func modell(id: String, ebene := 1) -> Node3D:
 			lampe.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			lampe.albedo_color = ROT * 2.0
 			_kasten(n, Vector3(0.008, 0.008, 0.002), Vector3(0, -0.01, -0.023), lampe, ebene, false)
+		"kurzlauf":
+			_rohr(n, 0.016, 0.02, Vector3(0, 0, -0.01), schwarz, ebene)
+			_rohr(n, 0.019, 0.006, Vector3(0, 0, -0.02), stahl, ebene)
+		"praezisionslauf":
+			_rohr(n, 0.007, 0.1, Vector3(0, 0, -0.05), stahl, ebene)
+			for z in [-0.03, -0.055, -0.08]:
+				_rohr(n, 0.009, 0.006, Vector3(0, 0, z), schwarz, ebene)
+		"schwerer_lauf":
+			_rohr(n, 0.013, 0.09, Vector3(0, 0, -0.045), stahl, ebene)
+			_kasten(n, Vector3(0.03, 0.012, 0.03), Vector3(0, 0.004, -0.08), schwarz, ebene)
 		"magazin_gross":
 			_kasten(n, Vector3(0.022, 0.075, 0.034), Vector3(0, -0.0375, 0), stahl, ebene)
 			_kasten(n, Vector3(0.026, 0.01, 0.038), Vector3(0, -0.075, 0), schwarz, ebene)
+		"trommel":
+			_kasten(n, Vector3(0.02, 0.03, 0.03), Vector3(0, -0.015, 0), stahl, ebene)
+			_rohr(n, 0.045, 0.035, Vector3(0, -0.06, 0), schwarz, ebene, Vector3.RIGHT)
+		"schnellwechsel":
+			for x in [-0.013, 0.013]:
+				_kasten(n, Vector3(0.022, 0.06, 0.032), Vector3(x, -0.03, 0), stahl, ebene)
+			_kasten(n, Vector3(0.05, 0.012, 0.036), Vector3(0, -0.03, 0), _stoff(Color(0.5, 0.42, 0.1), 0.7, 0.0), ebene)
+		"gurt":
+			_kasten(n, Vector3(0.05, 0.06, 0.07), Vector3(0.012, -0.035, 0), _stoff(Color(0.2, 0.24, 0.14), 0.7, 0.2), ebene)
+			for i in 5:
+				_rohr(n, 0.004, 0.03, Vector3(-0.02, -0.01 - i * 0.012, 0), _stoff(Color(0.75, 0.55, 0.2), 0.3, 0.9), ebene, Vector3.RIGHT)
+		"klappschaft":
+			for y in [0.0, -0.035]:
+				_kasten(n, Vector3(0.008, 0.008, 0.12), Vector3(0, y, 0.06), stahl, ebene)
+			_kasten(n, Vector3(0.012, 0.05, 0.012), Vector3(0, -0.0175, 0.12), schwarz, ebene)
+		"praezisionsschaft":
+			_kasten(n, Vector3(0.024, 0.045, 0.13), Vector3(0, -0.012, 0.065), schwarz, ebene)
+			_kasten(n, Vector3(0.026, 0.06, 0.02), Vector3(0, -0.02, 0.13), stahl, ebene)
+			_kasten(n, Vector3(0.018, 0.012, 0.06), Vector3(0, 0.016, 0.06), stahl, ebene)
+		"schnellabzug", "feinabzug":
+			var farbe := Color(0.8, 0.2, 0.08) if id == "schnellabzug" else Color(0.75, 0.6, 0.15)
+			_kasten(n, Vector3(0.006, 0.022, 0.008), Vector3(0, -0.011, 0), _stoff(farbe, 0.4, 0.8), ebene)
+			_kasten(n, Vector3(0.012, 0.004, 0.04), Vector3(0, -0.024, 0.005), stahl, ebene)
 	return n
 
 
@@ -213,7 +315,7 @@ static func _kasten(n: Node3D, groesse: Vector3, ort: Vector3, stoff: Material, 
 	n.add_child(m)
 
 
-## Zylinder entlang Z (Lauf) oder entlang achse.
+## Zylinder entlang Z (Lauf), X (achse RIGHT) oder Y (achse UP).
 static func _rohr(n: Node3D, radius: float, laenge: float, ort: Vector3, stoff: Material, ebene: int, achse := Vector3.FORWARD) -> void:
 	var m := MeshInstance3D.new()
 	var z := CylinderMesh.new()
@@ -225,7 +327,9 @@ static func _rohr(n: Node3D, radius: float, laenge: float, ort: Vector3, stoff: 
 	z.material = stoff
 	m.mesh = z
 	m.position = ort
-	if achse != Vector3.UP:
+	if achse == Vector3.RIGHT:
+		m.rotation.z = PI / 2.0
+	elif achse != Vector3.UP:
 		m.rotation.x = PI / 2.0
 	m.layers = ebene
 	n.add_child(m)

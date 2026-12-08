@@ -434,7 +434,7 @@ func teste_werkbank(b: Bunker) -> void:
 	# Pistole: kein Griff, kein Fernrohr
 	sp.arsenal.wechseln(1)
 	pruefe(not sp.waffe.hat_aufsatz("rotpunkt"), "jede Waffe hat ihre eigenen Aufsätze")
-	pruefe(_aufsatzkauf(b, "zielfernrohr").hindernis(sp) == "Nur für Gewehre", "kein Zielfernrohr an der Pumpgun")
+	pruefe(_aufsatzkauf(b, "zielfernrohr").hindernis(sp) == "Nur für Gewehr und Revolver", "kein Zielfernrohr an der Pumpgun")
 	# Aufsätze bleiben beim Munitionskauf an der Wand
 	sp.arsenal.wechseln(0)
 	sp.arsenal.geben(Arsenal.daten("sturmgewehr"))
