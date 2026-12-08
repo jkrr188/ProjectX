@@ -20,9 +20,11 @@ static func _glueck(chance: float) -> bool:
 static func ausloesen(waffe: Waffe, ziel: Node3D, menge: float, zone: StringName, punkt: Vector3, richtung: Vector3, tot: bool) -> void:
 	var art := waffe.resonanz
 	var stufe := waffe.resonanz_stufe
-	if art == "" or stufe <= 0 or not waffe.is_inside_tree():
+	if art == "" or stufe <= 0 or not waffe.is_inside_tree() or not is_instance_valid(ziel):
 		return
 	var welt := waffe.get_tree().current_scene
+	if not is_instance_valid(welt):
+		return
 	var farbe := Resonanz.farbe_von(art)
 	var basis := waffe.werte.schaden
 	match art:
@@ -51,7 +53,7 @@ static func ausloesen(waffe: Waffe, ziel: Node3D, menge: float, zone: StringName
 			var sp := waffe.spieler
 			if tot:
 				seelenfaden(welt, punkt, sp, float(w.heilung), farbe)
-			elif float(w.raub) > 0.0:
+			elif is_instance_valid(sp) and float(w.raub) > 0.0:
 				sp.gesundheit.heilen(menge * float(w.raub))
 		"zeitriss":
 			var w := Resonanz.zeitriss(stufe)
@@ -60,7 +62,7 @@ static func ausloesen(waffe: Waffe, ziel: Node3D, menge: float, zone: StringName
 
 
 static func _bereit(waffe: Waffe, pause: float) -> bool:
-	var jetzt := Time.get_ticks_msec()
+	var jetzt := int(waffe.spieler.tarnung.uhr * 1000.0) if is_instance_valid(waffe.spieler) else Time.get_ticks_msec()
 	if jetzt < int(waffe.get_meta(PAUSE_META, 0)):
 		return false
 	waffe.set_meta(PAUSE_META, jetzt + int(pause * 1000.0))
@@ -88,15 +90,26 @@ static func singularitaet(welt: Node, ort: Vector3, w: Dictionary, basis: float,
 	loch.add_child(kern)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
+	torus.rings = 24
+	torus.ring_segments = 8
 	torus.inner_radius = 0.42
 	torus.outer_radius = 0.58
 	torus.material = _leucht(farbe, 0.9)
 	ring.mesh = torus
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	loch.add_child(ring)
-	var hof := _kugel(0.75, farbe * Color(1, 1, 1, 0.18), true)
-	loch.add_child(hof)
-	var l := _licht(loch, farbe, 3.0, float(w.radius) + 1.0)
+	var innenring := MeshInstance3D.new()
+	var innen := TorusMesh.new()
+	innen.inner_radius = 0.34
+	innen.outer_radius = 0.39
+	innen.rings = 20
+	innen.ring_segments = 8
+	innen.material = _leucht(farbe.lightened(0.4), 0.9)
+	innenring.mesh = innen
+	innenring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	innenring.rotation.x = PI * 0.34
+	loch.add_child(innenring)
+
 	loch.scale = Vector3.ONE * 0.05
 	var dauer: float = w.dauer
 	var t := loch.create_tween()
@@ -111,11 +124,11 @@ static func singularitaet(welt: Node, ort: Vector3, w: Dictionary, basis: float,
 	var takte := int(dauer * 10.0)
 	var radius: float = w.radius
 	var schaden: float = basis * float(w.schaden)
+	var rhythmus := loch.create_tween()
+	rhythmus.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	for i in takte:
-		welt.get_tree().create_timer(0.1 * (i + 1), false).timeout.connect(func():
-			if not is_instance_valid(loch):
-				return
-			l.light_energy = 3.0 + sin(i * 0.9) * 1.2
+		rhythmus.tween_interval(0.1)
+		rhythmus.tween_callback(func():
 			for z in ziele(welt.get_tree()):
 				var weg: Vector3 = loch.global_position - (z as Node3D).global_position
 				weg.y = 0.0
@@ -133,27 +146,31 @@ static func singularitaet(welt: Node, ort: Vector3, w: Dictionary, basis: float,
 static func ueberspannung(welt: Node, quelle: Node3D, w: Dictionary, basis: float, farbe: Color) -> void:
 	var von := quelle.global_position + Vector3(0, 1.1, 0)
 	var nahe: Array = []
+	var radius := float(w.radius)
 	for z in ziele(welt.get_tree()):
-		var d := (z as Node3D).global_position.distance_to(quelle.global_position)
-		if d <= float(w.radius):
+		if z == quelle:
+			continue
+		var d := (z as Node3D).global_position.distance_squared_to(quelle.global_position)
+		if d <= radius * radius:
 			nahe.append([d, z])
 	nahe.sort_custom(func(a, b): return a[0] < b[0])
 	var schaden: float = basis * float(w.schaden)
+	_schaden(quelle, schaden, von, Vector3.ZERO, welt, farbe)
 	var letzter := von
-	for i in mini(nahe.size(), int(w.ziele)):
-		var z: Node3D = nahe[i][1]
+	var anzahl := 0
+	var raum := (welt as Node3D).get_world_3d().direct_space_state
+	for eintrag: Array in nahe:
+		var z: Node3D = eintrag[1]
 		var nach := z.global_position + Vector3(0, 1.1, 0)
+		if not raum.intersect_ray(PhysicsRayQueryParameters3D.create(letzter, nach, 1)).is_empty():
+			continue
 		blitz(welt, letzter, nach, farbe, 0.22)
-		_schaden(z, schaden * (1.0 if i == 0 else 0.75), nach, (nach - letzter).normalized(), welt, farbe)
+		_schaden(z, schaden * 0.75, nach, (nach - letzter).normalized(), welt, farbe)
 		letzter = nach
-	var lichtpunkt := Node3D.new()
-	welt.add_child(lichtpunkt)
-	lichtpunkt.global_position = von
-	var l := _licht(lichtpunkt, farbe, 6.0, float(w.radius))
-	var t := lichtpunkt.create_tween()
-	t.tween_property(l, "light_energy", 0.0, 0.25)
-	t.tween_callback(lichtpunkt.queue_free)
-	Effekte.klang_bei(welt, Klang.resonanz_klang("blitz"), von, 0.0)
+		anzahl += 1
+		if anzahl >= int(w.ziele):
+			break
+	_funken(welt, von, farbe, 7)
 
 
 ## Gezackter, leuchtender Strahl von a nach b, der nach dauer verschwindet.
@@ -169,8 +186,7 @@ static func blitz(welt: Node, a: Vector3, b: Vector3, farbe: Color, dauer: float
 		var zacke := quer * randf_range(-0.25, 0.25) + Vector3.UP * randf_range(-0.2, 0.2)
 		punkte.append(a.lerp(b, t) + zacke)
 	punkte.append(b)
-	for i in punkte.size() - 1:
-		wurzel.add_child(_faden(punkte[i], punkte[i + 1], 0.018, stoff))
+	_bogen(wurzel, punkte, 0.018, stoff)
 	var t2 := wurzel.create_tween()
 	t2.tween_interval(dauer)
 	t2.tween_callback(wurzel.queue_free)
@@ -179,11 +195,15 @@ static func blitz(welt: Node, a: Vector3, b: Vector3, farbe: Color, dauer: float
 # --- Echo: Geisterschuss kommt zurück --------------------------------------------------------------------
 
 static func echo(welt: Node, waffe: Waffe, ziel: Node3D, menge: float, zone: StringName, richtung: Vector3, verzug: float, farbe: Color) -> void:
-	welt.get_tree().create_timer(verzug, false).timeout.connect(func():
-		if not is_instance_valid(ziel) or not is_instance_valid(waffe) or (ziel.has_method("ist_tot") and ziel.ist_tot()):
+	if not is_instance_valid(waffe.kamera):
+		return
+	var von := waffe._muendung.global_position
+	var warten := welt.create_tween()
+	warten.tween_interval(verzug)
+	warten.tween_callback(func():
+		if not is_instance_valid(ziel) or ziel.ist_tot():
 			return
 		var nach := ziel.global_position + Vector3(0, 1.3 if zone == &"kopf" else 1.0, 0)
-		var von := waffe.kamera.global_position + waffe.kamera.global_basis * Vector3(0.15, -0.12, -0.6)
 		var spur := _faden(von, nach, 0.008, _leucht(farbe * Color(1, 1, 1, 0.55), 0.55))
 		welt.add_child(spur)
 		var t := spur.create_tween()
@@ -212,12 +232,10 @@ static func kristall(welt: Node, ziel: Node3D, punkt: Vector3, w: Dictionary, ba
 		spitze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		spitze.rotation = Vector3(randf_range(-1.1, 1.1), randf() * TAU, randf_range(-1.1, 1.1))
 		buschel.add_child(spitze)
-	var l := _licht(buschel, farbe, 1.5, 3.0)
 	buschel.scale = Vector3.ONE * 0.1
 	var zeit: float = w.zeit
 	var t := buschel.create_tween()
 	t.tween_property(buschel, "scale", Vector3.ONE, zeit).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(l, "light_energy", 4.0, zeit)
 	t.tween_callback(func():
 		var mitte := buschel.global_position
 		_funken(welt, mitte, farbe, 24)
@@ -242,12 +260,11 @@ static func seelenfaden(welt: Node, ort: Vector3, sp: Spieler, heilung: float, f
 	var wurzel := Node3D.new()
 	welt.add_child(wurzel)
 	# Bogen aus Abschnitten, leicht nach oben gewölbt
-	var vorher := ort
+	var punkte: Array[Vector3] = [ort]
 	for i in range(1, 9):
 		var t := i / 8.0
-		var p := ort.lerp(brust, t) + Vector3(0, sin(t * PI) * 0.8, 0)
-		wurzel.add_child(_faden(vorher, p, 0.012, stoff))
-		vorher = p
+		punkte.append(ort.lerp(brust, t) + Vector3(0, sin(t * PI) * 0.8, 0))
+	_bogen(wurzel, punkte, 0.012, stoff)
 	var tw := wurzel.create_tween()
 	tw.tween_interval(0.25)
 	tw.tween_property(stoff, "albedo_color:a", 0.0, 0.35)
@@ -259,43 +276,89 @@ static func seelenfaden(welt: Node, ort: Vector3, sp: Spieler, heilung: float, f
 # --- Zeitriss: goldene Blase, darin Zeitlupe ---------------------------------------------------------------
 
 static func zeitriss(welt: Node, ort: Vector3, w: Dictionary, farbe: Color) -> void:
-	var blase := Node3D.new()
-	welt.add_child(blase)
-	blase.global_position = Vector3(ort.x, ort.y - 0.6, ort.z)
-	var radius: float = w.radius
-	var huelle := _kugel(radius, farbe * Color(1, 1, 1, 0.08), true)
-	blase.add_child(huelle)
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = radius - 0.05
-	torus.outer_radius = radius
-	torus.material = _leucht(farbe, 0.6)
-	ring.mesh = torus
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	blase.add_child(ring)
-	_licht(blase, farbe, 1.5, radius + 1.0)
-	blase.scale = Vector3.ONE * 0.05
-	var dauer: float = w.dauer
-	var faktor: float = w.faktor
-	var t := blase.create_tween()
-	t.tween_property(blase, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_interval(dauer - 0.6)
-	t.tween_property(blase, "scale", Vector3.ONE * 0.01, 0.3)
-	t.tween_callback(blase.queue_free)
+	var feld := Zeitfeld.new()
+	feld.dauer = w.dauer
+	feld.faktor = w.faktor
+	feld.radius = w.radius
+	welt.add_child(feld)
+	feld.global_position = ort
+	# Dünne Ringe zeigen den Wirkungsbereich ohne die ganze Sicht einzufärben.
+	var sicht := Node3D.new()
+	feld.add_child(sicht)
+	for i in 2:
+		var netz := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.outer_radius = feld.radius * (1.0 - i * 0.075)
+		ring.inner_radius = ring.outer_radius - 0.035
+		ring.rings = 32
+		ring.ring_segments = 6
+		ring.material = _leucht(farbe, 0.84 - i * 0.4)
+		netz.mesh = ring
+		netz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		netz.position.y = -0.5 + i * 0.12
+		netz.rotation.x = i * 0.065
+		sicht.add_child(netz)
+	sicht.scale = Vector3.ONE * 0.05
+	var t := feld.create_tween()
+	t.tween_property(sicht, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_interval(feld.dauer - 0.55)
+	t.tween_property(sicht, "scale", Vector3.ONE * 0.04, 0.3)
 	Effekte.klang_bei(welt, Klang.resonanz_klang("zeit"), ort, -2.0)
-	# Wer drin steht, läuft langsam; beim Verlassen oder Ende wieder normal
-	var takte := int(dauer * 5.0)
-	for i in takte + 1:
-		welt.get_tree().create_timer(0.2 * i, false).timeout.connect(func():
-			var ende := i == takte or not is_instance_valid(blase)
-			for z in ziele(welt.get_tree()):
-				if not z is Zombie:
-					continue
-				var drin := not ende and (z as Node3D).global_position.distance_to(blase.global_position) <= radius
-				if drin:
-					z.set_meta(ZEITLUPE_META, faktor)
-				elif z.has_meta(ZEITLUPE_META):
-					z.remove_meta(ZEITLUPE_META))
+
+
+static func niete(welt: Node3D, von: Vector3, wand: Vector3) -> void:
+	var spur := _faden(von, wand, 0.018, _leucht(Sondermodell.FARBEN.nietkanone, 0.95))
+	welt.add_child(spur)
+	_funken(welt, wand, Sondermodell.FARBEN.nietkanone, 7)
+	var t := spur.create_tween()
+	t.tween_interval(1.7)
+	t.tween_callback(spur.queue_free)
+
+
+static func zerlegen(welt: Node3D, ursprung: Node3D, punkt: Vector3, menge: float) -> void:
+	var farbe: Color = Sondermodell.FARBEN.zerleger
+	if ursprung is Zombie:
+		ursprung.zerfallen()
+	var mitte := ursprung.global_position + Vector3.UP
+	var stoff := _leucht(farbe.darkened(0.2), 0.92)
+	for i in 8:
+		var splitter := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.1, 0.14, 0.1) * randf_range(0.65, 1.7)
+		box.material = stoff
+		splitter.mesh = box
+		splitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		welt.add_child(splitter)
+		splitter.global_position = mitte + Vector3.UP * randf_range(-0.45, 0.45)
+		var winkel := TAU * i / 8.0
+		var weg := Vector3(cos(winkel), randf_range(0.02, 0.75), sin(winkel)) * randf_range(0.6, 1.35)
+		var flug := splitter.create_tween().set_parallel()
+		flug.tween_property(splitter, "global_position", splitter.global_position + weg, 0.36).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		flug.tween_property(splitter, "rotation", weg * PI, 0.36)
+		flug.tween_property(splitter, "scale", Vector3.ONE * 0.05, 0.2).set_delay(0.16)
+		flug.chain().tween_callback(splitter.queue_free)
+	var nahe: Array = []
+	for z: Node3D in ziele(welt.get_tree()):
+		var d := z.global_position.distance_squared_to(ursprung.global_position)
+		if d < 16.0:
+			nahe.append([d, z])
+	nahe.sort_custom(func(a, b): return a[0] < b[0])
+	var getroffen := 0
+	var raum := welt.get_world_3d().direct_space_state
+	for eintrag: Array in nahe:
+		var ziel: Node3D = eintrag[1]
+		var nach := ziel.global_position + Vector3.UP
+		if not raum.intersect_ray(PhysicsRayQueryParameters3D.create(punkt, nach, 1)).is_empty():
+			continue
+		var spur := _faden(punkt, nach, 0.026, _leucht(farbe, 0.8))
+		welt.add_child(spur)
+		var t := spur.create_tween()
+		t.tween_interval(0.12)
+		t.tween_callback(spur.queue_free)
+		_schaden(ziel, menge * 0.32, nach, (nach - punkt).normalized(), welt, farbe)
+		getroffen += 1
+		if getroffen >= 3:
+			break
 
 
 # --- Bausteine ---------------------------------------------------------------------------------------------
@@ -330,20 +393,24 @@ static func _kugel(radius: float, farbe: Color, leuchtend: bool) -> MeshInstance
 	return m
 
 
-static func _licht(an: Node3D, farbe: Color, energie: float, weite: float) -> OmniLight3D:
-	var l := OmniLight3D.new()
-	l.light_color = farbe
-	l.light_energy = energie
-	l.omni_range = weite
-	l.shadow_enabled = false
-	l.light_volumetric_fog_energy = 1.5
-	an.add_child(l)
-	return l
 
 
-## Dünner Zylinder von a nach b (Weltkoordinaten), top_level.
-static func _faden(a: Vector3, b: Vector3, dicke: float, stoff: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
+## Ein Mesh pro Blitz bzw. Bogen, mit Weltkoordinaten als Eckpunkte.
+static func _bogen(wurzel: Node3D, punkte: Array, dicke: float, stoff: Material) -> void:
+	var zylinder := _faden_mesh(dicke, stoff)
+	var netz := SurfaceTool.new()
+	netz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	netz.set_material(stoff)
+	for i in punkte.size() - 1:
+		netz.append_from(zylinder, 0, _faden_transform(punkte[i], punkte[i + 1]))
+	var spur := MeshInstance3D.new()
+	spur.mesh = netz.commit()
+	spur.top_level = true
+	spur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wurzel.add_child(spur)
+
+
+static func _faden_mesh(dicke: float, stoff: Material) -> CylinderMesh:
 	var z := CylinderMesh.new()
 	z.top_radius = dicke
 	z.bottom_radius = dicke
@@ -351,14 +418,24 @@ static func _faden(a: Vector3, b: Vector3, dicke: float, stoff: Material) -> Mes
 	z.radial_segments = 5
 	z.rings = 1
 	z.material = stoff
-	m.mesh = z
-	m.top_level = true
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return z
+
+
+static func _faden_transform(a: Vector3, b: Vector3) -> Transform3D:
 	var weg := b - a
 	var laenge := maxf(weg.length(), 0.001)
-	var y := weg / laenge
+	var y := weg.normalized() if weg.length_squared() > 0.0 else Vector3.UP
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
-	m.transform = Transform3D(Basis(x, y * laenge, y.cross(x)), a + weg / 2.0)
+	return Transform3D(Basis(x, y * laenge, y.cross(x)), a + weg / 2.0)
+
+
+## Dünner Zylinder von a nach b (Weltkoordinaten), top_level.
+static func _faden(a: Vector3, b: Vector3, dicke: float, stoff: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = _faden_mesh(dicke, stoff)
+	m.top_level = true
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.transform = _faden_transform(a, b)
 	return m
 
 

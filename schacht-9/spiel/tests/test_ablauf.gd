@@ -23,6 +23,8 @@ func _alle() -> void:
 	# Gespeicherte Ausrüstung aus dem Waffeneditor darf die Tests nicht stören (nicht speichern: Jonis Wahl bleibt)
 	var ausruestung_vorher := Steuerung.ausruestung.duplicate(true)
 	var frei_vorher := Steuerung.frei
+	var skilltree_vorher := Steuerung.skilltree
+	Steuerung.skilltree = Skilltree.new()
 	Steuerung.ausruestung = {}
 	teste_grundriss()
 	teste_kaufpunkt()
@@ -34,6 +36,7 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	Steuerung.ausruestung = ausruestung_vorher
 	Steuerung.frei = frei_vorher
+	Steuerung.skilltree = skilltree_vorher
 	Steuerung._speichern()
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
 	if current_scene:
@@ -158,6 +161,7 @@ func teste_bunker() -> void:
 	await teste_resonanzkammer(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
+	await teste_rohrpost_und_anzug(b)
 	await teste_tod(b)
 
 
@@ -497,6 +501,10 @@ func teste_resonanzkammer(b: Bunker) -> void:
 	Wirkung.zeitriss(current_scene, z.global_position, Resonanz.zeitriss(3), Color.GOLD)
 	await warte(0.5)
 	pruefe(float(z.get_meta(Wirkung.ZEITLUPE_META, 1.0)) < 0.5, "im Zeitriss läuft der Zombie langsam")
+	z.zeitfeld_setzen(-1, 0.7)
+	pruefe(float(z.get_meta(Wirkung.ZEITLUPE_META, 1.0)) < 0.5, "überlappende Felder behalten die stärkere Wirkung")
+	z.zeitfeld_setzen(-1, 1.0)
+	pruefe(float(z.get_meta(Wirkung.ZEITLUPE_META, 1.0)) < 0.5, "das Ende eines Feldes löscht kein anderes")
 	sp.gesundheit.schaden(40.0)
 	var vorher := sp.gesundheit.wert
 	Wirkung.seelenfaden(current_scene, z.global_position, sp, 14.0, Color.RED)
@@ -750,6 +758,47 @@ func teste_tarnung_im_testraum() -> void:
 		await physics_frame
 
 
+func teste_rohrpost_und_anzug(b: Bunker) -> void:
+	var sp := b.spieler
+	var rohr := b.rohrpost
+	var station := rohr.stationen[rohr.aktiv]
+	pruefe(rohr.stationen.size() >= 3, "Rohrpost hat mehrere Stationen")
+	pruefe(station.aktiv and not rohr.stationen[1].aktiv, "eine einzige Station ist aktiv")
+	pruefe(BunkerPlan.bereich_von(station.global_position) == station.bereich, "Startstation liegt in der Schachthalle")
+	for i in 12:
+		pruefe(Rohrpost.ziehen(0.0, i) in Arsenal.SONDER and Rohrpost.ziehen(0.8, i) in Arsenal.ALLE, "Rohrpost zieht aus beiden Pools")
+	b.konto.gutschrift(10000)
+	var vorher := b.konto.stand
+	rohr.zuege = rohr.bleibt - 1
+	pruefe(station.benutzen(sp), "Rohrpost zieht gegen Punkte")
+	pruefe(not station.benutzen(sp), "laufende Rohrpost nimmt keinen zweiten Auftrag")
+	pruefe(await warte_bis(func(): return rohr.angebot != "", 4.0), "Kapsel bietet eine Waffe an")
+	var geliefert := rohr.angebot
+	pruefe(station.benutzen(sp) and sp.arsenal.hat(Arsenal.daten(geliefert)), "angebotene Waffe kann genommen werden")
+	pruefe(b.konto.stand == vorher - Rohrpost.PREIS, "Rohrpost bucht den Preis genau einmal")
+	pruefe(rohr.aktiv != 0 and b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
+		"Kapsel zieht nach mehreren Zügen in einen geöffneten Bereich um")
+	var modul: Modulstation
+	for k in get_nodes_in_group(Kaufpunkt.GRUPPE):
+		if k is Modulstation and k.modul == "rueckenhalfter":
+			modul = k
+			break
+	pruefe(modul != null and modul.benutzen(sp), "Rückenhalfter über die Modulstation gekauft")
+	pruefe(modul != null and not modul.benutzen(sp), "Modul kann nur einmal gekauft werden")
+	for id in Arsenal.SONDER:
+		sp.arsenal.geben(Arsenal.daten(id), false)
+	sp.arsenal.wechseln(0)
+	pruefe(sp.arsenal.waffen.size() == 3 and sp.arsenal.wechseln(2), "drei Waffen können getragen und gewechselt werden")
+	sp.modul_einsetzen("panzerplatte")
+	pruefe(sp.gesundheit.maximum == Gesundheit.MAX + 30.0, "Panzerplatte vergrößert den Lebensvorrat")
+	sp.modul_einsetzen("handschuh")
+	pruefe(is_equal_approx(sp.nachlade_faktor, 0.75), "Handschuh verkürzt Nachladen")
+	sp.modul_einsetzen("injektor")
+	pruefe(sp.anzug.hindernis("restlicht") != "", "vier Module belegen alle Plätze")
+	sp.schaden_nehmen(1000.0, sp.global_position)
+	pruefe(not sp.tot and not sp.anzug.injektor_bereit and sp.gesundheit.wert > 0.0, "Injektor fängt genau einen tödlichen Treffer ab")
+
+
 func teste_tod(b: Bunker) -> void:
 	var ende := [{}]
 	b.regie.partie_vorbei.connect(func(s): ende[0] = s)
@@ -790,12 +839,13 @@ func teste_menue() -> void:
 	m.startwahl.pressed.emit()
 	pruefe(Steuerung.startwaffe == Arsenal.ALLE[1] and m.startwahl.text == Arsenal.daten(Arsenal.ALLE[1]).name, "Klick nimmt die nächste Waffe")
 	m.waffe_waehlen(-2)
-	pruefe(Steuerung.startwaffe == Arsenal.ALLE[-1], "vor der ersten kommt die letzte Waffe")
+	var startwaffen := Arsenal.startwahl(Steuerung.frei)
+	pruefe(Steuerung.startwaffe == startwaffen[-1], "vor der ersten kommt die letzte Waffe")
 	var gesehen := {}
-	for i in Arsenal.ALLE.size():
+	for i in startwaffen.size():
 		m.waffe_waehlen(1)
 		gesehen[Steuerung.startwaffe] = true
-	pruefe(gesehen.size() == Arsenal.ALLE.size(), "alle Waffen sind als Startwaffe wählbar")
+	pruefe(gesehen.size() == startwaffen.size(), "alle Waffen des Modus sind als Startwaffe wählbar")
 	await teste_waffeneditor(m)
 	while Steuerung.startwaffe != "pumpgun":
 		m.waffe_waehlen(1)
@@ -828,19 +878,29 @@ func teste_waffeneditor(m: Hauptmenue) -> void:
 	pruefe(ed.vorschau != null and ed.vorschau.daten.name == Steuerung.startwaffe_daten().name, "Editor zeigt die Startwaffe in 3D")
 	# alle Waffen aus Arsenal.ALLE (neue kommen von selbst dazu)
 	var gesehen := {}
-	for i in Arsenal.ALLE.size():
+	var startwaffen := Arsenal.startwahl(Steuerung.frei)
+	for i in startwaffen.size():
 		ed.waffe_waehlen(1)
 		gesehen[ed.kennung] = true
 		pruefe(Steuerung.startwaffe == ed.kennung and ed.waffen_name.text == ed.vorschau.daten.name, "Editor: Waffe %s wird Startwaffe" % ed.kennung)
-	pruefe(gesehen.size() == Arsenal.ALLE.size(), "Editor blättert durch alle Waffen")
+	pruefe(gesehen.size() == startwaffen.size(), "Editor blättert durch alle Waffen")
+	m.frei_knopf.pressed.emit()
+	for i in Arsenal.startwahl(true).size():
+		if ed.kennung == "bohrkopf":
+			break
+		ed.waffe_waehlen(1)
+	pruefe(not ed._aufsatzgruppe.visible and ed.vorschau.daten.name == "Bohrkopf", "Sonderwaffe im Freien Modus mit eigener Vorschau")
+	m.normal_knopf.pressed.emit()
+	pruefe(ed.kennung == Arsenal.START and Steuerung.startwaffe == Arsenal.START, "Normal-Modus ersetzt die ausgewählte Sonderwaffe")
+	m.frei_knopf.pressed.emit()
 	while ed.kennung != "pumpgun":
 		ed.waffe_waehlen(1)
 	ed.alles_abnehmen()
 	pruefe(ed.reihen.optik.disabled and ed.reihen.optik.text == "passt nicht" or not ed.reihen.optik.disabled, "Editor: Platz ohne Auswahl ist gesperrt")
 	pruefe(ed.reihen.schaft.text == "—", "Editor: leerer Platz zeigt einen Strich")
-	ed.aufsatz_waehlen("unterlauf", 1)
+	ed.reihen.unterlauf.pressed.emit()
 	pruefe(ed.reihen.unterlauf.text == "Griff" and ed.vorschau.hat_aufsatz("griff"), "Editor: Griff an der Vorschau")
-	ed.aufsatz_waehlen("lauf", 1)
+	(ed.reihen.lauf.get_parent().get_child(3) as Button).pressed.emit()
 	pruefe(ed.vorschau.hat_aufsatz("schalldaempfer") and ed.vorschau.gedaempft(), "Editor: Schalldämpfer an der Vorschau")
 	pruefe(ed.vorschau._anbau.get_child_count() >= 2, "Editor: Aufsätze sind an der Vorschau zu sehen")
 	ed.resonanz_waehlen(-1)

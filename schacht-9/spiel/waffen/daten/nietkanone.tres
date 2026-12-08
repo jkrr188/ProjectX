@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WaffenDaten" format=3]
+
+[ext_resource type="Script" path="res://waffen/waffen_daten.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "Nietkanone"
+beschreibung = "Hält getroffene Gegner kurz an einer nahen Wand fest"
+art = "sonder"
+schaden = 124.0
+kopf_faktor = 1.55
+feuerrate = 3.2
+magazin = 8
+reserve = 56
+nachladezeit = 1.95
+reichweite_voll = 18.0
+reichweite_null = 48.0
+min_faktor = 0.66
+streuung_huefte = 1.35
+streuung_visier = 0.2
+rueckstoss_hoch = 1.75
+rueckstoss_seite = 0.4
+preis = 0
+klang = "revolver"
+skala = 0.18
+halten = Vector3(0.02, -0.065, -0.02)
+visier_abstand = 0.08

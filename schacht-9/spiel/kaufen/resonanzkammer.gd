@@ -17,6 +17,7 @@ var _kern: MeshInstance3D
 var _kern_stoff: StandardMaterial3D
 var _licht: OmniLight3D
 var _summen: AudioStreamPlayer3D
+var _auflade_tween: Tween
 var _schwebe: Node3D
 
 
@@ -137,43 +138,48 @@ func hindernis_fuer(w: Waffe, stufe: int) -> String:
 ## Die Show: Waffe verschwindet aus der Hand, schwebt im Kern, Summen und Blitze, dann aufgeladen zurück.
 func aufladen(sp: Spieler, art: String, stufe: int) -> void:
 	var w := sp.waffe
-	if w == null:
+	if w == null or hindernis_fuer(w, stufe) != "" or not Resonanz.ARTEN.has(art):
 		return
 	beschaeftigt = true
 	w.in_kammer = true
 	w.nachladen_abbrechen()
 	var farbe := Resonanz.farbe_von(art)
-	if w.daten.modell != "" and ResourceLoader.exists(w.daten.modell):
-		_schwebe = (load(w.daten.modell) as PackedScene).instantiate() as Node3D
-		_schwebe.scale = Vector3.ONE * w.daten.skala * 4.0
-		_schwebe.position = Vector3(0, 1.5, 0)
-		add_child(_schwebe)
-		Waffe.materialien(_schwebe)
+	_schwebe = Waffe.modell_bauen(w.daten)
+	_schwebe.scale = Vector3.ONE * w.daten.skala * 3.0
+	_schwebe.position = Vector3(0, 1.5, 0)
+	add_child(_schwebe)
 	_kern_stoff.albedo_color = Color(farbe, 0.3)
 	_licht.light_color = farbe
 	if is_inside_tree() and _summen.stream:
 		_summen.play()
 	Effekte.klang_bei(get_parent(), Klang.kaufen(), global_position, -4.0)
+	if _auflade_tween:
+		_auflade_tween.kill()
 	var t := create_tween()
+	_auflade_tween = t
 	t.tween_property(_licht, "light_energy", 5.0, DAUER * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(_kern_stoff, "albedo_color:a", 0.7, DAUER * 0.8)
 	if _schwebe:
 		t.parallel().tween_property(_schwebe, "rotation:y", TAU * 3.0, DAUER).set_trans(Tween.TRANS_SINE)
 	# Blitze zwischen den Säulen und dem Kern
 	for i in 6:
-		get_tree().create_timer(DAUER * (0.25 + i * 0.11), false).timeout.connect(func():
+		var blitz_tween := create_tween()
+		blitz_tween.tween_interval(DAUER * (0.25 + i * 0.11))
+		blitz_tween.tween_callback(func():
 			var wi := TAU * (i + 0.5) / 6.0
 			Wirkung.blitz(get_tree().current_scene, to_global(Vector3(sin(wi), 2.0 - i * 0.2, cos(wi)) * Vector3(1.0, 1.0, 1.0)),
 				to_global(Vector3(0, 1.5, 0)), farbe, 0.12))
 	t.tween_callback(func():
-		w.resonanz_setzen(art, stufe)
-		w.in_kammer = false
+		if is_instance_valid(w):
+			w.resonanz_setzen(art, stufe)
+			w.in_kammer = false
 		beschaeftigt = false
 		if _schwebe:
 			_schwebe.queue_free()
 			_schwebe = null
 		_summen.stop()
 		Effekte.klang_bei(get_parent(), Klang.resonanz_klang("blitz"), global_position + Vector3(0, 1.5, 0), 2.0)
-		fertig.emit(w))
+		if is_instance_valid(w):
+			fertig.emit(w))
 	t.tween_property(_licht, "light_energy", 0.6, 0.8)
 	t.parallel().tween_property(_kern_stoff, "albedo_color", Color(RUHE_FARBE, 0.12), 0.8)

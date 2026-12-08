@@ -65,7 +65,11 @@ var _muendung_y := 0.06
 var _visier_ohne := POS_VISIER
 var _anbau: Node3D                     ## sichtbare Aufsätze
 var _laserpunkt: MeshInstance3D
-var _glimmen: OmniLight3D          ## Licht der Resonanz an der Waffe
+var _resonanzbahn: Node3D
+var _laser_takt := 0.0
+var _laser_treffer: Dictionary = {}
+static var _modellmasse: Dictionary = {}
+static var _grundmaterialien: Dictionary = {}
 var _laserstrahl: MeshInstance3D
 var _laser_quelle := Vector3.ZERO       ## Austritt des Laserstrahls (im Halter)
 
@@ -92,17 +96,18 @@ func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> 
 
 
 func _baue_modell() -> void:
-	if daten.modell != "" and ResourceLoader.exists(daten.modell):
-		_modell = (load(daten.modell) as PackedScene).instantiate()
-	else:
-		_modell = Node3D.new()
+	_modell = modell_bauen(daten)
 	var s := daten.skala
 	_modell.scale = Vector3.ONE * s
 	_modell.rotation_degrees = Vector3(0, 90, 0)   # Lauf zeigt nach -Z
 	_halter.add_child(_modell)
-	materialien(_modell)
 	# Haltung aus dem Modell: Griff am Ursprung, Lauf entlang +X; Visier auf Höhe der Oberkante
-	var mass := vermessen(_modell)
+	var kennung := Arsenal.kennung(daten)
+	var mass: Dictionary = _modellmasse.get(kennung, {})
+	if mass.is_empty():
+		mass = vermessen(_modell)
+		if kennung != "":
+			_modellmasse[kennung] = mass
 	var box: AABB = mass.box
 	var oben := box.end.y if box.size != Vector3.ZERO else 0.72
 	var vorn := box.end.x if box.size != Vector3.ZERO else 1.45
@@ -157,6 +162,17 @@ func _baue_modell() -> void:
 	_halter.add_child(_anbau)
 
 
+static func modell_bauen(d: WaffenDaten) -> Node3D:
+	var id := Arsenal.kennung(d)
+	if id in Arsenal.SONDER:
+		return Sondermodell.bauen(id)
+	if d.modell != "" and ResourceLoader.exists(d.modell):
+		var modell := (load(d.modell) as PackedScene).instantiate() as Node3D
+		materialien(modell)
+		return modell
+	return Node3D.new()
+
+
 ## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
 static func materialien(wurzel: Node) -> void:
 	for netz in wurzel.find_children("*", "MeshInstance3D", true, false):
@@ -164,12 +180,17 @@ static func materialien(wurzel: Node) -> void:
 		for i in m.mesh.get_surface_count():
 			var alt := m.mesh.surface_get_material(i)
 			var name := alt.resource_name if alt else ""
+			if _grundmaterialien.has(name):
+				m.set_surface_override_material(i, _grundmaterialien[name])
+				continue
 			var neu := StandardMaterial3D.new()
 			match name:
 				"Metal":
-					neu.albedo_color = Color(0.26, 0.27, 0.28)
+					neu.albedo_color = Color(0.19, 0.215, 0.24)
 					neu.metallic = 0.85
-					neu.roughness = 0.32
+					neu.roughness = 0.38
+					neu.anisotropy_enabled = true
+					neu.anisotropy = 0.15
 				"LightMetal":
 					neu.albedo_color = Color(0.55, 0.56, 0.58)
 					neu.metallic = 1.0
@@ -183,7 +204,7 @@ static func materialien(wurzel: Node) -> void:
 					neu.metallic = 0.4
 					neu.roughness = 0.5
 				"Wood":
-					neu.albedo_color = Color(0.2, 0.1, 0.045)
+					neu.albedo_color = Color(0.26, 0.13, 0.058)
 					neu.roughness = 0.6
 				"DarkWood":
 					neu.albedo_color = Color(0.11, 0.06, 0.03)
@@ -194,6 +215,7 @@ static func materialien(wurzel: Node) -> void:
 					neu.roughness = 0.62
 			neu.rim_enabled = true
 			neu.rim = 0.15
+			_grundmaterialien[name] = neu
 			m.set_surface_override_material(i, neu)
 
 
@@ -243,9 +265,7 @@ func _process(delta: float) -> void:
 	_blitz.light_energy = (1.2 if gedaempft() else 6.0) if _blitz_zeit > 0.0 else 0.0
 	_blitz_netz.visible = _blitz_zeit > 0.0
 	_halter.visible = not durchs_zielfernrohr() and not in_kammer
-	_laser_aktualisieren()
-	if _glimmen and _glimmen.visible:
-		_glimmen.light_energy = 0.8 + 0.4 * resonanz_stufe + (sin(Time.get_ticks_msec() * 0.004) * 0.5 if resonanz_stufe >= 2 else 0.0)
+	_laser_aktualisieren(delta)
 	var ziel_fov := lerpf(FOV_HUEFTE, werte.fov_visier, ease(zielen, -2.0))
 	kamera.fov = lerpf(kamera.fov, ziel_fov, 1.0 - exp(-delta * 18.0))
 
@@ -286,12 +306,12 @@ func schiessen() -> bool:
 	_blitz_zeit = 0.045
 	_blitz_netz.rotation.z = randf() * TAU
 	_tritt = 1.0
-	spieler.rueckstoss_geben(rueckstoss.schuss(werte).lerp(rueckstoss.schuss(werte) * 0.55, zielen))
+	spieler.rueckstoss_geben(rueckstoss.schuss(werte) * lerpf(1.0, 0.55, zielen))
 	_schuss_strahlen()
 	if werte.repetieren:
 		# Pumpgun: kurz nach dem Knall durchladen, dabei fliegt die Hülse
 		get_tree().create_timer(0.24, false).timeout.connect(_durchladen)
-	elif not werte.ist_schrot():
+	elif not werte.ist_schrot() and daten.art != "sonder":
 		Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 	geschossen.emit()
@@ -334,6 +354,12 @@ func _schuss_strahlen() -> void:
 	var b := kamera.global_basis
 	var mitte := streuen(-b.z, streuung_grad(), b.x, b.y)
 	var welt := get_tree().current_scene
+	var sonder := Arsenal.kennung(daten) if daten.art == "sonder" else ""
+	if sonder == "bohrkopf":
+		var bohrer := Bohrgeschoss.new()
+		welt.add_child(bohrer)
+		bohrer.starten(self, start, mitte)
+		return
 	var getroffene := {}   ## Kennung des Gegners → {gegner, menge, zone, punkt, richtung}
 	var einschlaege := 0
 	for i in maxi(werte.schrot, 1):
@@ -362,12 +388,20 @@ func _schuss_strahlen() -> void:
 	var beste := -1
 	for e: Dictionary in getroffene.values():
 		var gegner = e.gegner
-		if not is_instance_valid(gegner):
+		if not is_instance_valid(gegner) or gegner.ist_tot():
 			continue
 		var kopf: bool = e.zone == &"kopf"
 		var tot: bool = gegner.treffer(e.menge, e.zone, e.punkt, e.richtung)
 		if resonanz != "":
 			Wirkung.ausloesen(self, gegner, e.menge, e.zone, e.punkt, e.richtung, tot)
+		if sonder == "zerleger" and tot:
+			Wirkung.zerlegen(welt, gegner, e.punkt, e.menge)
+		elif sonder == "nietkanone" and not tot and gegner is Zombie:
+			var wand := PhysicsRayQueryParameters3D.create(e.punkt, e.punkt + e.richtung * 1.75, 1)
+			var aufprall := raum.intersect_ray(wand)
+			if not aufprall.is_empty():
+				gegner.festnieten(1.8)
+				Wirkung.niete(welt, e.punkt, aufprall.position)
 		Effekte.blut(welt, e.punkt, e.richtung, kopf)
 		Effekte.schadenszahl(welt, e.punkt, e.menge, kopf)
 		beste = maxi(beste, KILL if tot else (KOPF if kopf else TREFFER))
@@ -392,13 +426,14 @@ func nachladen() -> void:
 		return
 	_spiele_klein(Klang.magazin_raus(), 1.0)
 	var t := create_tween()
+	t.set_speed_scale(1.0 / spieler.nachlade_faktor if spieler else 1.0)
 	_lade_tween = t
 	t.tween_property(self, "_nachlade_dreh", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_interval(werte.nachladezeit * 0.35)
 	t.tween_callback(func(): _spiele_klein(Klang.magazin_rein(), 1.0))
 	t.tween_interval(werte.nachladezeit * 0.25)
 	t.tween_callback(func(): _spiele_klein(Klang.schlitten(), 1.0))
-	t.tween_property(self, "_nachlade_dreh", 0.0, werte.nachladezeit * 0.4 - 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "_nachlade_dreh", 0.0, maxf(0.04, werte.nachladezeit * 0.4 - 0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
 
 
@@ -406,6 +441,7 @@ func nachladen() -> void:
 func _einzeln_laden() -> void:
 	var noetig := mini(magazin.groesse - magazin.inhalt, magazin.reserve)
 	var t := create_tween()
+	t.set_speed_scale(1.0 / spieler.nachlade_faktor if spieler else 1.0)
 	_lade_tween = t
 	t.tween_property(self, "_nachlade_dreh", 0.55, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for i in noetig:
@@ -483,7 +519,10 @@ func aufsatz_anbringen(id: String) -> void:
 func aufsaetze_setzen(liste: Array) -> void:
 	var neu: Array[String] = []
 	for id: String in liste:
-		neu = Aufsaetze.einsetzen(neu, id)
+		if Aufsaetze.passt(id, daten) == "":
+			neu = Aufsaetze.einsetzen(neu, id)
+	if aufsaetze == neu:
+		return
 	aufsaetze = neu
 	_werte_neu()
 
@@ -495,12 +534,16 @@ func anzeige_name() -> String:
 
 ## Lädt die Waffe mit einer Resonanz auf (Kammer oder Waffeneditor). Füllt dabei die Munition auf.
 func resonanz_setzen(art: String, stufe: int) -> void:
+	nachladen_abbrechen()
+	if has_meta(Wirkung.PAUSE_META):
+		remove_meta(Wirkung.PAUSE_META)
 	resonanz = art if Resonanz.ARTEN.has(art) and stufe > 0 else ""
 	resonanz_stufe = clampi(stufe, 0, Resonanz.STUFEN) if resonanz != "" else 0
 	_werte_neu()
 	magazin.inhalt = magazin.groesse
 	munition_auffuellen()
 	_resonanz_zeigen()
+	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
 ## Werte aus Daten, Aufsätzen und Resonanz neu rechnen; Magazin, Klang und Aussehen passen sich an.
@@ -520,34 +563,41 @@ func _werte_neu() -> void:
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
-## Leuchtende Hülle in der Farbe der Resonanz: Rand-Glühen an allen Teilen, ab Stufe 2 pulsierend, dazu ein Licht.
+## Schmale Leiterbahnen auf beiden Seiten lassen Metall, Holz und Aufsätze sichtbar.
 func _resonanz_zeigen() -> void:
+	if _resonanzbahn:
+		_halter.remove_child(_resonanzbahn)
+		_resonanzbahn.queue_free()
+		_resonanzbahn = null
 	var farbe := Resonanz.farbe_von(resonanz)
-	for netz in _modell.find_children("*", "MeshInstance3D", true, false):
-		var m := netz as MeshInstance3D
-		for i in m.get_surface_override_material_count():
-			var st := m.get_surface_override_material(i) as StandardMaterial3D
-			if st == null:
-				continue
-			st.emission_enabled = resonanz != ""
-			st.emission = farbe
-			st.emission_energy_multiplier = 0.25 + 0.2 * resonanz_stufe
-			st.rim = 0.15 if resonanz == "" else 0.6
-			st.rim_tint = 0.5 if resonanz == "" else 1.0
-	if _glimmen == null:
-		_glimmen = OmniLight3D.new()
-		_glimmen.light_cull_mask = EBENE_WAFFE
-		_glimmen.omni_range = 0.8
-		_glimmen.shadow_enabled = false
-		_glimmen.position = Vector3(0, 0.05, -0.15)
-		_halter.add_child(_glimmen)
-	_glimmen.light_color = farbe
-	_glimmen.visible = resonanz != ""
+	var blitz_stoff := _blitz_quad.material as StandardMaterial3D
+	blitz_stoff.albedo_color = Color(1.0, 0.8, 0.5) if resonanz == "" else farbe.lightened(0.27)
+	if resonanz == "":
+		return
+	var stoff := ShaderMaterial.new()
+	stoff.shader = preload("res://magie/resonanzbahn.gdshader")
+	stoff.set_shader_parameter("farbe", farbe)
+	stoff.set_shader_parameter("stufe", float(resonanz_stufe))
+	_resonanzbahn = Node3D.new()
+	_halter.add_child(_resonanzbahn)
+	var metallbox := Bau.umriss(_modell)
+	var quer := maxf(absf(metallbox.position.z), absf(metallbox.end.z)) * daten.skala
+	var streifen := BoxMesh.new()
+	streifen.size = Vector3(0.005, 0.009, clampf(_vorn * 0.48, 0.04, 0.17))
+	streifen.material = stoff
+	for seite in [-1, 1]:
+		var netz := MeshInstance3D.new()
+		netz.mesh = streifen
+		netz.layers = EBENE_WAFFE
+		netz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		netz.position = Vector3(seite * (quer + 0.001), _oben - 0.018, -_vorn * 0.46)
+		_resonanzbahn.add_child(netz)
 
 
 ## Setzt die Modelle der Aufsätze an die Waffe und verschiebt Mündung und Visierlinie.
 func _anbau_zeigen() -> void:
 	for k in _anbau.get_children():
+		_anbau.remove_child(k)
 		k.queue_free()
 	var muendung_z := -_vorn
 	_pos_visier = _visier_ohne
@@ -621,17 +671,23 @@ func _anbau_zeigen() -> void:
 
 
 ## Roter Punkt dort, wohin die Waffe aus der Hüfte zeigt (nur mit Laser, nicht beim Zielen).
-func _laser_aktualisieren() -> void:
+func _laser_aktualisieren(delta: float) -> void:
 	if _laserpunkt == null:
 		return
 	_laserpunkt.visible = false
 	_laserstrahl.visible = false
-	if not visible or zielen > 0.6 or _zieh > 0.3 or not is_inside_tree():
+	if not visible or in_kammer or zielen > 0.6 or _zieh > 0.3 or not is_inside_tree():
+		_laser_takt = 0.0
+		_laser_treffer.clear()
 		return
 	var start := kamera.global_position
-	var abfrage := PhysicsRayQueryParameters3D.create(start, start - kamera.global_basis.z * 60.0, MASKE_SCHUSS, [spieler.get_rid()])
-	abfrage.collide_with_areas = true
-	var treffer := get_world_3d().direct_space_state.intersect_ray(abfrage)
+	_laser_takt -= delta
+	if _laser_takt <= 0.0:
+		_laser_takt = 1.0 / 30.0
+		var abfrage := PhysicsRayQueryParameters3D.create(start, start - kamera.global_basis.z * 60.0, MASKE_SCHUSS, [spieler.get_rid()])
+		abfrage.collide_with_areas = true
+		_laser_treffer = get_world_3d().direct_space_state.intersect_ray(abfrage)
+	var treffer := _laser_treffer
 	if treffer.is_empty():
 		return
 	var punkt: Vector3 = treffer.position

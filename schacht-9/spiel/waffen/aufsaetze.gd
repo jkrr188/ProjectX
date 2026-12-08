@@ -1,7 +1,7 @@
 class_name Aufsaetze
 extends RefCounted
 ## Aufsätze von der Werkbank: welche es gibt, an welche Waffe sie passen und wie sie die Werte ändern.
-## Jede Waffe hat vier Plätze (Optik, Lauf, Unterlauf, Magazin), in jedem sitzt höchstens ein Aufsatz.
+## Standardwaffen haben sechs Plätze mit höchstens einem Aufsatz je Platz.
 ## Die Werte einer Waffe mit Aufsätzen sind eine Kopie ihrer WaffenDaten (werte()); die Daten selbst bleiben unverändert.
 ## Wie die Aufsätze aussehen, baut modell() aus Kästen und Zylindern (in Metern, Lauf zeigt nach -Z).
 
@@ -59,6 +59,8 @@ static func passt(id: String, d: WaffenDaten) -> String:
 	if d == null or not ALLE.has(id):
 		return "Keine Waffe"
 	var kennung := Arsenal.kennung(d)
+	if kennung in Arsenal.SONDER:
+		return "Eigenes Rohrpost-System"
 	var lang := d.art in ["mp", "gewehr"]
 	match id:
 		"zielfernrohr":

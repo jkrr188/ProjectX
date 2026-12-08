@@ -54,6 +54,7 @@ var editor: Waffeneditor
 var frei_knopf: Button
 var normal_knopf: Button
 var _schalter: Control
+var _figur_viewport: SubViewport
 var figur: Blockfigur
 var _etikett: Label
 var _zufall := RandomNumberGenerator.new()
@@ -161,15 +162,27 @@ func _spalte() -> void:
 	var ende := _knopf("Beenden", 20, Vector2(150, 46))
 	ende.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ende.pressed.connect(func(): get_tree().quit())
-	spalte.add_child(ende)
+	var aktionen := HBoxContainer.new()
+	aktionen.add_theme_constant_override("separation", 12)
+	spalte.add_child(aktionen)
+	aktionen.add_child(ende)
+	var skills := _knopf("Skilltree", 20, Vector2(150, 46))
+	aktionen.add_child(skills)
+	skills.pressed.connect(func():
+		if has_node("Skillmenue"):
+			return
+		var fenster := Skillmenue.new()
+		fenster.name = "Skillmenue"
+		fenster.menue = self
+		add_child(fenster))
 	spalte.add_child(_abstand(8))
 	spalte.add_child(_text("Pfeiltasten und Enter oder Maus · F2 Grafikstufe · F11 Vollbild · im Spiel: Esc Pause, F3 zurück hierher, Mausrad Waffe wechseln", 16, Color(1, 1, 1, 0.35)))
 
 
 ## Nächste (schritt = 1) oder vorige Startwaffe; wird gespeichert und gilt ab der nächsten Map.
 func waffe_waehlen(schritt: int) -> void:
-	var i := Arsenal.ALLE.find(Steuerung.startwaffe)
-	Steuerung.setze_startwaffe(Arsenal.ALLE[posmod(i + schritt, Arsenal.ALLE.size())])
+	var waffen := Arsenal.startwahl(Steuerung.frei)
+	Steuerung.setze_startwaffe(waffen[posmod(waffen.find(Steuerung.startwaffe) + schritt, waffen.size())])
 	_startwaffe_zeigen()
 
 
@@ -189,10 +202,14 @@ func editor_oeffnen() -> void:
 		return
 	editor = Waffeneditor.new()
 	editor.menue = self
+	_figur_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	figur.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(editor)
 	move_child(editor, _schalter.get_index())
 	editor.geschlossen.connect(func():
 		editor = null
+		_figur_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		figur.process_mode = Node.PROCESS_MODE_INHERIT
 		_startwaffe_zeigen()
 		anpassen.grab_focus())
 
@@ -204,7 +221,7 @@ func modus_setzen(an: bool) -> void:
 	normal_knopf.set_pressed_no_signal(not an)
 	_startwaffe_zeigen()
 	if editor:
-		editor._uebernehmen(false)
+		editor.modus_gewechselt()
 
 
 func _modus_schalter() -> void:
@@ -314,6 +331,7 @@ func _vorschau() -> void:
 	rahmen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rahmen)
 	var ansicht := SubViewport.new()
+	_figur_viewport = ansicht
 	ansicht.own_world_3d = true
 	ansicht.transparent_bg = true
 	ansicht.msaa_3d = Viewport.MSAA_4X

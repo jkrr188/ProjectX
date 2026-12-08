@@ -70,6 +70,10 @@ func treffer(menge: float, zone: StringName, _punkt: Vector3, richtung: Vector3)
 	return toedlich
 
 
+func ist_tot() -> bool:
+	return tot
+
+
 func aufstehen() -> void:
 	leben = max_leben
 	tot = false
