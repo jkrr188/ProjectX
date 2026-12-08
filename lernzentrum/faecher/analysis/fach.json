@@ -383,12 +383,13 @@
       },
       {
         "datum": "2026-12-08",
-        "titel": "Letzter Lerntag: alle Klausuraufgaben, Schwachstellen, Probeklausur",
+        "fassung": 2,
+        "titel": "Letzter Lerntag, neu getaktet ab 15:50: Reihen, rekursive Folgen, Richtig oder falsch, Probeklausur",
         "bloecke": [
           {
-            "titel": "Beweise",
-            "zeit": "bis ca. 16:00",
-            "fuer": "Klausuraufgabe 1 und 4",
+            "titel": "Heute schon geschafft",
+            "zeit": "bis 15:50",
+            "fuer": "Klausuraufgabe 1 sitzt besser",
             "aufgaben": [
               {
                 "text": "Grenzwert per Definition im Klausur-Stil",
@@ -397,81 +398,15 @@
                 "ziel": 2
               },
               {
-                "text": "Einen ε-N-Beweis auf Papier schreiben und Claude im Chat zeigen"
-              },
-              {
                 "text": "Induktionsbeweis im Klausur-Stil",
                 "link": "#/fach/analysis/ueben/ana.kl_induktion",
                 "generator": "ana.kl_induktion",
                 "ziel": 2
               },
               {
-                "text": "Induktion aus Bausteinen (4 von 5 waren falsch)",
+                "text": "Induktion aus Bausteinen",
                 "link": "#/fach/analysis/ueben/ana.induktion_bloecke",
                 "generator": "ana.induktion_bloecke",
-                "ziel": 2
-              },
-              {
-                "text": "Mengengleichheit per Wahrheitstafel",
-                "link": "#/fach/analysis/ueben/ana.kl_mengen",
-                "generator": "ana.kl_mengen",
-                "ziel": 1
-              },
-              {
-                "text": "10 Minuten Pause",
-                "pause": true
-              }
-            ]
-          },
-          {
-            "titel": "Folgen und Reihen",
-            "zeit": "bis ca. 17:00",
-            "fuer": "Klausuraufgabe 2 und 3",
-            "aufgaben": [
-              {
-                "text": "Rekursive Folge im Klausur-Stil",
-                "link": "#/fach/analysis/ueben/ana.kl_rekursiv",
-                "generator": "ana.kl_rekursiv",
-                "ziel": 2
-              },
-              {
-                "text": "Vier Grenzwerte mit Rechenregeln",
-                "link": "#/fach/analysis/ueben/ana.kl_grenzwerte",
-                "generator": "ana.kl_grenzwerte",
-                "ziel": 2
-              },
-              {
-                "text": "Vier Reihen mit Kriterium",
-                "link": "#/fach/analysis/ueben/ana.kl_reihen",
-                "generator": "ana.kl_reihen",
-                "ziel": 3
-              },
-              {
-                "text": "Quotientenkriterium: Grenzwert (4 von 6 waren falsch)",
-                "link": "#/fach/analysis/ueben/ana.klick_quotient",
-                "generator": "ana.klick_quotient",
-                "ziel": 3
-              },
-              {
-                "text": "15 Minuten Pause",
-                "pause": true
-              }
-            ]
-          },
-          {
-            "titel": "Deine Schwachstellen",
-            "zeit": "bis ca. 18:00",
-            "fuer": "Klausuraufgabe 4 und 5",
-            "aufgaben": [
-              {
-                "text": "Betragsungleichung aus Blatt 1 (3 von 3 waren falsch)",
-                "link": "#/fach/analysis/sheets/ana-b1-2",
-                "aufgabe": "ana-b1-2"
-              },
-              {
-                "text": "Ungleichungen mit Betrag, Fallunterscheidung",
-                "link": "#/fach/analysis/ueben/ana.ungleichung",
-                "generator": "ana.ungleichung",
                 "ziel": 2
               },
               {
@@ -482,13 +417,85 @@
                   "ana.verneinung"
                 ],
                 "ziel": 3
+              }
+            ]
+          },
+          {
+            "titel": "Reihen",
+            "zeit": "bis ca. 16:45",
+            "fuer": "Klausuraufgabe 3, noch nie geübt",
+            "ab": "15:50",
+            "aufgaben": [
+              {
+                "text": "Randnotiz S. 40 lesen: welches Kriterium wann",
+                "link": "#/fach/analysis/klausur/randnotizen"
               },
               {
-                "text": "Vier Abbildungen: injektiv, surjektiv, bijektiv",
-                "link": "#/fach/analysis/ueben/ana.kl_abbildungen",
-                "generator": "ana.kl_abbildungen",
+                "text": "Konvergenz-Trainer: Kriterium wählen",
+                "link": "#/fach/analysis/ueben/ana.konvergenz",
+                "generator": "ana.konvergenz",
+                "ziel": 3
+              },
+              {
+                "text": "Vier Reihen mit Kriterium im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_reihen",
+                "generator": "ana.kl_reihen",
+                "ziel": 3
+              },
+              {
+                "text": "Quotientenkriterium: Grenzwert",
+                "link": "#/fach/analysis/ueben/ana.klick_quotient",
+                "generator": "ana.klick_quotient",
                 "ziel": 2
               },
+              {
+                "text": "10 Minuten Pause",
+                "pause": true
+              }
+            ]
+          },
+          {
+            "titel": "Rekursive Folgen und Grenzwerte",
+            "zeit": "bis ca. 17:45",
+            "fuer": "Klausuraufgabe 2, bisher 0 von 2",
+            "ab": "15:50",
+            "aufgaben": [
+              {
+                "text": "Erst warm werden: Grenzwert einer rekursiven Folge",
+                "link": "#/fach/analysis/ueben/ana.klick_rekursiv",
+                "generator": "ana.klick_rekursiv",
+                "ziel": 2
+              },
+              {
+                "text": "Rekursive Folge im Klausur-Stil",
+                "link": "#/fach/analysis/ueben/ana.kl_rekursiv",
+                "generator": "ana.kl_rekursiv",
+                "ziel": 3
+              },
+              {
+                "text": "Rekursive Folge auf Papier: beschränkt und monoton per Induktion",
+                "link": "#/fach/analysis/ueben/ana.rekursiv",
+                "generator": "ana.rekursiv",
+                "ziel": 1
+              },
+              {
+                "text": "Vier Grenzwerte mit Rechenregeln",
+                "link": "#/fach/analysis/ueben/ana.kl_grenzwerte",
+                "generator": "ana.kl_grenzwerte",
+                "ziel": 2
+              },
+              {
+                "text": "15 Minuten Pause",
+                "pause": true
+              }
+            ]
+          },
+          {
+            "titel": "Richtig oder falsch, Abbildungen",
+            "zeit": "bis ca. 18:45",
+            "fuer": "Klausuraufgabe 4 und 5",
+            "ab": "15:50",
+            "aufgaben": [
               {
                 "text": "Richtig oder falsch im Klausur-Stil",
                 "link": "#/fach/analysis/ueben/ana.kl_rf",
@@ -496,10 +503,28 @@
                 "ziel": 2
               },
               {
-                "text": "Gegenbeispiel finden (11 von 18 waren falsch)",
+                "text": "Gegenbeispiel finden",
                 "link": "#/fach/analysis/ueben/ana.gegenbeispiel",
                 "generator": "ana.gegenbeispiel",
                 "ziel": 3
+              },
+              {
+                "text": "Vier Abbildungen: erst Zielmenge ansehen (bisher 0 von 3)",
+                "link": "#/fach/analysis/ueben/ana.kl_abbildungen",
+                "generator": "ana.kl_abbildungen",
+                "ziel": 2
+              },
+              {
+                "text": "Mengengleichheit per Wahrheitstafel",
+                "link": "#/fach/analysis/ueben/ana.kl_mengen",
+                "generator": "ana.kl_mengen",
+                "ziel": 1
+              },
+              {
+                "text": "Ungleichungen: alles auf eine Seite, ein Bruch",
+                "link": "#/fach/analysis/ueben/ana.ungleichung",
+                "generator": "ana.ungleichung",
+                "ziel": 2
               },
               {
                 "text": "Pause und Abendessen",
@@ -509,8 +534,9 @@
           },
           {
             "titel": "Probeklausur",
-            "zeit": "ca. 19:00 bis 20:30",
+            "zeit": "ca. 19:15 bis 20:45",
             "fuer": "90 Minuten, nur mit dem Skript",
+            "ab": "15:50",
             "aufgaben": [
               {
                 "text": "Probeklausur schreiben (90 Minuten, ohne Tipps)",
@@ -587,7 +613,7 @@
     {
       "seite": "S. 8",
       "wo": "injektiv/surjektiv",
-      "text": "inj.: f(x₁)=f(x₂) ⇒ … ⇒ x₁=x₂ | widerlegen: zwei x mit gleichem Bild | surj.: zu y ein x bauen | Def.- und Zielmenge beachten!"
+      "text": "inj.: f(x₁)=f(x₂) ⇒ … ⇒ x₁=x₂ | widerlegen: zwei x mit gleichem Bild | surj.: zu y ein x bauen | Def.- und Zielmenge beachten!  ·  Beispiele: eˣ: ℝ → (0,∞) bijektiv · n ↦ n+3 auf ℤ bijektiv (Umkehr n−3) · x² auf [−1,1] → [−1,1] weder (f(−1) = f(1), −1 wird nie getroffen)"
     },
     {
       "seite": "S. 11",
@@ -606,8 +632,8 @@
     },
     {
       "seite": "S. 27",
-      "wo": "Betrag",
-      "text": "|x − a| < r ⇔ a − r < x < a + r  ·  Betragsungleichung: an jeder Nullstelle im Betrag Fälle trennen, je Fall Bedingung ∩ Lösung, am Ende vereinigen"
+      "wo": "Betrag, Ungleichungen",
+      "text": "|x − a| < r ⇔ a − r < x < a + r  ·  Betrag: an jeder Nullstelle im Betrag Fälle trennen, je Fall Bedingung ∩ Lösung, vereinigen  ·  Bruch: alles auf eine Seite, ein Bruch, Vorzeichentabelle – nie ohne Fälle mit dem Nenner multiplizieren"
     },
     {
       "seite": "S. 28",

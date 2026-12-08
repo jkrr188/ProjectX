@@ -136,6 +136,7 @@ def test_lernplan():
             assert ("aufgaben" in tag) != ("bloecke" in tag), f"{tag['datum']}: entweder aufgaben oder bloecke"
             for b in tag.get("bloecke", []):
                 assert b.get("titel") and b.get("zeit") and b.get("aufgaben"), f"{tag['datum']}: Block unvollständig"
+                assert re.fullmatch(r"\d\d:\d\d", b.get("ab", "00:00")), f"{tag['datum']}: ab als HH:MM angeben"
             punkte = tag.get("aufgaben") or [p for b in tag["bloecke"] for p in b["aufgaben"]]
             for punkt in punkte:
                 assert punkt.get("text"), tag["datum"]
