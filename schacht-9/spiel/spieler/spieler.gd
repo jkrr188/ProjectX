@@ -100,6 +100,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Steuerung.ist_gefangen() and not tot:
 		var zielt := waffe.zielen if waffe else 0.0
 		var e := lerpf(Steuerung.empfindlichkeit, Steuerung.empfindlichkeit_visier, zielt)
+		if waffe and waffe.werte.fov_visier < Waffe.FOV_VISIER:
+			# Optik mit Vergrößerung: Maus im selben Verhältnis langsamer wie das Bild größer
+			e *= lerpf(1.0, tan(deg_to_rad(waffe.werte.fov_visier) / 2.0) / tan(deg_to_rad(Waffe.FOV_VISIER) / 2.0), zielt)
 		_blick.x -= event.relative.x * e * 57.2958
 		_blick.y = clampf(_blick.y - event.relative.y * e * 57.2958, -88.0, 88.0)
 

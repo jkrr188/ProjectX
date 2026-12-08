@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
 ## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
 ##            waffe=pumpgun (Startwaffe, Kennung aus Arsenal.ALLE; wird nicht gespeichert)
+##            aufsaetze=rotpunkt,griff (Aufsätze aus Aufsaetze.ALLE an die Waffe in der Hand)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -44,11 +45,14 @@ func _init() -> void:
 		(szene as Bunker).licht.strom_an()
 	if wahl.has("welle") and szene is Bunker:
 		(szene as Bunker).regie._pause = 0.0
+	if wahl.has("aufsaetze"):
+		for id in String(wahl.aufsaetze).split(","):
+			spieler.waffe.aufsatz_anbringen(id)
 	if wahl.has("zielen"):
 		spieler.waffe.zielen = 1.0
 		spieler.waffe.set_process(false)
 		spieler.waffe.position = spieler.waffe.position_visier()
-		spieler.kamera.fov = Waffe.FOV_VISIER
+		spieler.kamera.fov = spieler.waffe.werte.fov_visier
 	var ende := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
 	while Time.get_ticks_msec() < ende:
 		await process_frame

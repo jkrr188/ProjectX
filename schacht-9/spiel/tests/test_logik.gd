@@ -27,6 +27,7 @@ func _alle() -> void:
 	teste_magazin(pistole)
 	teste_rueckstoss(pistole)
 	teste_waffen()
+	teste_aufsaetze()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -100,6 +101,52 @@ func teste_waffen() -> void:
 		var r := Waffe.streuen(Vector3.FORWARD, 5.0, Vector3.RIGHT, Vector3.UP)
 		im_kegel = im_kegel and rad_to_deg(r.angle_to(Vector3.FORWARD)) <= 5.0001 and absf(r.length() - 1.0) < 0.001
 	pruefe(im_kegel, "Schrotkugeln bleiben im Streukegel")
+
+
+func teste_aufsaetze() -> void:
+	var plaetze := {}
+	for id: String in Aufsaetze.ALLE:
+		var a: Dictionary = Aufsaetze.ALLE[id]
+		pruefe(a.platz in Aufsaetze.PLAETZE, "%s hat einen Platz" % id)
+		pruefe(int(a.preis) >= 300 and int(a.preis) % 50 == 0, "Preis von %s" % id)
+		plaetze[a.platz] = true
+		var m := Aufsaetze.modell(id)
+		pruefe(m.find_children("*", "MeshInstance3D", true, false).size() > 0, "%s hat ein Modell" % id)
+		m.free()
+	pruefe(plaetze.size() == 4, "vier Plätze sind belegt")
+	var mp := Arsenal.daten("maschinenpistole")
+	var ak := Arsenal.daten("sturmgewehr")
+	var pistole := Arsenal.daten("dienstpistole")
+	var flinte := Arsenal.daten("doppelflinte")
+	# ein Aufsatz pro Platz: der neue ersetzt den alten
+	var liste := Aufsaetze.einsetzen([], "rotpunkt")
+	liste = Aufsaetze.einsetzen(liste, "griff")
+	liste = Aufsaetze.einsetzen(liste, "holo")
+	pruefe(liste == ["griff", "holo"], "Holo ersetzt das Rotpunktvisier (%s)" % [liste])
+	# Werte ändern nur die Kopie
+	var w := Aufsaetze.werte(mp, ["griff", "magazin_gross", "schalldaempfer"])
+	pruefe(mp.magazin == 30 and mp.klang == "mp", "Daten der Waffe bleiben unverändert")
+	pruefe(w.magazin == 45 and w.reserve > mp.reserve, "großes Magazin: 45 Schuss (%d)" % w.magazin)
+	pruefe(w.rueckstoss_hoch < mp.rueckstoss_hoch * 0.7, "Griff mindert den Rückstoß")
+	pruefe(w.klang == "gedaempft" and Klang.SCHUSS.has(w.klang) and w.schaden < mp.schaden, "Schalldämpfer: leiser, etwas weniger Schaden")
+	pruefe(Aufsaetze.hoerweite(["schalldaempfer"]) < Tarnung.LAERM_SCHUSS / 3.0 and Aufsaetze.hoerweite([]) == Tarnung.LAERM_SCHUSS,
+		"gedämpfte Schüsse hört man viel weniger weit")
+	pruefe(Aufsaetze.werte(mp, ["laser"]).streuung_huefte < mp.streuung_huefte * 0.6, "Laser: genauer aus der Hüfte")
+	var fern := Aufsaetze.werte(ak, ["zielfernrohr"])
+	pruefe(fern.fov_visier < 20.0 and fern.streuung_visier < ak.streuung_visier * 0.2, "Zielfernrohr vergrößert und ist genau")
+	pruefe(Schaden.berechne(Aufsaetze.werte(ak, ["langer_lauf"]), &"koerper", 30.0) > Schaden.berechne(ak, &"koerper", 30.0) * 1.2,
+		"langer Lauf: mehr Schaden auf 30 m")
+	pruefe(Aufsaetze.grosses_magazin(6) == 9 and Aufsaetze.grosses_magazin(2) == 4, "großes Magazin rundet auf")
+	# was wohin passt
+	pruefe(Aufsaetze.passt("zielfernrohr", ak) == "" and Aufsaetze.passt("zielfernrohr", pistole) != "", "Zielfernrohr nur ans Gewehr")
+	pruefe(Aufsaetze.passt("griff", pistole) != "" and Aufsaetze.passt("griff", mp) == "", "Griff nicht an Pistolen")
+	pruefe(Aufsaetze.passt("magazin_gross", flinte) != "" and Aufsaetze.passt("schalldaempfer", flinte) != "", "Doppelflinte nimmt kein Magazin und keinen Dämpfer")
+	for kennung in Arsenal.ALLE:
+		var anzahl := 0
+		for id: String in Aufsaetze.ALLE:
+			if Aufsaetze.passt(id, Arsenal.daten(kennung)) == "":
+				anzahl += 1
+		pruefe(anzahl >= 4, "an %s passen mindestens vier Aufsätze (%d)" % [kennung, anzahl])
 
 
 func teste_wellen(p: WaffenDaten) -> void:
@@ -436,9 +483,9 @@ func teste_pumpgun_im_testraum(szene: Node, spieler: Spieler, ziel: ZielZombie) 
 	var punkt := (brust.get_child(0) as Node3D).global_position
 	var richtung := (punkt - spieler.kamera.global_position).normalized()
 	spieler._blick = Vector2(rad_to_deg(atan2(-richtung.x, -richtung.z)), rad_to_deg(asin(richtung.y)))
-	var streu := [w.daten.streuung_visier, w.daten.schrot_streuung]
-	w.daten.streuung_visier = 0.0
-	w.daten.schrot_streuung = 0.3
+	var streu := [w.werte.streuung_visier, w.werte.schrot_streuung]
+	w.werte.streuung_visier = 0.0
+	w.werte.schrot_streuung = 0.3
 	w.zielen = 1.0
 	for i in 3:
 		await process_frame
@@ -450,8 +497,8 @@ func teste_pumpgun_im_testraum(szene: Node, spieler: Spieler, ziel: ZielZombie) 
 	pruefe(absf((1000.0 - ziel.leben) - erwartet) < erwartet * 0.1, "alle Kugeln treffen (%.0f von %.0f)" % [1000.0 - ziel.leben, erwartet])
 	pruefe(zaehler[0] == 1, "eine Ladung Schrot ist ein Treffer (%d)" % zaehler[0])
 	pruefe(w.magazin.inhalt == 5, "eine Patrone verbraucht (%d)" % w.magazin.inhalt)
-	w.daten.streuung_visier = streu[0]
-	w.daten.schrot_streuung = streu[1]
+	w.werte.streuung_visier = streu[0]
+	w.werte.schrot_streuung = streu[1]
 	# nachladen Patrone für Patrone, Schießen bricht ab
 	w._abklingen = 0.0
 	w.magazin.inhalt = 2

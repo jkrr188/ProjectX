@@ -22,6 +22,11 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   die in der Hand. Eine Waffe, die man schon trägt, bekommt an ihrer Tafel Munition zum halben Preis.
   In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit allen Waffen zum freien Nehmen.
 
+- **Werkbank** in der Werkstatt: An einer Lochwand hängen acht Aufsätze für vier Plätze (Optik: Rotpunkt-, Holovisier,
+  Zielfernrohr nur fürs Gewehr · Lauf: Schalldämpfer, langer Lauf · Unterlauf: Griff gegen Rückstoß, Laser für die Hüfte ·
+  großes Magazin), 500 bis 1000 Punkte. Draufschauen und E baut den Aufsatz an die Waffe in der Hand, ohne Menü; ein neuer
+  Aufsatz ersetzt den im selben Platz. Aufsätze sitzen sichtbar an der Waffe. Mit Schalldämpfer hören Zombies einen Schuss
+  nur noch 6 statt 30 m weit; das Zielfernrohr vergrößert und zeigt beim Zielen den runden Blick durchs Glas.
 - **Map** mit sieben Bereichen: Schachthalle (Start), Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle im Kreis,
   dazu die Werkstatt als Seitenflügel nördlich der Schachthalle
 - **Schachthalle**: In der Mitte steckt ein Förderkorb im Schacht fest, oben im Schacht hängt ein Arbeitslicht (Lichtsäule im
@@ -71,7 +76,7 @@ Godot muss dafür nicht installiert sein (es gibt kein `apt`-Paket): `bauen.py` 
 `~/.cache/schacht-9/` und holt aus dem Vorlagenpaket nur die Linux-Vorlage (rund 75 MB statt 1,3 GB).
 
 Steuerung: WASD laufen · Shift sprinten · Strg ducken · Leertaste springen · Linksklick schießen · Rechtsklick zielen ·
-R nachladen · Mausrad oder 1/2 Waffe wechseln · E benutzen (Schott, Wandkauf, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
+R nachladen · Mausrad oder 1/2 Waffe wechseln · E benutzen (Schott, Wandkauf, Werkbank, Munition, Hebel) · +/− Mausempfindlichkeit · F2 Grafikstufe · F3 Hauptmenü ·
 Esc Pause · F11 Vollbild
 
 ## Entwickeln
@@ -93,10 +98,10 @@ spiel/
 ├── project.godot · icon.svg · CREDITS.md · export_presets.cfg
 ├── kern/                 was überall gilt: Steuerung (Autoload „Eingabe“, eingabe.gd), Grafikstufen (grafik.gd)
 ├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
-├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Schaden, Rückstoß, Magazin
+├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Schaden, Rückstoß, Magazin
 │   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
-├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd)
+├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
 │   └── schiessbude/      Spaß-Modus der Zombie-Grube: Nachschub (schiessbude.gd) und Punkte mit Kopfschuss-Serie (wertung.gd)

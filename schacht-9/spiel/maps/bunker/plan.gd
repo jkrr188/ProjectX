@@ -163,3 +163,19 @@ static func bereich_von(ort: Vector3) -> int:
 		if r.grow(0.05).has_point(Vector2(ort.x, ort.z)):
 			return raum.bereich
 	return -1
+
+
+## Punkt auf der Wand hinter ort (entgegen blick) im Raum, der ort enthält; für Dinge, die an der Wand stehen (Werkbank).
+static func wand_hinter(ort: Vector3, blick: Vector3) -> Vector3:
+	for raum: Dictionary in RAEUME:
+		var r: Rect2 = raum.rechteck
+		if raum.get("gang", false) or not r.has_point(Vector2(ort.x, ort.z)):
+			continue
+		if blick.x > 0.5:
+			return Vector3(r.position.x, 0, ort.z)
+		if blick.x < -0.5:
+			return Vector3(r.end.x, 0, ort.z)
+		if blick.z > 0.5:
+			return Vector3(ort.x, 0, r.position.y)
+		return Vector3(ort.x, 0, r.end.y)
+	return ort

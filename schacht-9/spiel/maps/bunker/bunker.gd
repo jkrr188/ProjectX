@@ -13,6 +13,7 @@ var hud: Hud
 var regie: Regie
 var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
+var werkbank: Werkbank
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
 var umgebung: Environment
@@ -313,6 +314,14 @@ func wandkauf(waffe: String, boden: Vector3, normale: Vector3) -> Wandkauf:
 	w.aufhaengen(boden, normale, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	wandkaeufe.append(w)
 	return w
+
+
+## Werkbank für Aufsätze; wand liegt auf der Wandlinie, normale zeigt in den Raum.
+func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
+	werkbank = Werkbank.new()
+	add_child(werkbank)
+	werkbank.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	return werkbank
 
 
 ## Hebel im Generatorraum: schaltet den Strom ein (kostenlos, nur einmal).

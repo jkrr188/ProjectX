@@ -23,7 +23,9 @@ const EBENE_WAFFE := 2           ## Render-Ebene der Waffe (für ihr eigenes Fü
 const ZIEH_DAUER := 0.35         ## so lange dauert das Ziehen nach einem Wechsel
 const MAX_EINSCHLAEGE := 4       ## Einschlagspuren pro Schrotschuss (spart Partikel)
 
-var daten: WaffenDaten
+var daten: WaffenDaten           ## die Waffe selbst (Kennung, Name, Modell)
+var werte: WaffenDaten           ## Werte mit Aufsätzen (Kopie der Daten)
+var aufsaetze: Array[String] = []   ## Aufsätze von der Werkbank, höchstens einer pro Platz
 var magazin: Magazin
 var rueckstoss := Rueckstoss.new()
 var spieler: Spieler
@@ -51,13 +53,23 @@ var _pump := 0.0                       ## Durchladebewegung (0..1)
 var _pos_huefte := POS_HUEFTE
 var _pos_visier := POS_VISIER
 var _pos_sprint := POS_SPRINT
+var _blitz_quad: QuadMesh
+# Maße des Modells in der Hand (Meter, Griff am Ursprung, Lauf nach -Z) für die Aufsätze
+var _oben := 0.08
+var _unten := -0.08
+var _vorn := 0.16
+var _muendung_y := 0.06
+var _visier_ohne := POS_VISIER
+var _anbau: Node3D                     ## sichtbare Aufsätze
+var _laserpunkt: MeshInstance3D
 
 
 func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> void:
 	daten = waffen_daten
+	werte = Aufsaetze.werte(daten, aufsaetze)
 	spieler = besitzer
 	kamera = cam
-	magazin = Magazin.new(daten)
+	magazin = Magazin.new(werte)
 	_halter = Node3D.new()
 	add_child(_halter)
 	_baue_modell()
@@ -91,6 +103,11 @@ func _baue_modell() -> void:
 	_pos_huefte = POS_HUEFTE + daten.halten
 	_pos_visier = Vector3(0.0, -oben * s - 0.003, -daten.visier_abstand)
 	_pos_sprint = POS_SPRINT + daten.halten
+	_visier_ohne = _pos_visier
+	_oben = oben * s
+	_vorn = vorn * s
+	_unten = box.position.y * s if box.size != Vector3.ZERO else -0.08
+	_muendung_y = float(mass.muendung_y) * s
 	for netz in _modell.find_children("*", "MeshInstance3D", true, false):
 		(netz as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(netz as MeshInstance3D).layers = EBENE_WAFFE
@@ -118,6 +135,7 @@ func _baue_modell() -> void:
 	_blitz_netz = MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.13, 0.13) * (1.6 if daten.ist_schrot() else 1.0)
+	_blitz_quad = quad
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -129,6 +147,8 @@ func _baue_modell() -> void:
 	_blitz_netz.mesh = quad
 	_blitz_netz.visible = false
 	_muendung.add_child(_blitz_netz)
+	_anbau = Node3D.new()
+	_halter.add_child(_anbau)
 
 
 ## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
@@ -205,18 +225,20 @@ func _process(delta: float) -> void:
 	zielen = move_toward(zielen, 1.0 if will_zielen and not laedt_nach and _zieh < 0.5 else 0.0, delta * 6.5)
 	if Steuerung.darf_schiessen() and not spieler.tot:
 		# Patrone für Patrone: Schießen bricht das Nachladen ab, sobald etwas im Magazin ist
-		if laedt_nach and daten.einzeln_laden and magazin.inhalt > 0 and Input.is_action_just_pressed("schiessen"):
+		if laedt_nach and werte.einzeln_laden and magazin.inhalt > 0 and Input.is_action_just_pressed("schiessen"):
 			nachladen_abbrechen()
-		var drueckt := Input.is_action_just_pressed("schiessen") if daten.halbautomatisch else Input.is_action_pressed("schiessen")
+		var drueckt := Input.is_action_just_pressed("schiessen") if werte.halbautomatisch else Input.is_action_pressed("schiessen")
 		if drueckt:
 			schiessen()
 		if Input.is_action_just_pressed("nachladen"):
 			nachladen()
 	_bewegung(delta)
 	_blitz_zeit -= delta
-	_blitz.light_energy = 6.0 if _blitz_zeit > 0.0 else 0.0
+	_blitz.light_energy = (1.2 if gedaempft() else 6.0) if _blitz_zeit > 0.0 else 0.0
 	_blitz_netz.visible = _blitz_zeit > 0.0
-	var ziel_fov := lerpf(FOV_HUEFTE, FOV_VISIER, ease(zielen, -2.0))
+	_halter.visible = not durchs_zielfernrohr()
+	_laser_aktualisieren()
+	var ziel_fov := lerpf(FOV_HUEFTE, werte.fov_visier, ease(zielen, -2.0))
 	kamera.fov = lerpf(kamera.fov, ziel_fov, 1.0 - exp(-delta * 18.0))
 
 
@@ -250,22 +272,22 @@ func schiessen() -> bool:
 		if magazin.kann_nachladen():
 			nachladen()
 		return false
-	_abklingen = 1.0 / daten.feuerrate
+	_abklingen = 1.0 / werte.feuerrate
 	_audio.pitch_scale = randf_range(0.95, 1.05)
 	_audio.play()
 	_blitz_zeit = 0.045
 	_blitz_netz.rotation.z = randf() * TAU
 	_tritt = 1.0
-	spieler.rueckstoss_geben(rueckstoss.schuss(daten).lerp(rueckstoss.schuss(daten) * 0.55, zielen))
+	spieler.rueckstoss_geben(rueckstoss.schuss(werte).lerp(rueckstoss.schuss(werte) * 0.55, zielen))
 	_schuss_strahlen()
-	if daten.repetieren:
+	if werte.repetieren:
 		# Pumpgun: kurz nach dem Knall durchladen, dabei fliegt die Hülse
 		get_tree().create_timer(0.24, false).timeout.connect(_durchladen)
-	elif not daten.ist_schrot():
+	elif not werte.ist_schrot():
 		Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 	geschossen.emit()
-	Tarnung.laerm(get_tree(), spieler.global_position, Tarnung.LAERM_SCHUSS)
+	Tarnung.laerm(get_tree(), spieler.global_position, Aufsaetze.hoerweite(aufsaetze))
 	return true
 
 
@@ -278,7 +300,7 @@ func _durchladen() -> void:
 
 
 func streuung_grad() -> float:
-	var basis := lerpf(daten.streuung_huefte, daten.streuung_visier, zielen)
+	var basis := lerpf(werte.streuung_huefte, werte.streuung_visier, zielen)
 	var bewegung := clampf(spieler.horizontal_tempo() / 7.0, 0.0, 1.0) * lerpf(2.0, 0.6, zielen)
 	var luft := 0.0 if spieler.is_on_floor() else 2.5
 	return basis + bewegung + luft
@@ -286,7 +308,7 @@ func streuung_grad() -> float:
 
 ## Wie weit das Fadenkreuz aufgeht: Streuung plus der Kegel der Schrotkugeln.
 func kreuz_grad() -> float:
-	return streuung_grad() + daten.schrot_streuung
+	return streuung_grad() + werte.schrot_streuung
 
 
 ## Zufällige Richtung in einem Kegel um achse (Öffnungswinkel in Grad), gleichmäßig über die Fläche verteilt.
@@ -306,8 +328,8 @@ func _schuss_strahlen() -> void:
 	var welt := get_tree().current_scene
 	var getroffene := {}   ## Kennung des Gegners → {gegner, menge, zone, punkt, richtung}
 	var einschlaege := 0
-	for i in maxi(daten.schrot, 1):
-		var richtung := mitte if daten.schrot <= 1 else streuen(mitte, daten.schrot_streuung, b.x, b.y)
+	for i in maxi(werte.schrot, 1):
+		var richtung := mitte if werte.schrot <= 1 else streuen(mitte, werte.schrot_streuung, b.x, b.y)
 		var abfrage := PhysicsRayQueryParameters3D.create(start, start + richtung * 200.0, MASKE_SCHUSS, [spieler.get_rid()])
 		abfrage.collide_with_areas = true
 		var ergebnis := raum.intersect_ray(abfrage)
@@ -322,7 +344,7 @@ func _schuss_strahlen() -> void:
 			if not getroffene.has(kennung):
 				getroffene[kennung] = {"gegner": gegner, "menge": 0.0, "zone": zone, "punkt": punkt, "richtung": richtung}
 			var e: Dictionary = getroffene[kennung]
-			e.menge += Schaden.berechne(daten, zone, start.distance_to(punkt))
+			e.menge += Schaden.berechne(werte, zone, start.distance_to(punkt))
 			if zone == &"kopf":
 				e.zone = zone
 				e.punkt = punkt
@@ -355,18 +377,18 @@ func nachladen() -> void:
 	if laedt_nach or not magazin.kann_nachladen() or _zieh > 0.0:
 		return
 	laedt_nach = true
-	if daten.einzeln_laden:
+	if werte.einzeln_laden:
 		_einzeln_laden()
 		return
 	_spiele_klein(Klang.magazin_raus(), 1.0)
 	var t := create_tween()
 	_lade_tween = t
 	t.tween_property(self, "_nachlade_dreh", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_interval(daten.nachladezeit * 0.35)
+	t.tween_interval(werte.nachladezeit * 0.35)
 	t.tween_callback(func(): _spiele_klein(Klang.magazin_rein(), 1.0))
-	t.tween_interval(daten.nachladezeit * 0.25)
+	t.tween_interval(werte.nachladezeit * 0.25)
 	t.tween_callback(func(): _spiele_klein(Klang.schlitten(), 1.0))
-	t.tween_property(self, "_nachlade_dreh", 0.0, daten.nachladezeit * 0.4 - 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "_nachlade_dreh", 0.0, werte.nachladezeit * 0.4 - 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
 
 
@@ -377,7 +399,7 @@ func _einzeln_laden() -> void:
 	_lade_tween = t
 	t.tween_property(self, "_nachlade_dreh", 0.55, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for i in noetig:
-		t.tween_interval(daten.nachladezeit)
+		t.tween_interval(werte.nachladezeit)
 		t.tween_callback(_patrone_rein)
 	t.tween_callback(_durchladen)
 	t.tween_property(self, "_nachlade_dreh", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -409,21 +431,118 @@ func nachladen_abbrechen() -> void:
 
 ## Reserve und Magazin sind voll (Munitionsschrank bietet dann nichts an).
 func munition_voll() -> bool:
-	return magazin.inhalt + magazin.reserve >= daten.magazin + daten.reserve
+	return magazin.inhalt + magazin.reserve >= werte.magazin + werte.reserve
 
 
 ## Füllt auf den Startbestand auf (volles Magazin plus volle Reserve); die Lücke im Magazin wandert in die Reserve.
 func munition_auffuellen() -> void:
-	magazin.reserve = daten.reserve + (magazin.groesse - magazin.inhalt)
+	magazin.reserve = werte.reserve + (magazin.groesse - magazin.inhalt)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
 func _nachladen_fertig() -> void:
-	if not daten.einzeln_laden:
+	if not werte.einzeln_laden:
 		magazin.nachladen()
 	laedt_nach = false
 	_lade_tween = null
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+# --- Aufsätze (Werkbank) -------------------------------------------------------------------------
+
+func hat_aufsatz(id: String) -> bool:
+	return aufsaetze.has(id)
+
+
+func gedaempft() -> bool:
+	return aufsaetze.has("schalldaempfer")
+
+
+## Beim Zielen mit Zielfernrohr sieht man durch das Glas: Die Waffe verschwindet, das HUD zeigt das Fadenkreuz.
+func durchs_zielfernrohr() -> bool:
+	return aufsaetze.has("zielfernrohr") and zielen > 0.85
+
+
+## Baut einen Aufsatz an (ersetzt den im selben Platz). Werte, Magazin, Klang und Aussehen passen sich an.
+func aufsatz_anbringen(id: String) -> void:
+	aufsaetze = Aufsaetze.einsetzen(aufsaetze, id)
+	werte = Aufsaetze.werte(daten, aufsaetze)
+	var alt := magazin.groesse
+	magazin.groesse = werte.magazin
+	if magazin.inhalt > magazin.groesse:
+		magazin.reserve += magazin.inhalt - magazin.groesse
+		magazin.inhalt = magazin.groesse
+	elif magazin.groesse > alt:
+		magazin.reserve += werte.reserve - daten.reserve   # die Reserve wächst mit dem Magazin
+	_audio.stream = Klang.schuss(werte.klang)
+	_audio.volume_db = -9.0 if gedaempft() else -3.0
+	_anbau_zeigen()
+	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+## Setzt die Modelle der Aufsätze an die Waffe und verschiebt Mündung und Visierlinie.
+func _anbau_zeigen() -> void:
+	for k in _anbau.get_children():
+		k.queue_free()
+	var muendung_z := -_vorn
+	_pos_visier = _visier_ohne
+	var pistole := daten.art == "pistole"
+	for id in aufsaetze:
+		var m := Aufsaetze.modell(id, EBENE_WAFFE)
+		for netz in m.find_children("*", "MeshInstance3D", true, false):
+			(netz as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		match Aufsaetze.platz_von(id):
+			"optik":
+				var klein := 0.75 if pistole else 1.0   # Pistolen bekommen kleinere Visiere
+				m.scale = Vector3.ONE * klein
+				m.position = Vector3(0, _oben - 0.002, -_vorn * (0.3 if pistole else 0.42))
+				var mitte: float = 0.03 if id == "zielfernrohr" else (0.024 if id == "holo" else 0.021)
+				_pos_visier = _visier_ohne - Vector3(0, mitte * klein - 0.002, 0)
+			"lauf":
+				m.position = Vector3(0, _muendung_y, -_vorn + 0.004)
+				muendung_z = -_vorn - (0.13 if id == "schalldaempfer" else 0.075)
+			"unterlauf":
+				var unter := _muendung_y - (0.018 if pistole else 0.03)
+				m.position = Vector3(0, unter, -_vorn * (0.78 if pistole else 0.68))
+			"magazin":
+				m.position = Vector3(0, _unten + 0.03, -_vorn * (0.05 if pistole else 0.3))
+		_anbau.add_child(m)
+	_muendung.position.z = muendung_z - 0.08 * daten.skala
+	_blitz_quad.size = Vector2(0.13, 0.13) * (1.6 if daten.ist_schrot() else 1.0) * (0.35 if gedaempft() else 1.0)
+	if aufsaetze.has("laser") and _laserpunkt == null:
+		_laserpunkt = MeshInstance3D.new()
+		var kugel := SphereMesh.new()
+		kugel.radius = 0.012
+		kugel.height = 0.024
+		var stoff := StandardMaterial3D.new()
+		stoff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		stoff.albedo_color = Aufsaetze.ROT * 2.5
+		kugel.material = stoff
+		_laserpunkt.mesh = kugel
+		_laserpunkt.top_level = true
+		_laserpunkt.visible = false
+		_laserpunkt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_laserpunkt)
+	elif not aufsaetze.has("laser") and _laserpunkt:
+		_laserpunkt.queue_free()
+		_laserpunkt = null
+
+
+## Roter Punkt dort, wohin die Waffe aus der Hüfte zeigt (nur mit Laser, nicht beim Zielen).
+func _laser_aktualisieren() -> void:
+	if _laserpunkt == null:
+		return
+	_laserpunkt.visible = false
+	if not visible or zielen > 0.6 or _zieh > 0.3 or not is_inside_tree():
+		return
+	var start := kamera.global_position
+	var abfrage := PhysicsRayQueryParameters3D.create(start, start - kamera.global_basis.z * 60.0, MASKE_SCHUSS, [spieler.get_rid()])
+	abfrage.collide_with_areas = true
+	var treffer := get_world_3d().direct_space_state.intersect_ray(abfrage)
+	if treffer.is_empty():
+		return
+	_laserpunkt.global_position = (treffer.position as Vector3) + (treffer.normal as Vector3) * 0.01
+	_laserpunkt.visible = true
 
 
 func position_visier() -> Vector3:
@@ -449,7 +568,7 @@ func _bewegung(delta: float) -> void:
 	# Rückstoß der Waffe: nach hinten und nach oben kippen, dann zurückfedern
 	_tritt = move_toward(_tritt, 0.0, delta * 9.0)
 	var kick := ease(_tritt, 0.4)
-	var schwer := 1.6 if daten.ist_schrot() else 1.0
+	var schwer := 1.6 if werte.ist_schrot() else 1.0
 	var pump := sin(_pump * PI)
 	var zieh := ease(_zieh, 1.8)
 	_halter.position = wipp + Vector3(0, 0.004, 0.045 * schwer * lerpf(1.0, 0.6, zielen)) * kick

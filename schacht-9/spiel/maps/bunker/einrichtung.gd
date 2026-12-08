@@ -307,19 +307,15 @@ func _versuchsstand(ort: Vector3) -> void:
 
 
 ## Platz für die Werkbank: Lochwand mit Werkzeug an der Wand, Markierung am Boden, Lampe darüber.
+## Werkbank mit Lochwand an der Westwand (Aufsätze, kaufen/werkbank.gd); ort = Platz davor, aus BunkerPlan.PLAETZE.
 func _werkbankplatz(ort: Vector3) -> void:
-	var wand := Vector3(-11.0, 0, ort.z)
-	bau.block(wand + Vector3(0.04, 1.9, 0), Vector3(0.05, 1.5, 2.8), Stoffe.farbe(Color(0.42, 0.36, 0.26), 0.9), false, 0.0, false)
-	var werkzeug := Stoffe.metall(Color(0.55, 0.55, 0.55), 0.4, 0.9)
-	var griff := Stoffe.farbe(Color(0.7, 0.14, 0.08), 0.6)
-	for i in 6:
-		var z := -1.1 + i * 0.44
-		bau.block(wand + Vector3(0.09, 2.1 + (i % 2) * 0.25, z), Vector3(0.03, 0.45, 0.06), werkzeug, false, 0.0, false)
-		bau.block(wand + Vector3(0.09, 1.8 + (i % 2) * 0.25, z), Vector3(0.04, 0.18, 0.08), griff, false, 0.0, false)
+	var blick: Vector3 = BunkerPlan.PLAETZE.werkbank.blick
+	var wand := BunkerPlan.wand_hinter(ort, blick)
+	bunker.werkbank_aufstellen(wand, blick)
 	for seite in [-1.0, 1.0]:
 		bau.block(ort + Vector3(0, 0.012, seite * 1.4), Vector3(1.6, 0.02, 0.1), Stoffe.farbe(Color(0.75, 0.6, 0.12)), false, 0.0, false)
 	bau.block(ort + Vector3(0.8, 0.012, 0), Vector3(0.1, 0.02, 2.9), Stoffe.farbe(Color(0.75, 0.6, 0.12)), false, 0.0, false)
-	_schild("WERKBANK", wand + Vector3(0.03, 3.1, 0), Vector3(1, 0, 0), 0.008, Color(0.85, 0.82, 0.72, 0.75))
+	_schild("WERKBANK", wand + blick * 0.03 + Vector3(0, 3.1, 0), blick, 0.008, Color(0.85, 0.82, 0.72, 0.75))
 	licht.haengelampe(Vector3(ort.x + 0.6, 3.6, ort.z), false, false, 4.0, 40.0)
 
 

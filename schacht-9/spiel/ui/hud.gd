@@ -11,6 +11,21 @@ const FARBE_KILL := Color(1.0, 0.25, 0.2)
 const FARBE_WELLE := Color(0.78, 0.1, 0.06)
 const FARBE_PUNKTE := Color(0.96, 0.9, 0.68)
 const PLUS_OBEN := -344.0   ## Ruhelage der „+100“-Anzeige über dem Punktestand
+## Blick durchs Zielfernrohr (Werkbank): runder Ausschnitt, Rest schwarz, feines Fadenkreuz mit dickeren Enden.
+const FERNROHR_SHADER := """
+shader_type canvas_item;
+uniform vec2 groesse = vec2(1920.0, 1080.0);
+void fragment() {
+	vec2 p = (UV - 0.5) * groesse / groesse.y;
+	float r = length(p);
+	float rand = smoothstep(0.43, 0.445, r);
+	float schatten = smoothstep(0.3, 0.44, r) * 0.55;
+	float duenn = step(abs(p.x), 0.0012) + step(abs(p.y), 0.0012);
+	float dick = (step(abs(p.x), 0.004) * step(0.14, abs(p.y))) + (step(abs(p.y), 0.004) * step(0.14, abs(p.x)));
+	float linie = clamp(duenn + dick, 0.0, 1.0) * (1.0 - rand);
+	COLOR = vec4(0.0, 0.0, 0.0, clamp(max(rand, schatten) + linie * 0.9, 0.0, 1.0));
+}
+"""
 const RAND_SHADER := """
 shader_type canvas_item;
 uniform float staerke = 0.0;
@@ -45,6 +60,7 @@ var _ansage: Label
 var _kauf: Label
 var _stufe: Label
 var _rand: ColorRect
+var _fernrohr: ColorRect
 var _rand_stoff: ShaderMaterial
 var _richtung: Control
 var _schlaege: Array[Dictionary] = []   ## {von: Vector3, zeit: float}
@@ -250,6 +266,15 @@ func _ready() -> void:
 	_rand.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rand)
+	_fernrohr = ColorRect.new()
+	var fernrohr_stoff := ShaderMaterial.new()
+	fernrohr_stoff.shader = Shader.new()
+	fernrohr_stoff.shader.code = FERNROHR_SHADER
+	_fernrohr.material = fernrohr_stoff
+	_fernrohr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fernrohr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fernrohr.visible = false
+	add_child(_fernrohr)
 	move_child(_rand, 0)
 	_richtung = Control.new()
 	_richtung.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -293,6 +318,9 @@ func _process(delta: float) -> void:
 		var schwach := 1.0 - _spieler.gesundheit.anteil()
 		_rand_stoff.set_shader_parameter("staerke", clampf(schwach * 1.3 + _blitz, 0.0, 1.0))
 		_kauf_hinweis()
+	_fernrohr.visible = waffe != null and is_instance_valid(waffe) and waffe.durchs_zielfernrohr() and not waffe.spieler.tot
+	if _fernrohr.visible:
+		(_fernrohr.material as ShaderMaterial).set_shader_parameter("groesse", _fernrohr.size)
 	if _bude:
 		_bude_anzeigen()
 	for s in _schlaege:
