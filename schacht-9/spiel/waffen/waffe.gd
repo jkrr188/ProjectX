@@ -62,6 +62,8 @@ var _muendung_y := 0.06
 var _visier_ohne := POS_VISIER
 var _anbau: Node3D                     ## sichtbare Aufsätze
 var _laserpunkt: MeshInstance3D
+var _laserstrahl: MeshInstance3D
+var _laser_quelle := Vector3.ZERO       ## Austritt des Laserstrahls (im Halter)
 
 
 func einrichten(waffen_daten: WaffenDaten, besitzer: Spieler, cam: Camera3D) -> void:
@@ -502,8 +504,10 @@ func _anbau_zeigen() -> void:
 				m.position = Vector3(0, _muendung_y, -_vorn + 0.004)
 				muendung_z = -_vorn - (0.13 if id == "schalldaempfer" else 0.075)
 			"unterlauf":
-				var unter := _muendung_y - (0.018 if pistole else 0.03)
-				m.position = Vector3(0, unter, -_vorn * (0.78 if pistole else 0.68))
+				var unter := _muendung_y - (0.03 if pistole else 0.035)
+				m.position = Vector3(0, unter, -_vorn * (0.8 if pistole else 0.68))
+				if id == "laser":
+					_laser_quelle = Vector3(0, unter - 0.01, m.position.z - 0.025)
 			"magazin":
 				m.position = Vector3(0, _unten + 0.03, -_vorn * (0.05 if pistole else 0.3))
 		_anbau.add_child(m)
@@ -523,9 +527,30 @@ func _anbau_zeigen() -> void:
 		_laserpunkt.visible = false
 		_laserpunkt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_laserpunkt)
+		# Strahl: dünner, leicht leuchtender Faden von der Waffe zum Punkt
+		_laserstrahl = MeshInstance3D.new()
+		var faden := CylinderMesh.new()
+		faden.top_radius = 0.0016
+		faden.bottom_radius = 0.0016
+		faden.height = 1.0
+		faden.radial_segments = 4
+		faden.rings = 1
+		var glimm := StandardMaterial3D.new()
+		glimm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glimm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glimm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		glimm.albedo_color = Color(1.0, 0.1, 0.06, 0.35)
+		faden.material = glimm
+		_laserstrahl.mesh = faden
+		_laserstrahl.top_level = true
+		_laserstrahl.visible = false
+		_laserstrahl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_laserstrahl)
 	elif not aufsaetze.has("laser") and _laserpunkt:
 		_laserpunkt.queue_free()
 		_laserpunkt = null
+		_laserstrahl.queue_free()
+		_laserstrahl = null
 
 
 ## Roter Punkt dort, wohin die Waffe aus der Hüfte zeigt (nur mit Laser, nicht beim Zielen).
@@ -533,6 +558,7 @@ func _laser_aktualisieren() -> void:
 	if _laserpunkt == null:
 		return
 	_laserpunkt.visible = false
+	_laserstrahl.visible = false
 	if not visible or zielen > 0.6 or _zieh > 0.3 or not is_inside_tree():
 		return
 	var start := kamera.global_position
@@ -541,8 +567,18 @@ func _laser_aktualisieren() -> void:
 	var treffer := get_world_3d().direct_space_state.intersect_ray(abfrage)
 	if treffer.is_empty():
 		return
-	_laserpunkt.global_position = (treffer.position as Vector3) + (treffer.normal as Vector3) * 0.01
+	var punkt: Vector3 = treffer.position
+	_laserpunkt.global_position = punkt + (treffer.normal as Vector3) * 0.01
+	# Punkt wächst mit dem Abstand, damit er auch weit weg ein paar Pixel groß bleibt
+	_laserpunkt.scale = Vector3.ONE * clampf(start.distance_to(punkt) * 0.08, 0.6, 4.0)
 	_laserpunkt.visible = true
+	var quelle := _halter.global_transform * _laser_quelle
+	var weg := punkt - quelle
+	if weg.length() > 0.05:
+		var y := weg.normalized()
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+		_laserstrahl.global_transform = Transform3D(Basis(x, y * weg.length(), y.cross(x)), quelle + weg / 2.0)
+		_laserstrahl.visible = true
 
 
 func position_visier() -> Vector3:
