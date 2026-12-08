@@ -176,6 +176,8 @@ func teste_ausruestung() -> void:
 	pruefe(Ausruestung.auswahl("schaft", Arsenal.daten("dienstpistole")).is_empty(), "Editor: kein Schaft für Pistolen")
 	for kennung: String in Arsenal.ALLE:
 		var d := Arsenal.daten(kennung)
+		if d.get("sonder"):
+			continue   # Sonderwaffen (Rohrpost) nehmen keine Aufsätze
 		var zahl := 0
 		for platz: String in Aufsaetze.PLAETZE:
 			zahl += Ausruestung.auswahl(platz, d).size()
