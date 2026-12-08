@@ -57,7 +57,9 @@ auf der Startseite und im Klausur-Tab, Blöcke nebeneinander, der erste offene B
 ]}
 ```
 
-Im Tagesplan zählt nur, was **heute** richtig war. `aufgabe` (eine Sheet-Aufgabe) hakt sich ab, sobald sie heute richtig ist,
+Im Tagesplan zählt nur, was **heute** richtig war – mit `"ab": "15:50"` an einem Block nur, was heute ab dieser Uhrzeit
+richtig war (für einen Plan, der mitten am Tag neu getaktet wird). Bekommt der Tag dabei `"fassung": 2`, fängt das Abhaken von Hand
+neu an, statt alte Häkchen auf neue Punkte zu übertragen. `aufgabe` (eine Sheet-Aufgabe) hakt sich ab, sobald sie heute richtig ist,
 `bericht` zeigt den Kopier-Knopf für Claude, `pause` ist leise gesetzt. `#/fach/<id>/klausur/randnotizen` springt zu den Randnotizen.
 
 Probeklausur: pro Block wird ein zufälliger Generator gezogen (bzw. `quiz` Fragen aus den Klausurthemen).

@@ -271,7 +271,10 @@ a.pt-spalte:hover { transform: translateY(-3px) scale(1.012); background: var(--
 .plan-item .pill { font-size: 12.5px; }
 .plan-item.fertig a, .plan-item.fertig > span:not(.pill) { color: var(--leise); text-decoration: line-through; }
 /* Tagesplan: die Blöcke des Tages nebeneinander, der offene Block in Gelb („heute“) */
-.plan-grid.tagesbloecke { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.plan-grid.tagesbloecke { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.tagesbloecke .plan-tag { padding: 18px 16px; }
+.tagesbloecke .plan-item { display: grid; grid-template-columns: 15px 1fr; column-gap: 10px; row-gap: 2px; }
+.tagesbloecke .plan-item > :nth-child(n+3) { grid-column: 2; justify-self: start; }
 .plan-block .plan-titel { margin-bottom: 2px; }
 .plan-fuer { font-size: 13.5px; color: var(--leise); margin-bottom: 14px; }
 .plan-block.erledigt { opacity: .6; }

@@ -109,12 +109,24 @@ export function buehne(fach, knoepfe, zusatz = "") {
         rest >= 0 ? el("div", { class: "hero-zahl", "aria-hidden": "true" }, el("b", {}, rest), el("span", {}, rest === 1 ? "Tag bis zur Klausur" : "Tage bis zur Klausur")) : "");
 }
 
+/** Versuche von heute ab einer Uhrzeit („15:50“), zusammengefasst je Aufgabe. */
+function proAufgabeAb(statistik, ab) {
+    const pro = {};
+    for (const [aufgabe, zeit, richtig] of statistik.versuche_heute || []) {
+        if (zeit < ab) continue;
+        const a = (pro[aufgabe] ||= { versuche: 0, richtig: 0 });
+        a.versuche++;
+        if (richtig) a.richtig++;
+    }
+    return pro;
+}
+
 /**
- * Wie weit ist ein Punkt des Lernplans? nurHeute: nur was heute gerechnet wurde zählt (Tagesplan).
- * Ohne automatische Prüfung: null – dann hakt man selbst ab.
+ * Wie weit ist ein Punkt des Lernplans? nurHeute: nur was heute gerechnet wurde zählt (Tagesplan),
+ * ab: nur was heute ab dieser Uhrzeit gerechnet wurde. Ohne automatische Prüfung: null – dann hakt man selbst ab.
  */
-function fortschritt(item, statistik, sheets = [], nurHeute = false) {
-    const proAufgabe = (nurHeute ? statistik.aufgaben_heute : statistik.aufgaben) || {};
+function fortschritt(item, statistik, sheets = [], nurHeute = false, ab = "") {
+    const proAufgabe = (ab ? proAufgabeAb(statistik, ab) : nurHeute ? statistik.aufgaben_heute : statistik.aufgaben) || {};
     if (item.generator) {
         const ids = [].concat(item.generator);
         const ziel = item.ziel || 1;
@@ -131,16 +143,20 @@ function fortschritt(item, statistik, sheets = [], nurHeute = false) {
         return { fertig: alle.length > 0 && fertig >= alle.length, text: `${fertig} von ${alle.length}` };
     }
     if (item.probeklausur) {
-        const n = (statistik.klausuren || []).filter((k) => !nurHeute || (k.zeit || "").startsWith(heuteISO())).length;
+        const n = (statistik.klausuren || []).filter((k) => !(nurHeute || ab) || ((k.zeit || "").startsWith(heuteISO()) && (k.zeit || "").slice(11) >= ab)).length;
         return { fertig: n > 0, text: n ? `${n}-mal geschrieben` : "" };
     }
     return null;
 }
 
-/** Alle Punkte eines Lernplan-Tags mit Speicher-Schlüssel – Tage mit Blöcken haben eigene Schlüssel. */
+/**
+ * Alle Punkte eines Lernplan-Tags mit Speicher-Schlüssel – Tage mit Blöcken haben eigene Schlüssel,
+ * eine neue „fassung“ des Tages fängt beim Abhaken von vorn an. ab: Uhrzeit, ab der der Block zählt.
+ */
 function planEintraege(fachId, tag) {
     if (!tag.bloecke) return tag.aufgaben.map((item, i) => ({ item, key: `plan.${fachId}.${tag.datum}.${i}` }));
-    return tag.bloecke.flatMap((b, bi) => b.aufgaben.map((item, i) => ({ item, key: `plan.${fachId}.${tag.datum}.b${bi}.${i}`, block: bi })));
+    const basis = `plan.${fachId}.${tag.datum}${tag.fassung ? "." + tag.fassung : ""}`;
+    return tag.bloecke.flatMap((b, bi) => b.aufgaben.map((item, i) => ({ item, key: `${basis}.b${bi}.${i}`, block: bi, ab: b.ab || "" })));
 }
 
 /** Eine abhakbare Zeile. Automatisch erledigte Punkte lassen sich nicht wieder abwählen. */
@@ -177,7 +193,7 @@ export const tagesplan = (fach) => (fach.lernplan?.tage || []).find((t) => t.dat
 export function naechsterSchritt(fach, statistik) {
     const tag = tagesplan(fach);
     if (!tag) return null;
-    return planEintraege(fach.id, tag).find((e) => e.item.link && !(fortschritt(e.item, statistik, [], true)?.fertig || speicher.get(e.key, false)))?.item || null;
+    return planEintraege(fach.id, tag).find((e) => e.item.link && !(fortschritt(e.item, statistik, [], true, e.ab)?.fertig || speicher.get(e.key, false)))?.item || null;
 }
 
 /**
@@ -194,7 +210,7 @@ export function heutePlan(fach, statistik) {
     const spalten = tag.bloecke.map((b, bi) => {
         const stand = el("span", { class: "pill zaehler" });
         const zeit = el("span", { class: "plan-datum" });
-        const zeilen = eintraege.filter((e) => e.block === bi).map((e) => planZeile(e, fortschritt(e.item, statistik, [], true), id, () => zeigen()));
+        const zeilen = eintraege.filter((e) => e.block === bi).map((e) => planZeile(e, fortschritt(e.item, statistik, [], true, e.ab), id, () => zeigen()));
         const box = el("div", { class: "plan-tag plan-block" },
             el("div", { class: "plan-kopf" }, zeit, stand),
             el("div", { class: "plan-titel" }, b.titel),
@@ -220,11 +236,13 @@ export function heutePlan(fach, statistik) {
             : offen.length ? [] : ["Alles geschafft. Jetzt gut schlafen."]));
     };
     zeigen();
+    const ab = tag.bloecke.find((b) => b.ab)?.ab;
     return el("section", { class: "abschnitt heute-plan" },
         el("div", { class: "rand" }, "Dein Plan für heute", zaehler, weiter),
         el("div", { class: "plan-grid tagesbloecke", style: { "--bloecke": spalten.length } }, spalten.map((s) => s.box)),
         el("p", { class: "muted klein", style: { marginTop: "14px" } },
-            "Übungsziele haken sich von selbst ab, sobald du heute genug Aufgaben richtig hast. Pausen und alles andere hakst du selbst ab."));
+            ab ? `Übungsziele haken sich von selbst ab, sobald du genug Aufgaben richtig hast. Bei den neuen Zielen zählt alles ab ${ab} Uhr. Pausen und alles andere hakst du selbst ab.`
+                : "Übungsziele haken sich von selbst ab, sobald du heute genug Aufgaben richtig hast. Pausen und alles andere hakst du selbst ab."));
 }
 
 function lernplan(d) {
@@ -235,7 +253,7 @@ function lernplan(d) {
     const tagZeilen = tage.map((tag) => {
         const stand = el("span", { class: "pill zaehler" });
         const nurHeute = !!tag.bloecke && tag.datum === heute;
-        const zeilen = planEintraege(id, tag).map((e) => planZeile(e, fortschritt(e.item, d.statistik, d.sheets, nurHeute), id, () => zeigen()));
+        const zeilen = planEintraege(id, tag).map((e) => planZeile(e, fortschritt(e.item, d.statistik, d.sheets, nurHeute, nurHeute ? e.ab : ""), id, () => zeigen()));
         const klasse = tag.datum === heute ? " heute" : tag.datum < heute ? " vergangen" : "";
         const box = el("div", { class: "plan-tag" + klasse },
             el("div", { class: "plan-kopf" }, el("span", { class: "plan-datum" }, tag.datum === heute ? "Heute" : datumText(tag.datum)), stand),

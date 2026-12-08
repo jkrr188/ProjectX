@@ -217,6 +217,8 @@ def statistik(fach: str | None = None) -> dict:
         "serie": serie(data),
         "aufgaben": pro_aufgabe,
         "aufgaben_heute": pro_aufgabe_heute,
+        # [Aufgabe, Uhrzeit, richtig] – damit ein Tagesplan Ziele erst ab einer Uhrzeit zählen kann
+        "versuche_heute": [[v["aufgabe"], v["zeit"][11:19], bool(v["richtig"])] for v in vs if v["zeit"].startswith(heute_)],
         "fehler": {"faellig": len(fehler_liste(fach)), "gesamt": len(fehler_liste(fach, False))},
         "blatt": {k.split(":", 1)[1]: v for k, v in data.get("blatt", {}).items() if fach is None or k.startswith(fach + ":")},
         "klausuren": [k for k in data.get("klausuren", []) if fach is None or k["fach"] == fach][-10:],
