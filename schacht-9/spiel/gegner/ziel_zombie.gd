@@ -19,6 +19,7 @@ var _zonen: Array[Area3D] = []
 
 
 func _ready() -> void:
+	add_to_group(Resonanz.GRUPPE_ZIELE)
 	leben = max_leben
 	if sorte == "":
 		return

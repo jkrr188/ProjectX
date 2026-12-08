@@ -31,5 +31,12 @@ func tick(delta: float) -> void:
 		wert = minf(wert + RATE * delta, MAX)
 
 
+## Heilt sofort (Seelenfaden der Resonanzen), höchstens bis MAX.
+func heilen(menge: float) -> void:
+	if tot or menge <= 0.0:
+		return
+	wert = minf(wert + menge, MAX)
+
+
 func anteil() -> float:
 	return wert / MAX

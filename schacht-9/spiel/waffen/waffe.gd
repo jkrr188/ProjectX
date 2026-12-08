@@ -26,6 +26,9 @@ const MAX_EINSCHLAEGE := 4       ## Einschlagspuren pro Schrotschuss (spart Part
 var daten: WaffenDaten           ## die Waffe selbst (Kennung, Name, Modell)
 var werte: WaffenDaten           ## Werte mit Aufsätzen (Kopie der Daten)
 var aufsaetze: Array[String] = []   ## Aufsätze von der Werkbank, höchstens einer pro Platz
+var resonanz := ""               ## Resonanz aus der Resonanzkammer (magie/resonanz.gd), "" = keine
+var resonanz_stufe := 0
+var in_kammer := false           ## liegt gerade in der Resonanzkammer: nicht in der Hand, schießt nicht
 var magazin: Magazin
 var rueckstoss := Rueckstoss.new()
 var spieler: Spieler
@@ -62,6 +65,7 @@ var _muendung_y := 0.06
 var _visier_ohne := POS_VISIER
 var _anbau: Node3D                     ## sichtbare Aufsätze
 var _laserpunkt: MeshInstance3D
+var _glimmen: OmniLight3D          ## Licht der Resonanz an der Waffe
 var _laserstrahl: MeshInstance3D
 var _laser_quelle := Vector3.ZERO       ## Austritt des Laserstrahls (im Halter)
 
@@ -238,8 +242,10 @@ func _process(delta: float) -> void:
 	_blitz_zeit -= delta
 	_blitz.light_energy = (1.2 if gedaempft() else 6.0) if _blitz_zeit > 0.0 else 0.0
 	_blitz_netz.visible = _blitz_zeit > 0.0
-	_halter.visible = not durchs_zielfernrohr()
+	_halter.visible = not durchs_zielfernrohr() and not in_kammer
 	_laser_aktualisieren()
+	if _glimmen and _glimmen.visible:
+		_glimmen.light_energy = 0.8 + 0.4 * resonanz_stufe + (sin(Time.get_ticks_msec() * 0.004) * 0.5 if resonanz_stufe >= 2 else 0.0)
 	var ziel_fov := lerpf(FOV_HUEFTE, werte.fov_visier, ease(zielen, -2.0))
 	kamera.fov = lerpf(kamera.fov, ziel_fov, 1.0 - exp(-delta * 18.0))
 
@@ -250,7 +256,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func kann_schiessen() -> bool:
-	return not spieler.tot and not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet() and _zieh <= 0.0
+	return not spieler.tot and not in_kammer and not laedt_nach and _abklingen <= 0.0 and not spieler.sprintet() and _zieh <= 0.0
 
 
 ## Nach einem Wechsel: Waffe kommt von unten ins Bild und schießt erst, wenn sie oben ist.
@@ -360,6 +366,8 @@ func _schuss_strahlen() -> void:
 			continue
 		var kopf: bool = e.zone == &"kopf"
 		var tot: bool = gegner.treffer(e.menge, e.zone, e.punkt, e.richtung)
+		if resonanz != "":
+			Wirkung.ausloesen(self, gegner, e.menge, e.zone, e.punkt, e.richtung, tot)
 		Effekte.blut(welt, e.punkt, e.richtung, kopf)
 		Effekte.schadenszahl(welt, e.punkt, e.menge, kopf)
 		beste = maxi(beste, KILL if tot else (KOPF if kopf else TREFFER))
@@ -468,18 +476,64 @@ func durchs_zielfernrohr() -> bool:
 ## Baut einen Aufsatz an (ersetzt den im selben Platz). Werte, Magazin, Klang und Aussehen passen sich an.
 func aufsatz_anbringen(id: String) -> void:
 	aufsaetze = Aufsaetze.einsetzen(aufsaetze, id)
+	_werte_neu()
+
+
+## Name mit Resonanz, z. B. „Sturmgewehr · Singularität II“ (HUD).
+func anzeige_name() -> String:
+	return Resonanz.waffen_name(daten.name, resonanz, resonanz_stufe)
+
+
+## Lädt die Waffe mit einer Resonanz auf (Kammer oder Waffeneditor). Füllt dabei die Munition auf.
+func resonanz_setzen(art: String, stufe: int) -> void:
+	resonanz = art if Resonanz.ARTEN.has(art) and stufe > 0 else ""
+	resonanz_stufe = clampi(stufe, 0, Resonanz.STUFEN) if resonanz != "" else 0
+	_werte_neu()
+	magazin.inhalt = magazin.groesse
+	munition_auffuellen()
+	_resonanz_zeigen()
+
+
+## Werte aus Daten, Aufsätzen und Resonanz neu rechnen; Magazin, Klang und Aussehen passen sich an.
+func _werte_neu() -> void:
 	werte = Aufsaetze.werte(daten, aufsaetze)
+	Resonanz.verstaerken(werte, resonanz, resonanz_stufe)
 	var alt := magazin.groesse
 	magazin.groesse = werte.magazin
 	if magazin.inhalt > magazin.groesse:
 		magazin.reserve += magazin.inhalt - magazin.groesse
 		magazin.inhalt = magazin.groesse
 	elif magazin.groesse > alt:
-		magazin.reserve += werte.reserve - daten.reserve   # die Reserve wächst mit dem Magazin
+		magazin.reserve = maxi(magazin.reserve, werte.reserve - (magazin.groesse - magazin.inhalt))   # die Reserve wächst mit
 	_audio.stream = Klang.schuss(werte.klang)
 	_audio.volume_db = -9.0 if gedaempft() else -3.0
 	_anbau_zeigen()
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
+
+
+## Leuchtende Hülle in der Farbe der Resonanz: Rand-Glühen an allen Teilen, ab Stufe 2 pulsierend, dazu ein Licht.
+func _resonanz_zeigen() -> void:
+	var farbe := Resonanz.farbe_von(resonanz)
+	for netz in _modell.find_children("*", "MeshInstance3D", true, false):
+		var m := netz as MeshInstance3D
+		for i in m.get_surface_override_material_count():
+			var st := m.get_surface_override_material(i) as StandardMaterial3D
+			if st == null:
+				continue
+			st.emission_enabled = resonanz != ""
+			st.emission = farbe
+			st.emission_energy_multiplier = 0.25 + 0.2 * resonanz_stufe
+			st.rim = 0.15 if resonanz == "" else 0.6
+			st.rim_tint = 0.5 if resonanz == "" else 1.0
+	if _glimmen == null:
+		_glimmen = OmniLight3D.new()
+		_glimmen.light_cull_mask = EBENE_WAFFE
+		_glimmen.omni_range = 0.8
+		_glimmen.shadow_enabled = false
+		_glimmen.position = Vector3(0, 0.05, -0.15)
+		_halter.add_child(_glimmen)
+	_glimmen.light_color = farbe
+	_glimmen.visible = resonanz != ""
 
 
 ## Setzt die Modelle der Aufsätze an die Waffe und verschiebt Mündung und Visierlinie.

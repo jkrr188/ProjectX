@@ -92,7 +92,7 @@ func _waffe_binden(w: Waffe) -> void:
 	waffe = w
 	waffe.munition_geaendert.connect(_munition_neu)
 	waffe.getroffen.connect(_getroffen)
-	_waffen_name.text = waffe.daten.name
+	_waffen_name.text = waffe.anzeige_name()
 	_munition_neu(waffe.magazin.inhalt, waffe.magazin.reserve)
 	var andere := ""
 	if _spieler and _spieler.arsenal:
@@ -318,6 +318,12 @@ func _process(delta: float) -> void:
 		var schwach := 1.0 - _spieler.gesundheit.anteil()
 		_rand_stoff.set_shader_parameter("staerke", clampf(schwach * 1.3 + _blitz, 0.0, 1.0))
 		_kauf_hinweis()
+	if waffe and is_instance_valid(waffe):
+		_waffen_name.text = waffe.anzeige_name()   # Resonanz kann den Namen jederzeit ändern
+		if waffe.resonanz != "":
+			_waffen_name.modulate = Resonanz.farbe_von(waffe.resonanz).lerp(Color.WHITE, 0.35)
+		else:
+			_waffen_name.modulate = Color.WHITE
 	_fernrohr.visible = waffe != null and is_instance_valid(waffe) and waffe.durchs_zielfernrohr() and not waffe.spieler.tot
 	if _fernrohr.visible:
 		(_fernrohr.material as ShaderMaterial).set_shader_parameter("groesse", _fernrohr.size)

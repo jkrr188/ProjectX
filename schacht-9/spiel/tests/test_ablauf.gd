@@ -148,6 +148,7 @@ func teste_bunker() -> void:
 	await teste_munition(b)
 	await teste_wandkauf(b)
 	await teste_werkbank(b)
+	await teste_resonanzkammer(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_tod(b)
@@ -439,6 +440,66 @@ func teste_werkbank(b: Bunker) -> void:
 	sp.arsenal.wechseln(0)
 	sp.arsenal.geben(Arsenal.daten("sturmgewehr"))
 	pruefe(sp.waffe.hat_aufsatz("schalldaempfer") and sp.waffe.magazin.groesse == 45, "Munition kaufen behält die Aufsätze")
+
+
+func teste_resonanzkammer(b: Bunker) -> void:
+	var k := b.resonanzkammer
+	pruefe(k != null and k.wahlen.size() == Resonanz.ARTEN.size(), "Resonanzkammer bietet alle Resonanzen an")
+	if k == null:
+		return
+	pruefe(BunkerPlan.bereich_von(k.global_position) == BunkerPlan.WERKSTATT, "Kammer steht in der Werkstatt")
+	var sp := b.spieler
+	sp.arsenal.wechseln(0)
+	await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0)
+	var w := sp.waffe
+	var wahl: Resonanzwahl = k.wahlen[0]
+	b.konto.gutschrift(60000)
+	pruefe(b.licht.strom or wahl.hindernis(sp) == "Kein Strom", "ohne Strom läuft die Kammer nicht (%s)" % wahl.hindernis(sp))
+	var strom := k.strom_da
+	k.strom_da = func() -> bool: return true   # Strom erst später in teste_strom
+	pruefe(wahl.hindernis(sp) == "" and wahl.kosten == 5000 and wahl.text.begins_with("Singularität I für"), "Singularität I kostet 5000 (%s)" % wahl.text)
+	var stand := b.konto.stand
+	var schaden := w.werte.schaden
+	pruefe(wahl.benutzen(sp) and b.konto.stand == stand - 5000, "Singularität gekauft")
+	pruefe(w.in_kammer and not w.kann_schiessen(), "Waffe liegt in der Kammer und schießt nicht")
+	pruefe(wahl.hindernis(sp) == "Die Kammer arbeitet", "währenddessen kein zweiter Auftrag")
+	pruefe(await warte_bis(func(): return not w.in_kammer, Resonanzkammer.DAUER + 2.0), "Waffe kommt zurück")
+	pruefe(w.resonanz == "singularitaet" and w.resonanz_stufe == 1 and w.werte.schaden >= schaden * 1.9, "aufgeladen: Singularität I, doppelter Schaden")
+	await process_frame
+	await process_frame
+	pruefe(w.anzeige_name().ends_with("Singularität I") and b.hud._waffen_name.text == w.anzeige_name(), "HUD zeigt den neuen Namen")
+	pruefe(w.hat_aufsatz("schalldaempfer"), "Aufsätze bleiben bei der Resonanz")
+	wahl.hindernis(sp)
+	pruefe(wahl.kosten == 15000 and wahl.text.begins_with("Singularität II"), "danach wird Stufe II angeboten (%s)" % wahl.text)
+	# Effekte im Spiel: jede Resonanz an einem Zombie auslösen, ohne Fehler
+	var z := _sucher(b, sp, sp.global_position + Vector3(3, 0, 0))
+	z.leben = 1.0e7
+	var treffer := {}
+	z.verletzt.connect(func(_z, _zone, _m, _t): treffer[w.resonanz] = treffer.get(w.resonanz, 0) + 1)
+	Wirkung.immer = true
+	for art: String in ["singularitaet", "ueberspannung", "echo", "kristallsaat"]:
+		w.resonanz_setzen(art, 3)
+		for i in 8:
+			w.set_meta(Wirkung.PAUSE_META, 0)
+			Wirkung.ausloesen(w, z, 10.0, &"koerper", z.global_position + Vector3(0, 1, 0), Vector3.RIGHT, false)
+		await warte(1.6)
+		pruefe(treffer.get(art, 0) > 0, "%s macht Schaden (%d Treffer)" % [art, treffer.get(art, 0)])
+	Wirkung.immer = false
+	w.resonanz_setzen("zeitriss", 3)
+	Wirkung.zeitriss(current_scene, z.global_position, Resonanz.zeitriss(3), Color.GOLD)
+	await warte(0.5)
+	pruefe(float(z.get_meta(Wirkung.ZEITLUPE_META, 1.0)) < 0.5, "im Zeitriss läuft der Zombie langsam")
+	sp.gesundheit.schaden(40.0)
+	var vorher := sp.gesundheit.wert
+	Wirkung.seelenfaden(current_scene, z.global_position, sp, 14.0, Color.RED)
+	pruefe(sp.gesundheit.wert > vorher, "Seelenfaden heilt")
+	await warte(Resonanz.zeitriss(3).dauer + 0.5)
+	pruefe(not is_instance_valid(z) or not z.has_meta(Wirkung.ZEITLUPE_META), "nach dem Zeitriss wieder normal")
+	if is_instance_valid(z):
+		z.queue_free()
+	w.resonanz_setzen("", 0)
+	pruefe(w.anzeige_name() == w.daten.name, "Resonanz lässt sich entfernen")
+	k.strom_da = strom
 
 
 func teste_strom(b: Bunker) -> void:

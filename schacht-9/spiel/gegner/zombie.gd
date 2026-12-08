@@ -85,6 +85,7 @@ func einrichten(werte: Dictionary) -> Zombie:
 
 
 func _ready() -> void:
+	add_to_group(Resonanz.GRUPPE_ZIELE)
 	collision_layer = 8
 	collision_mask = 1 | 2
 	floor_snap_length = 0.4
@@ -421,8 +422,9 @@ func _bewegen(sicher: Vector3) -> void:
 	if zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN:
 		return
 	var dt := get_physics_process_delta_time()
-	velocity.x = sicher.x
-	velocity.z = sicher.z
+	var zeit: float = get_meta(Wirkung.ZEITLUPE_META, 1.0)   # Zeitriss (Resonanz) bremst
+	velocity.x = sicher.x * zeit
+	velocity.z = sicher.z * zeit
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
