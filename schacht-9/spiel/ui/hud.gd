@@ -1,7 +1,8 @@
 class_name Hud
 extends CanvasLayer
 ## Fadenkreuz, Trefferanzeige, Munition, Bildrate, Tastenhilfe und Pausenhinweis.
-## In einer Partie zusätzlich: Punkte, Welle, Ansagen, Kaufhinweis, Verletzung (roter Rand und Richtung) und Partie-Ende.
+## In einer Partie zusätzlich: Punkte, Welle, Ansagen, Kaufhinweis, Verletzung (roter Rand und Richtung), Partie-Ende
+## und die Tarnung (VersteckAnzeige: Auge, Stufe, Ring, wenn ein Zombie etwas bemerkt).
 ## In der Zombie-Grube (Schießbude): Punkte, Kopfschuss-Serie als großes „×3“ und Statistik oben links.
 
 const FARBE_TREFFER := Color(1, 1, 1)
@@ -54,6 +55,7 @@ var _plus_tween: Tween
 var _bude: Schiessbude
 var _statistik: Label
 var _faktor_gezeigt := 0
+var versteck: VersteckAnzeige
 
 
 func verbinden(w: Waffe) -> void:
@@ -81,6 +83,10 @@ func verbinden_partie(b: Bunker) -> void:
 	b.regie.partie_vorbei.connect(_partie_vorbei)
 	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
 	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
+	versteck = VersteckAnzeige.new()
+	versteck.verbinden(b.spieler)
+	add_child(versteck)
+	move_child(versteck, 0)   # unter Texten und Pausenschleier
 
 
 ## Schießbude in der Zombie-Grube: Punkte, Serie und Statistik anzeigen.

@@ -30,6 +30,7 @@ func _alle() -> void:
 	teste_konto()
 	teste_wertung()
 	teste_gesundheit()
+	teste_tarnung()
 	teste_atlas()
 	await teste_blockmaenner()
 	for methode in get_method_list():
@@ -132,6 +133,61 @@ func teste_wertung() -> void:
 	var vorher := w.punkte
 	w.treffer_melden(&"arm", false)
 	pruefe(summe[0] == vorher, "Signal meldet Stand und Änderung")
+
+
+func teste_tarnung() -> void:
+	# Sichtbarkeit aus Licht, Haltung und Bewegung
+	var dunkel_geduckt := Tarnung.berechne(0.0, true, 0.0)
+	var dunkel_stehend := Tarnung.berechne(0.0, false, 0.0)
+	var hell_stehend := Tarnung.berechne(1.5, false, 0.0)
+	var hell_laufend := Tarnung.berechne(1.5, false, Spieler.TEMPO_GEHEN)
+	var hell_geduckt := Tarnung.berechne(1.5, true, 0.0)
+	pruefe(dunkel_geduckt < dunkel_stehend and dunkel_stehend < hell_stehend, "im Dunkeln und geduckt ist man am schwersten zu sehen")
+	pruefe(hell_geduckt < hell_stehend and hell_stehend < hell_laufend, "Ducken und Stillhalten helfen auch im Licht")
+	pruefe(dunkel_geduckt > 0.0, "ganz unsichtbar ist niemand")
+	pruefe(Tarnung.berechne(0.3, false, 0.0) < Tarnung.berechne(0.8, false, 0.0), "mehr Licht, besser zu sehen")
+	nahe(Tarnung.TEMPO_BEZUG, Spieler.TEMPO_GEHEN, "Bezugstempo ist das Gehtempo")
+	pruefe(Tarnung.stufe_von(dunkel_geduckt) == 0 and Tarnung.STUFEN[0] == "Versteckt", "dunkel und geduckt: Versteckt")
+	pruefe(Tarnung.stufe_von(hell_laufend) == Tarnung.STUFEN.size() - 1, "im Licht laufend: Gut sichtbar")
+	# Erkennungsweite: im Dunkeln geduckt nur aus nächster Nähe, im Licht von weit her
+	pruefe(Tarnung.erkennungsweite(dunkel_geduckt) < 3.0, "versteckt bemerkt ein Zombie den Spieler erst unter 3 m (%.1f m)" % Tarnung.erkennungsweite(dunkel_geduckt))
+	pruefe(Tarnung.erkennungsweite(hell_laufend) > 18.0, "im Licht sieht er ihn von weit her (%.1f m)" % Tarnung.erkennungsweite(hell_laufend))
+	pruefe(Tarnung.erkennungsweite(hell_geduckt) < Tarnung.erkennungsweite(hell_stehend), "geduckt auch im Licht kürzere Erkennungsweite")
+	# Aufmerksamkeit: direkt daneben sofort, am Rand langsam, außer Sicht nie
+	pruefe(Tarnung.zunahme(1.0, 2.0) * 0.2 >= 1.0, "direkt neben dem Zombie: mit einem Blick entdeckt")
+	pruefe(Tarnung.zunahme(19.0, 20.0) < 1.0, "am Rand der Sicht dauert es über eine Sekunde")
+	pruefe(Tarnung.zunahme(5.0, 20.0) > Tarnung.zunahme(15.0, 20.0), "nah wächst die Aufmerksamkeit schneller")
+	nahe(Tarnung.zunahme(21.0, 20.0), 0.0, "außerhalb der Erkennungsweite keine Aufmerksamkeit")
+	# Meldungen der Zombies: Ring im HUD und Jagd
+	var t := Tarnung.new()
+	t.melden(0.4, false, 10.0)
+	nahe(t.beachtet(10.1), 0.4, "Aufmerksamkeit wird gemeldet")
+	t.melden(0.2, false, 10.2)
+	nahe(t.beachtet(10.3), 0.4, "die größte Aufmerksamkeit zählt")
+	nahe(t.beachtet(11.0), 0.0, "ohne neue Meldung erlischt sie")
+	pruefe(not t.gejagt(11.0), "noch jagt niemand")
+	t.melden(1.0, true, 12.0)
+	pruefe(t.gejagt(12.3) and not t.gejagt(13.0), "Jagd gilt, solange Zombies sie melden")
+	nahe(t.unentdeckt(12.0), 0.0, "Jagd setzt die Zeit unentdeckt zurück")
+	# Witterung: suchende Zombies kommen mit der Zeit immer näher
+	nahe(Tarnung.witterung_radius(0.0), Tarnung.WITTERUNG_WEIT, "Witterung anfangs weit")
+	nahe(Tarnung.witterung_radius(Tarnung.WITTERUNG_DAUER * 2.0), Tarnung.WITTERUNG_ENG, "nach langem Verstecken eng")
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 7
+	var mitte := Vector3(3, 0, 4)
+	var weit := 0.0
+	var eng := 0.0
+	for i in 60:
+		weit = maxf(weit, t.witterung(mitte, 12.0, zufall).distance_to(mitte))
+		eng = maxf(eng, t.witterung(mitte, 12.0 + Tarnung.WITTERUNG_DAUER, zufall).distance_to(mitte))
+	pruefe(weit <= Tarnung.WITTERUNG_WEIT + 0.01 and weit > Tarnung.WITTERUNG_ENG + 2.0, "Witterung streut im weiten Umkreis (%.1f m)" % weit)
+	pruefe(eng <= Tarnung.WITTERUNG_ENG + 0.01, "nach einer Minute unentdeckt nur noch dicht am Spieler (%.1f m)" % eng)
+	# Licht wie in Godots Beleuchtung: Abklingen und Kegel
+	nahe(Lichtmesser.abklingen(9.0, 9.0, 1.0), 0.0, "am Ende der Reichweite kein Licht")
+	pruefe(Lichtmesser.abklingen(2.0, 9.0, 1.2) > Lichtmesser.abklingen(4.0, 9.0, 1.2), "Licht nimmt mit dem Abstand ab")
+	nahe(Lichtmesser.kegel(1.0, 40.0, 1.0), 1.0, "Mitte des Lichtkegels voll hell")
+	nahe(Lichtmesser.kegel(cos(deg_to_rad(45.0)), 40.0, 1.0), 0.0, "außerhalb des Kegels dunkel")
+	pruefe(Lichtmesser.kegel(cos(deg_to_rad(20.0)), 40.0, 1.0) > 0.3, "im Kegel hell")
 
 
 func teste_gesundheit() -> void:

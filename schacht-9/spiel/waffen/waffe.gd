@@ -189,6 +189,7 @@ func schiessen() -> bool:
 	Effekte.huelse(get_tree().current_scene, _auswurf.global_transform, kamera.global_basis.x)
 	munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 	geschossen.emit()
+	Tarnung.laerm(get_tree(), spieler.global_position, Tarnung.LAERM_SCHUSS)
 	return true
 
 

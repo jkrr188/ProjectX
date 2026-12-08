@@ -2,12 +2,15 @@ class_name Zombie
 extends CharacterBody3D
 ## Zombie im Bunker: kriecht aus einem Einstieg, sucht mit der Wegfindung den Weg zum Spieler,
 ## schlägt zu, zuckt bei Treffern und fällt um. Aussehen und Trefferzonen: Blockmann (ZombieKoerper, Blockfigur).
+## Er jagt nur, wen er bemerkt hat (Tarnung): Sehen hängt von Abstand, Blickfeld, freier Sicht und davon ab, wie gut
+## der Spieler zu sehen ist (Licht, Ducken); Lärm lockt ihn an. Sonst sucht er: wandert der Witterung nach,
+## bleibt stehen und sieht sich um. Wer im Dunkeln geduckt still hält, an dem läuft er vorbei.
 ## Harmlos (Zombie-Grube): greift nie an, sondern bleibt unter dem Spieler stehen und greift ins Leere.
 
 signal verletzt(zombie: Zombie, zone: StringName, menge: float, toedlich: bool)
 signal gestorben(zombie: Zombie, zone: StringName)
 
-enum Zustand { AUFTAUCHEN, JAGEN, ANGRIFF, TOT }
+enum Zustand { AUFTAUCHEN, JAGEN, ANGRIFF, TOT, SUCHEN }
 
 const EBENE_ZOMBIE := 512          ## Render-Ebene 10: von allen Lampen beleuchtet
 const ANGRIFF_ABSTAND := 1.45
@@ -17,6 +20,10 @@ const ANGRIFF_DAUER := 0.85
 const ANGRIFF_PAUSE := 0.45       ## Atempause nach einem Schlag, bevor der nächste beginnt
 const LIEGEN_BLEIBEN := 6.0
 const HALT_HARMLOS := Vector2(2.5, 7.0)   ## harmlos: Abstand zum Spieler, in dem er stehen bleibt (von, bis)
+const AUGEN := 1.6                ## Augenhöhe über den Füßen
+const WAHRNEHMEN_TAKT := 0.2      ## Sekunden zwischen zwei Blicken
+const SUCH_TEMPO := 0.6           ## Anteil des Tempos beim Suchen (alarmiert: volles Tempo)
+const UMSEHEN := Vector2(1.2, 2.6)   ## so lange steht er an einer Stelle und sieht sich um
 
 var leben := 100.0
 var max_leben := 100.0
@@ -48,6 +55,17 @@ var _ort_pruefen := 2.0
 var _versatz := Vector3.ZERO       ## harmlose Zombies verteilen sich um den Punkt unter dem Spieler
 var _steht := false
 var _halt := 0.0                   ## harmlos: so weit vom Spieler (waagrecht) bleibt er stehen, damit man ihn sieht
+## Wie sehr er den Spieler bemerkt hat (0..1); bei 1 jagt er.
+var aufmerksamkeit := 0.0
+## Wo er den Spieler zuletzt gesehen oder gehört hat bzw. wohin er beim Suchen geht.
+var spur := Vector3.ZERO
+var alarmiert := false             ## von Lärm angelockt: läuft mit vollem Tempo zur Spur
+var _spur_rest := 0                ## so viele Stellen sucht er um die Spur herum ab, bevor er wieder der Witterung folgt
+var _zuletzt_gesehen := 0.0
+var _wahrnehmen := 0.0
+var _umsehen := 0.0
+var _umsehen_dreh := 0.0
+var _zufall := RandomNumberGenerator.new()
 
 
 func einrichten(werte: Dictionary) -> Zombie:
@@ -100,6 +118,10 @@ func _ready() -> void:
 	_stimme.bus = &"Raum"
 	add_child(_stimme)
 	_naechste_stimme = randf_range(0.5, 4.0)
+	_zufall.randomize()
+	_wahrnehmen = randf() * WAHRNEHMEN_TAKT
+	if not harmlos:
+		add_to_group(Tarnung.GRUPPE_HOERER)
 	if harmlos:
 		schaden = 0.0
 		var winkel := randf() * TAU
@@ -130,12 +152,16 @@ func auftauchen(e: Einstieg) -> void:
 func _aufgetaucht() -> void:
 	if zustand == Zustand.TOT:
 		return
-	zustand = Zustand.JAGEN
 	_form.disabled = false
 	agent.avoidance_enabled = true
 	_letzter_ort = global_position
 	steckt_seit = _jetzt()
-	_gehen()
+	if harmlos or ziel == null:
+		zustand = Zustand.JAGEN
+		_gehen()
+	elif zustand == Zustand.AUFTAUCHEN:
+		# weiß nicht, wo der Spieler ist: der Witterung nach
+		suchen_bei(ziel.tarnung.witterung(ziel.global_position, ziel.tarnung.uhr, _zufall), 0, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -146,6 +172,13 @@ func _physics_process(delta: float) -> void:
 			_jagen(delta)
 		Zustand.ANGRIFF:
 			_angreifen(delta)
+		Zustand.SUCHEN:
+			_suchen(delta)
+	if not harmlos and ziel != null and zustand != Zustand.TOT:
+		_wahrnehmen -= delta
+		if _wahrnehmen <= 0.0:
+			_wahrnehmen += WAHRNEHMEN_TAKT
+			_wahrnehmung(WAHRNEHMEN_TAKT)
 	_naechste_stimme -= delta
 	if _naechste_stimme <= 0.0:
 		_naechste_stimme = randf_range(2.5, 6.5)
@@ -161,7 +194,8 @@ func _jagen(delta: float) -> void:
 	_pfad_zeit -= delta
 	if _pfad_zeit <= 0.0:
 		_pfad_zeit = randf_range(0.2, 0.35)
-		agent.target_position = ziel.global_position + _versatz
+		# harmlos: immer zum Spieler; sonst dorthin, wo er ihn zuletzt gesehen hat
+		agent.target_position = (ziel.global_position + _versatz) if harmlos else spur
 	var zum_spieler := ziel.global_position - global_position
 	zum_spieler.y = 0.0
 	if harmlos:
@@ -175,12 +209,17 @@ func _jagen(delta: float) -> void:
 			agent.velocity = Vector3.ZERO
 			rotation.y = lerp_angle(rotation.y, atan2(zum_spieler.x, zum_spieler.z), 1.0 - exp(-10.0 * delta))
 		return
+	_laufen(delta, tempo)
+
+
+## Dem Weg des Agenten folgen (Ausweichen übernimmt _bewegen) und merken, ob er vorankommt.
+func _laufen(delta: float, wie_schnell: float) -> void:
 	var naechster := agent.get_next_path_position()
 	var richtung := naechster - global_position
 	richtung.y = 0.0
 	var gewollt := Vector3.ZERO
 	if richtung.length() > 0.05:
-		gewollt = richtung.normalized() * tempo * (0.25 if _stolpern > 0.0 else 1.0)
+		gewollt = richtung.normalized() * wie_schnell * (0.25 if _stolpern > 0.0 else 1.0)
 	agent.velocity = gewollt
 	_ort_pruefen -= delta
 	if _ort_pruefen <= 0.0:
@@ -188,6 +227,152 @@ func _jagen(delta: float) -> void:
 		if global_position.distance_to(_letzter_ort) > 0.6:
 			steckt_seit = _jetzt()
 		_letzter_ort = global_position
+
+
+# --- Suchen, Sehen, Hören --------------------------------------------------------------------------
+
+## Zur Stelle gehen und dort suchen. rest = so viele Stellen in der Nähe sucht er danach noch ab.
+## alarmiert: von Lärm angelockt, läuft mit vollem Tempo.
+func suchen_bei(ort: Vector3, rest := 2, ist_alarmiert := false) -> void:
+	if zustand == Zustand.TOT or harmlos:
+		return
+	zustand = Zustand.SUCHEN
+	spur = ort
+	_spur_rest = rest
+	alarmiert = ist_alarmiert
+	_umsehen = 0.0
+	agent.target_position = spur
+	_gehen()
+
+
+func _suchen(delta: float) -> void:
+	_stolpern = maxf(_stolpern - delta, 0.0)
+	if aufmerksamkeit > 0.4 and not alarmiert:
+		# hat etwas bemerkt: bleibt stehen und starrt hin (die Drehung macht _wahrnehmung)
+		agent.velocity = Vector3.ZERO
+		steckt_seit = _jetzt()
+		return
+	if _umsehen > 0.0:
+		# steht und sieht sich um (mit Absicht, steckt also nicht fest)
+		_umsehen -= delta
+		agent.velocity = Vector3.ZERO
+		steckt_seit = _jetzt()
+		rotation.y += sin(_umsehen * 2.2) * _umsehen_dreh * delta
+		if _umsehen <= 0.0:
+			_naechste_spur()
+		return
+	var flach := Vector2(spur.x - global_position.x, spur.z - global_position.z)
+	if flach.length() < 1.0 or agent.is_navigation_finished() or _jetzt() - steckt_seit > 3.0:
+		_umsehen = _zufall.randf_range(UMSEHEN.x, UMSEHEN.y)
+		_umsehen_dreh = _zufall.randf_range(1.0, 1.8) * (1.0 if _zufall.randf() < 0.5 else -1.0)
+		alarmiert = false
+		agent.velocity = Vector3.ZERO
+		steckt_seit = _jetzt()
+		_spiele("Idle", _zufall.randf_range(0.8, 1.1))
+		return
+	_laufen(delta, tempo if alarmiert else minf(tempo, maxf(tempo * SUCH_TEMPO, 1.0)))
+
+
+## Nächste Stelle: erst rund um die Spur, dann wieder der Witterung nach.
+func _naechste_spur() -> void:
+	if _spur_rest > 0:
+		var winkel := _zufall.randf() * TAU
+		var ort := spur + Vector3(cos(winkel), 0.0, sin(winkel)) * _zufall.randf_range(2.5, 5.0)
+		suchen_bei(ort, _spur_rest - 1, false)
+	else:
+		suchen_bei(ziel.tarnung.witterung(ziel.global_position, ziel.tarnung.uhr, _zufall), 0, false)
+
+
+## Ein Blick (alle WAHRNEHMEN_TAKT Sekunden): sieht er den Spieler, steigt die Aufmerksamkeit, bis er jagt.
+## Wer jagt, verliert den Spieler erst, wenn er ihn VERLIEREN Sekunden lang nicht mehr sieht.
+func _wahrnehmung(dt: float) -> void:
+	var t := ziel.tarnung
+	var jetzt := t.uhr
+	if ziel.tot:
+		return
+	var augen := global_position + Vector3(0, AUGEN, 0)
+	var kopf := ziel.kopf.global_position if ziel.kopf else ziel.global_position + Vector3(0, 1.5, 0)
+	var abstand := augen.distance_to(kopf)
+	var weite := Tarnung.erkennungsweite(t.sichtbarkeit)
+	if zustand == Zustand.JAGEN or zustand == Zustand.ANGRIFF:
+		var haelt := abstand < Tarnung.NAHSINN * 2.5 or (abstand < weite * 1.5 + 3.0 and sieht_frei(augen))
+		if haelt:
+			_zuletzt_gesehen = jetzt
+			spur = ziel.global_position
+		elif zustand == Zustand.JAGEN and jetzt - _zuletzt_gesehen > Tarnung.VERLIEREN:
+			aufmerksamkeit = 0.5
+			suchen_bei(spur, 3, false)
+			return
+		t.melden(1.0, true, jetzt)
+		return
+	var weg := Vector3(kopf.x - global_position.x, 0.0, kopf.z - global_position.z)
+	var vorne := Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	var im_blick := abstand < Tarnung.NAHSINN or (abstand < weite and vorne.dot(weg.normalized()) > Tarnung.BLICKKEGEL)
+	if im_blick and sieht_frei(augen):
+		aufmerksamkeit += Tarnung.zunahme(abstand, weite) * dt
+		# kurz hinsehen: stehen bleiben und in die Richtung drehen
+		if aufmerksamkeit > 0.35 and aufmerksamkeit < 1.0:
+			rotation.y = lerp_angle(rotation.y, atan2(weg.x, weg.z), 0.5)
+	else:
+		aufmerksamkeit = maxf(aufmerksamkeit - Tarnung.ABNAHME * dt, 0.0)
+	if aufmerksamkeit >= 1.0:
+		entdecken()
+	elif aufmerksamkeit > 0.0:
+		t.melden(aufmerksamkeit, false, jetzt)
+
+
+## Freie Sicht von den Augen auf Kopf oder Brust des Spielers (nur Wände und feste Teile verdecken).
+func sieht_frei(augen: Vector3) -> bool:
+	var raum := get_world_3d().direct_space_state
+	var kopf := ziel.kopf.global_position if ziel.kopf else ziel.global_position + Vector3(0, 1.5, 0)
+	var brust := ziel.global_position + Vector3(0, 0.6 if ziel.tarnung.duckt else 1.0, 0)
+	for p in [kopf, brust]:
+		if raum.intersect_ray(PhysicsRayQueryParameters3D.create(augen, p, 1)).is_empty():
+			return true
+	return false
+
+
+## Hat den Spieler bemerkt: knurrt, jagt und ruft die Zombies in der Nähe mit.
+func entdecken(rufen := true) -> void:
+	if zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN or harmlos:
+		return
+	var war_jagd := zustand == Zustand.JAGEN or zustand == Zustand.ANGRIFF
+	aufmerksamkeit = 1.0
+	alarmiert = false
+	if ziel:
+		_zuletzt_gesehen = ziel.tarnung.uhr
+		spur = ziel.global_position
+		ziel.tarnung.melden(1.0, true, _zuletzt_gesehen)
+	if war_jagd:
+		return
+	zustand = Zustand.JAGEN
+	_umsehen = 0.0
+	_pfad_zeit = 0.0
+	_gehen()
+	if rufen:
+		_rufen(Klang.zombie_stimme(), 2.0)
+		for z in get_tree().get_nodes_in_group(Tarnung.GRUPPE_HOERER):
+			if z != self and (z as Node3D).global_position.distance_to(global_position) < Tarnung.ALARM_UMKREIS:
+				z.entdecken(false)
+
+
+## Lärm gehört. genau: so nah, dass er weiß, wo der Spieler steht; sonst läuft er zur Stelle und sucht.
+func hoeren(ort: Vector3, genau: bool) -> void:
+	if harmlos or zustand == Zustand.TOT or zustand == Zustand.AUFTAUCHEN:
+		return
+	if zustand == Zustand.JAGEN or zustand == Zustand.ANGRIFF:
+		# wer schon jagt, hört, wohin der Spieler läuft
+		if ziel:
+			_zuletzt_gesehen = ziel.tarnung.uhr
+			spur = ort
+		return
+	if genau:
+		entdecken()
+		return
+	var ungenau := global_position.distance_to(ort) * 0.08
+	var winkel := _zufall.randf() * TAU
+	suchen_bei(ort + Vector3(cos(winkel), 0.0, sin(winkel)) * ungenau, 2, true)
+	aufmerksamkeit = maxf(aufmerksamkeit, 0.3)
 
 
 ## Harmlos: ein paar Meter vor dem Spieler (oder am Ende des Wegs) stehen bleiben, hochschauen und ins Leere greifen.
@@ -273,6 +458,8 @@ func treffer(menge: float, zone: StringName, _punkt: Vector3, richtung: Vector3)
 		_sterben(zone, richtung)
 	else:
 		_stolpern = 0.5 if zone == &"kopf" else 0.3
+		if zustand == Zustand.SUCHEN:
+			entdecken()   # getroffen: jetzt weiß er, wo der Schütze ist
 		if zustand == Zustand.JAGEN:
 			_spiele("HitReact", 1.3)
 	return toedlich
@@ -309,6 +496,9 @@ func ist_tot() -> bool:
 
 
 func _gehen() -> void:
+	if zustand == Zustand.SUCHEN and not alarmiert:
+		_spiele("Walk", clampf(minf(tempo, maxf(tempo * SUCH_TEMPO, 1.0)) / 0.9, 0.7, 1.7))
+		return
 	match gang:
 		Wellen.Gang.SCHLURFEN:
 			_spiele("Walk", clampf(tempo / 0.9, 0.7, 1.7))
@@ -319,7 +509,7 @@ func _gehen() -> void:
 
 
 func _animation_fertig(name: StringName) -> void:
-	if name == &"HitReact" and zustand == Zustand.JAGEN:
+	if name == &"HitReact" and (zustand == Zustand.JAGEN or (zustand == Zustand.SUCHEN and _umsehen <= 0.0)):
 		_steht = false
 		_gehen()
 

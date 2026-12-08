@@ -149,7 +149,7 @@ func _nachzuegler_pruefen() -> void:
 	var ort := bunker.spieler.global_position
 	var jetzt := Time.get_ticks_msec() / 1000.0
 	for z: Zombie in lebend.duplicate():
-		if z.zustand != Zombie.Zustand.JAGEN:
+		if z.zustand != Zombie.Zustand.JAGEN and z.zustand != Zombie.Zustand.SUCHEN:
 			continue
 		var weit := z.global_position.distance_to(ort) > ZU_WEIT
 		_weit_weg[z] = (_weit_weg.get(z, 0.0) + 1.0) if weit else 0.0
