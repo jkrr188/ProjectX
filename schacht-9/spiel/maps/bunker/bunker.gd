@@ -14,6 +14,7 @@ var regie: Regie
 var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
 var werkbank: Werkbank
+var anzugstation: Anzugstation
 var rohrpost := Rohrpostnetz.new()          ## Zufallskiste: Stationen der Rohrpost, die Kapsel zieht um
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
@@ -350,6 +351,14 @@ func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
 	add_child(werkbank)
 	werkbank.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	return werkbank
+
+
+## Anzugstation mit den sechs Modulen; wand liegt auf der Wandlinie, normale zeigt in den Raum.
+func anzugstation_aufstellen(wand: Vector3, normale: Vector3) -> Anzugstation:
+	anzugstation = Anzugstation.new()
+	add_child(anzugstation)
+	anzugstation.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	return anzugstation
 
 
 ## Station der Rohrpost (Zufallskiste); boden liegt auf der Wandlinie, normale zeigt in den Raum, hoehe = Raumhöhe.

@@ -7,6 +7,7 @@ const VERZOEGERUNG := 3.5   ## Sekunden ohne Treffer, bis die Heilung beginnt
 const RATE := 45.0          ## Leben pro Sekunde während der Heilung
 
 var wert := MAX
+var maximum := MAX          ## kann wachsen (Panzerplatte im Anzug, Skilltree)
 var tot := false
 var _ruhe := 0.0
 
@@ -27,9 +28,24 @@ func tick(delta: float) -> void:
 	if tot:
 		return
 	_ruhe += delta
-	if _ruhe >= VERZOEGERUNG and wert < MAX:
-		wert = minf(wert + RATE * delta, MAX)
+	if _ruhe >= VERZOEGERUNG and wert < maximum:
+		wert = minf(wert + RATE * delta, maximum)
 
 
 func anteil() -> float:
-	return wert / MAX
+	return wert / maximum
+
+
+## Neues Höchstmaß: Was dazukommt, gibt es gleich als Leben dazu; sinkt es, wird gekappt.
+func maximum_setzen(m: float) -> void:
+	m = maxf(m, 1.0)
+	if not tot:
+		wert = clampf(wert + maxf(m - maximum, 0.0), 0.0, m)
+	maximum = m
+
+
+## Steht wieder auf (Notfallinjektor) mit diesem Anteil des Höchstmaßes.
+func aufstehen(anteil_leben: float) -> void:
+	tot = false
+	wert = maximum * anteil_leben
+	_ruhe = 0.0

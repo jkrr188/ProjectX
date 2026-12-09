@@ -1,7 +1,7 @@
 class_name Arsenal
 extends Node3D
-## Die Waffen, die der Spieler trägt: höchstens zwei, eine davon in der Hand. Hängt an der Kamera.
-## Wechseln mit Mausrad oder 1/2. Eine neue Waffe (Wandkauf, Waffenwand) kommt in einen freien Platz,
+## Die Waffen, die der Spieler trägt: höchstens zwei (drei mit Rückenhalfter im Anzug), eine davon in der Hand. Hängt an der Kamera.
+## Wechseln mit Mausrad oder 1/2/3. Eine neue Waffe (Wandkauf, Waffenwand) kommt in einen freien Platz,
 ## sonst ersetzt sie die Waffe in der Hand; eine Waffe, die man schon hat, bekommt volle Munition.
 ## Dazu die Liste aller Waffen fürs Menü (Startwaffe) und die Waffenwand.
 
@@ -16,6 +16,7 @@ const ALLE := ["dienstpistole", "wachpistole", "schnellfeuerpistole", "revolver"
 const SONDER := ["zerleger", "nietkanone", "bohrkopf"]
 const START := "dienstpistole"
 
+var plaetze := PLAETZE              ## wächst mit dem Rückenhalfter (Anzug)
 var waffen: Array[Waffe] = []
 var aktiv := -1
 var spieler: Spieler
@@ -35,13 +36,13 @@ static func kennung(d: WaffenDaten) -> String:
 
 
 ## In welchen Platz eine neue Waffe kommt: dieselbe Waffe → ihr Platz, sonst ein freier, sonst der aktive.
-static func platz_fuer(belegt: Array, aktiver: int, neu: String) -> int:
+static func platz_fuer(belegt: Array, aktiver: int, neu: String, anzahl := PLAETZE) -> int:
 	var schon := belegt.find(neu)
 	if schon >= 0:
 		return schon
-	if belegt.size() < PLAETZE:
+	if belegt.size() < anzahl:
 		return belegt.size()
-	return clampi(aktiver, 0, PLAETZE - 1)
+	return clampi(aktiver, 0, anzahl - 1)
 
 
 func einrichten(besitzer: Spieler, cam: Camera3D) -> void:
@@ -69,7 +70,7 @@ func in_der_hand() -> Waffe:
 ## Gibt dem Spieler eine Waffe (oder füllt ihre Munition auf, wenn er sie schon hat) und nimmt sie in die Hand.
 ## ziehen = false: ohne Ziehen-Bewegung (Startwaffe).
 func geben(d: WaffenDaten, ziehen := true) -> Waffe:
-	var platz := platz_fuer(namen(), aktiv, kennung(d))
+	var platz := platz_fuer(namen(), aktiv, kennung(d), plaetze)
 	if platz < waffen.size() and kennung(waffen[platz].daten) == kennung(d):
 		var da := waffen[platz]
 		da.nachladen_abbrechen()
@@ -129,6 +130,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		wechseln(0)
 	elif event.is_action_pressed("waffe_2"):
 		wechseln(1)
+	elif event.is_action_pressed("waffe_3"):
+		wechseln(2)
 	elif event.is_action_pressed("waffe_weiter"):
 		naechste(1)
 	elif event.is_action_pressed("waffe_zurueck"):

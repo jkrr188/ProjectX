@@ -394,6 +394,7 @@ func nachladen() -> void:
 	_spiele_klein(Klang.magazin_raus(), 1.0)
 	var t := create_tween()
 	_lade_tween = t
+	t.set_speed_scale(_lade_tempo())
 	t.tween_property(self, "_nachlade_dreh", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_interval(werte.nachladezeit * 0.35)
 	t.tween_callback(func(): _spiele_klein(Klang.magazin_rein(), 1.0))
@@ -408,6 +409,7 @@ func _einzeln_laden() -> void:
 	var noetig := mini(magazin.groesse - magazin.inhalt, magazin.reserve)
 	var t := create_tween()
 	_lade_tween = t
+	t.set_speed_scale(_lade_tempo())
 	t.tween_property(self, "_nachlade_dreh", 0.55, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for i in noetig:
 		t.tween_interval(werte.nachladezeit)
@@ -415,6 +417,11 @@ func _einzeln_laden() -> void:
 	t.tween_callback(_durchladen)
 	t.tween_property(self, "_nachlade_dreh", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
+
+
+## Schneller nachladen mit Handschuh im Anzug oder Skilltree (Spieler.lade_tempo).
+func _lade_tempo() -> float:
+	return spieler.lade_tempo if spieler else 1.0
 
 
 func _patrone_rein() -> void:

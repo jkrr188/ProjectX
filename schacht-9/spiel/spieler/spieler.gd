@@ -8,6 +8,7 @@ extends CharacterBody3D
 signal verletzt(menge: float, von: Vector3)
 signal gestorben
 signal waffe_gewechselt(waffe: Waffe)
+signal aufgestanden                 ## der Notfallinjektor hat vor dem Tod bewahrt
 
 const TEMPO_GEHEN := 4.5
 const TEMPO_SPRINT := 7.0
@@ -34,6 +35,12 @@ var gesundheit := Gesundheit.new()
 var tarnung := Tarnung.new()
 var lichtmesser: Lichtmesser
 var tot := false
+var anzug := Anzug.new()          ## Module aus der Anzugstation
+## Wirkung des Skilltrees (Fertigkeiten.wirkung), nur im Bunker gesetzt; leer = keine Boni
+var fertigkeiten: Dictionary = {}
+var lade_tempo := 1.0             ## Tempo des Nachladens (Handschuh, Skilltree)
+var schritt_laerm := 1.0          ## Anteil des Schrittlärms (Leisesohlen)
+var sprint_faktor := 1.0          ## Sprinttempo (Skilltree)
 ## Kaufpunkt, auf den der Spieler gerade schaut und der nah genug ist (oder null)
 var kaufpunkt: Kaufpunkt
 
@@ -50,6 +57,7 @@ var _schritt_nr := 0
 var _geraeusch: AudioStreamPlayer
 var _schritte: AudioStreamPlayer
 var _messen := 0.0
+var _linse: OmniLight3D           ## Restlichtlinse: schwaches Licht nur für die eigenen Augen
 
 
 func _ready() -> void:
@@ -94,6 +102,7 @@ func _ready() -> void:
 	add_child(_schritte)
 	lichtmesser = Lichtmesser.new()
 	add_child(lichtmesser)
+	anzug.geaendert.connect(ausstattung_anwenden)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -117,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	if _duckt:
 		ziel_tempo = TEMPO_DUCKEN
 	elif sprintet_mit(eingabe):
-		ziel_tempo = TEMPO_SPRINT
+		ziel_tempo = TEMPO_SPRINT * sprint_faktor
 	elif waffe and waffe.zielen > 0.5:
 		ziel_tempo = TEMPO_ZIELEN
 	var ziel := richtung * ziel_tempo
@@ -136,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and not _war_am_boden:
 		_landung = clampf(-fall / 8.0, 0.0, 1.0)
 		if fall < -4.0:
-			Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_LANDUNG)
+			Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_LANDUNG * schritt_laerm)
 	_war_am_boden = is_on_floor()
 	_form.height = move_toward(_form.height, 1.2 if _duckt else 1.8, delta * 4.0)
 	get_child(0).position.y = _form.height / 2.0
@@ -148,8 +157,8 @@ func _physics_process(delta: float) -> void:
 			_schritt_nr = nr
 			if not _duckt:
 				var rennt := tempo >= TEMPO_SPRINT * 0.8
-				_spiele(Klang.schritt(), -15.0 if rennt else -20.0, randf_range(0.9, 1.1), _schritte)
-				Tarnung.laerm(get_tree(), global_position, Tarnung.LAERM_SPRINT if rennt else Tarnung.LAERM_GEHEN)
+				_spiele(Klang.schritt(), (-15.0 if rennt else -20.0) + linear_to_db(schritt_laerm), randf_range(0.9, 1.1), _schritte)
+				Tarnung.laerm(get_tree(), global_position, (Tarnung.LAERM_SPRINT if rennt else Tarnung.LAERM_GEHEN) * schritt_laerm)
 	_neigung = lerpf(_neigung, -eingabe.x * 1.2, 1.0 - exp(-delta * 8.0))
 
 
@@ -191,12 +200,47 @@ func schaden_nehmen(menge: float, von: Vector3) -> void:
 	if tot or menge <= 0.0:
 		return
 	var toedlich := gesundheit.schaden(menge)
+	if toedlich and anzug.injektor_nutzen():
+		gesundheit.aufstehen(Anzug.INJEKTOR_ANTEIL)
+		toedlich = false
+		aufgestanden.emit()
 	# Kopf ruckt vom Schlag weg
 	_rueckstoss += Vector2(randf_range(-2.5, 2.5), randf_range(2.0, 3.5))
 	_spiele(Klang.spieler_treffer(), -4.0, randf_range(0.9, 1.05))
 	verletzt.emit(menge, von)
 	if toedlich:
 		sterben()
+
+
+## Übernimmt, was Anzugmodule und Skilltree (fertigkeiten) am Spieler ändern. Läuft nach jeder Änderung am Anzug.
+func ausstattung_anwenden() -> void:
+	var extra_plaetze: int = fertigkeiten.get("anzug_plaetze", 0)
+	var extra_leben: float = fertigkeiten.get("leben", 0.0)
+	var schneller: float = fertigkeiten.get("nachladen", 0.0)
+	var sprint: float = fertigkeiten.get("sprint", 0.0)
+	anzug.plaetze = Anzug.PLAETZE + extra_plaetze
+	gesundheit.maximum_setzen(anzug.max_leben() + extra_leben)
+	lade_tempo = anzug.lade_tempo() * (1.0 + schneller)
+	schritt_laerm = anzug.schritt_laerm()
+	sprint_faktor = 1.0 + sprint
+	if arsenal:
+		arsenal.plaetze = anzug.waffen_plaetze()
+	_linse_setzen(anzug.hat("restlichtlinse"))
+
+
+func _linse_setzen(an: bool) -> void:
+	if an and _linse == null and kopf:
+		# hängt am Spieler, deshalb zählt der Lichtmesser es nicht: man sieht mehr, wird aber nicht sichtbarer
+		_linse = OmniLight3D.new()
+		_linse.light_color = Color(0.62, 1.0, 0.72)
+		_linse.light_energy = 0.5
+		_linse.light_specular = 0.0
+		_linse.omni_range = 12.0
+		_linse.omni_attenuation = 0.7
+		_linse.shadow_enabled = false
+		kopf.add_child(_linse)
+	if _linse:
+		_linse.visible = an
 
 
 func sterben() -> void:

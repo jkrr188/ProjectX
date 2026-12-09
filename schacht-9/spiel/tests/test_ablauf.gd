@@ -151,6 +151,7 @@ func teste_bunker() -> void:
 	await teste_wandkauf(b)
 	await teste_werkbank(b)
 	await teste_rohrpost(b)
+	await teste_anzug(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_tod(b)
@@ -738,6 +739,98 @@ func teste_rohrpost(b: Bunker) -> void:
 	pruefe(st.zustand == Rohrpost.Zustand.LEER and not st.aktiv, "die alte Station ist leer")
 	b.offen.erase(BunkerPlan.LABOR)
 	Engine.time_scale = 1.0
+	b.regie.set_physics_process(true)
+
+
+func _modulkauf(b: Bunker, id: String) -> Modulkauf:
+	for k in b.anzugstation.kaeufe:
+		if k.modul == id:
+			return k
+	return null
+
+
+func teste_anzug(b: Bunker) -> void:
+	var st := b.anzugstation
+	pruefe(st != null and st.kaeufe.size() == Anzug.MODULE.size(), "Anzugstation bietet alle Module an")
+	if st == null:
+		return
+	var vorn := st.global_position + st.global_basis.z * 1.2
+	vorn.y = 0.0
+	pruefe(BunkerPlan.bereich_von(vorn) == BunkerPlan.GENERATOR, "Anzugstation steht im Generatorraum")
+	var nah := NavigationServer3D.map_get_closest_point(b.get_world_3d().navigation_map, vorn)
+	pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor der Anzugstation ist Platz")
+	var sp := b.spieler
+	b.regie.set_physics_process(false)
+	for k: Zombie in b.regie.lebend.duplicate():
+		k.zurueckziehen()
+	var zurueck := sp.global_position
+	# vor die Station, Blick auf den Injektor (mittlere Vitrine rechts): genau der wird gewählt
+	var injektor := _modulkauf(b, "injektor")
+	sp.global_position = vorn + Vector3(0, 0.05, 0)
+	sp.velocity = Vector3.ZERO
+	sp.reset_physics_interpolation()
+	await warte(0.2)
+	var weg := injektor.global_position - sp.kamera.global_position
+	sp._blick = Vector2(rad_to_deg(atan2(-weg.x, -weg.z)), rad_to_deg(asin(weg.normalized().y)))
+	await warte(0.1)
+	sp._kaufpunkt_suchen()
+	pruefe(sp.kaufpunkt == injektor, "Blick auf den Injektor wählt ihn aus (%s)" % [sp.kaufpunkt.text if sp.kaufpunkt else "nichts"])
+	b.konto.gutschrift(20000)
+	var vorher := b.konto.stand
+	var panzer := _modulkauf(b, "panzerplatte")
+	pruefe(panzer.benutzen(sp) and b.konto.stand == vorher - Anzug.preis_von("panzerplatte"), "Panzerplatte eingebaut (%d)" % Anzug.preis_von("panzerplatte"))
+	pruefe(sp.gesundheit.maximum == Anzug.LEBEN_PANZER and sp.gesundheit.wert > Anzug.LEBEN, "Panzerplatte: mehr Leben (%.0f/%.0f)" % [sp.gesundheit.wert, sp.gesundheit.maximum])
+	pruefe(panzer.hindernis(sp) == "Schon eingebaut", "dasselbe Modul nur einmal")
+	pruefe(b.hud._anzug.text.contains("Panzerplatte"), "HUD zeigt das Modul (%s)" % b.hud._anzug.text)
+	# Handschuh: das Nachladen dauert spürbar kürzer
+	pruefe(_modulkauf(b, "handschuh").benutzen(sp) and sp.lade_tempo > 1.0, "Handschuh eingebaut")
+	var w := sp.waffe
+	w.nachladen_abbrechen()
+	w.munition_auffuellen()
+	w.magazin.inhalt = 0
+	w._zieh = 0.0
+	var dauer := w.werte.nachladezeit if not w.werte.einzeln_laden else w.werte.nachladezeit * w.magazin.groesse
+	w.nachladen()
+	pruefe(w.laedt_nach, "%s lädt nach" % w.daten.name)
+	pruefe(await warte_bis(func(): return not w.laedt_nach, dauer / Anzug.LADEN_HANDSCHUH + 0.3) and dauer / Anzug.LADEN_HANDSCHUH + 0.3 < dauer,
+		"mit Handschuh schneller nachgeladen (sonst %.1f s)" % dauer)
+	# Sohlen und Linse
+	pruefe(_modulkauf(b, "leisesohlen").benutzen(sp) and sp.schritt_laerm < 1.0, "Leisesohlen dämpfen die Schritte")
+	pruefe(_modulkauf(b, "restlichtlinse").benutzen(sp) and sp._linse != null and sp._linse.visible, "Restlichtlinse leuchtet für den Spieler")
+	sp.lichtmesser.neu_suchen()
+	var gezaehlt := false
+	for l in sp.lichtmesser.lampen:
+		gezaehlt = gezaehlt or l.get_instance_id() == sp._linse.get_instance_id()
+	pruefe(not gezaehlt, "die Linse macht den Spieler nicht sichtbarer")
+	pruefe(injektor.hindernis(sp).begins_with("Anzug voll"), "nach vier Modulen ist der Anzug voll")
+	# mehr Plätze (wie später aus dem Skilltree): Halfter und Injektor
+	sp.fertigkeiten = {"anzug_plaetze": 2}
+	sp.ausstattung_anwenden()
+	pruefe(sp.anzug.plaetze == 6, "Skilltree kann Plätze dazugeben")
+	pruefe(_modulkauf(b, "halfter").benutzen(sp) and sp.arsenal.plaetze == 3, "Rückenhalfter: dritter Waffenplatz")
+	var neu := ""
+	for k in Arsenal.ALLE:
+		if not sp.arsenal.namen().has(k) and not k in Arsenal.SONDER:
+			neu = k
+			break
+	var anzahl := sp.arsenal.waffen.size()
+	sp.arsenal.geben(Arsenal.daten(neu))
+	pruefe(sp.arsenal.waffen.size() == mini(anzahl + 1, 3), "dritte Waffe kommt dazu (%s)" % ", ".join(sp.arsenal.namen()))
+	pruefe(injektor.benutzen(sp), "Notfallinjektor eingebaut")
+	var gerettet := [false]
+	sp.aufgestanden.connect(func(): gerettet[0] = true, CONNECT_ONE_SHOT)
+	sp.schaden_nehmen(1000.0, sp.global_position + Vector3.FORWARD)
+	pruefe(not sp.tot and gerettet[0], "Injektor bewahrt vor dem Tod")
+	pruefe(is_equal_approx(sp.gesundheit.wert, sp.gesundheit.maximum * Anzug.INJEKTOR_ANTEIL) and not sp.anzug.hat("injektor"),
+		"danach halbes Leben, Injektor verbraucht")
+	pruefe(injektor.hindernis(sp) == "", "der Platz ist wieder frei")
+	# aufräumen: Anzug leer, Spieler zurück
+	sp.anzug.module.clear()
+	sp.fertigkeiten = {}
+	sp.ausstattung_anwenden()
+	sp.gesundheit.wert = sp.gesundheit.maximum
+	sp.global_position = zurueck
+	sp.reset_physics_interpolation()
 	b.regie.set_physics_process(true)
 
 

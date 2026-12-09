@@ -73,6 +73,7 @@ var _bude: Schiessbude
 var _statistik: Label
 var _faktor_gezeigt := 0
 var versteck: VersteckAnzeige
+var _anzug: Label                      ## eingebaute Anzugmodule (nur im Bunker)
 
 
 func verbinden(w: Waffe) -> void:
@@ -94,12 +95,12 @@ func _waffe_binden(w: Waffe) -> void:
 	waffe.getroffen.connect(_getroffen)
 	_waffen_name.text = waffe.daten.name
 	_munition_neu(waffe.magazin.inhalt, waffe.magazin.reserve)
-	var andere := ""
+	var andere: Array[String] = []
 	if _spieler and _spieler.arsenal:
 		for x in _spieler.arsenal.waffen:
 			if x != w:
-				andere = x.daten.name
-	_zweitwaffe.text = "" if andere == "" else "Mausrad: %s" % andere
+				andere.append(x.daten.name)
+	_zweitwaffe.text = "" if andere.is_empty() else "Mausrad: %s" % " · ".join(andere)
 
 
 ## Partie im Bunker: Punkte, Wellen und Ende anzeigen.
@@ -118,6 +119,15 @@ func verbinden_partie(b: Bunker) -> void:
 	b.regie.partie_vorbei.connect(_partie_vorbei)
 	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
 	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
+	_anzug = _label(17, HORIZONTAL_ALIGNMENT_LEFT)
+	_anzug.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_anzug.offset_left = 44
+	_anzug.offset_top = -334
+	_anzug.offset_right = 900
+	_anzug.offset_bottom = -308
+	_anzug.modulate = Color(0.95, 0.75, 0.4, 0.8)
+	b.spieler.anzug.geaendert.connect(func(): _anzug.text = b.spieler.anzug.beschreibung())
+	b.spieler.aufgestanden.connect(func(): ansage("Notfallinjektor", Color(1.0, 0.35, 0.3)))
 	versteck = VersteckAnzeige.new()
 	versteck.verbinden(b.spieler)
 	add_child(versteck)

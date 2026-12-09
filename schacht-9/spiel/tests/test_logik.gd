@@ -29,6 +29,7 @@ func _alle() -> void:
 	teste_waffen()
 	teste_aufsaetze()
 	teste_rohrpost()
+	teste_anzug()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -185,6 +186,39 @@ func teste_rohrpost() -> void:
 	nahe(Geschoss.zonen_faktor(&"glied", 2.0), Schaden.FAKTOR_GLIED, "Niete ins Bein: wie bei Kugeln")
 	# Aufsätze passen nicht an Sonderwaffen
 	pruefe(Aufsaetze.passt("rotpunkt", Arsenal.daten("zerleger")) != "", "kein Rotpunkt auf dem Zerleger")
+
+
+func teste_anzug() -> void:
+	var a := Anzug.new()
+	pruefe(a.plaetze == 4 and a.frei() == 4 and a.beschreibung() == "", "neuer Anzug: vier freie Plätze")
+	nahe(a.max_leben(), 100.0, "ohne Panzerplatte 100 Leben")
+	pruefe(a.einbauen("panzerplatte") and a.hindernis("panzerplatte") == "Schon eingebaut", "Panzerplatte einbauen, zweimal geht nicht")
+	nahe(a.max_leben(), Anzug.LEBEN_PANZER, "Panzerplatte: 175 Leben")
+	for id in ["handschuh", "leisesohlen", "restlichtlinse"]:
+		a.einbauen(id)
+	pruefe(a.frei() == 0 and a.hindernis("injektor").begins_with("Anzug voll"), "fünftes Modul passt nicht")
+	pruefe(a.lade_tempo() > 1.0 and a.schritt_laerm() < 1.0 and a.waffen_plaetze() == 2, "Handschuh und Sohlen wirken, ohne Halfter zwei Waffen")
+	pruefe(not a.injektor_nutzen(), "ohne Injektor kein Aufstehen")
+	a.plaetze = 6
+	a.einbauen("injektor")
+	a.einbauen("halfter")
+	pruefe(a.waffen_plaetze() == 3, "Rückenhalfter: drei Waffen")
+	pruefe(a.injektor_nutzen() and not a.hat("injektor") and a.frei() == 1, "Injektor verbraucht sich und macht Platz")
+	pruefe(a.hindernis("gibtsnicht") != "", "unbekanntes Modul geht nicht")
+	# Leben mit wachsendem Höchstmaß und Aufstehen
+	var g := Gesundheit.new()
+	g.schaden(40.0)
+	g.maximum_setzen(175.0)
+	nahe(g.wert, 135.0, "mehr Höchstmaß gibt das Plus gleich dazu")
+	nahe(g.anteil(), 135.0 / 175.0, "Anteil am neuen Höchstmaß")
+	g.maximum_setzen(100.0)
+	nahe(g.wert, 100.0, "weniger Höchstmaß kappt")
+	pruefe(g.schaden(500.0) and g.tot, "tödlicher Schlag")
+	g.aufstehen(0.5)
+	pruefe(not g.tot and is_equal_approx(g.wert, 50.0), "Aufstehen mit halbem Leben")
+	# Dritter Waffenplatz
+	pruefe(Arsenal.platz_fuer(["a", "b"], 0, "c") == 0, "zwei Plätze: neue Waffe ersetzt die in der Hand")
+	pruefe(Arsenal.platz_fuer(["a", "b"], 0, "c", 3) == 2, "drei Plätze: neue Waffe kommt in den dritten")
 
 
 func teste_wellen(p: WaffenDaten) -> void:
