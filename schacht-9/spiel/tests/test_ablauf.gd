@@ -770,16 +770,27 @@ func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	pruefe(BunkerPlan.bereich_von(station.global_position) == station.bereich, "Startstation liegt in der Schachthalle")
 	for i in 12:
 		pruefe(Rohrpost.ziehen(0.0, i) in Arsenal.SONDER and Rohrpost.ziehen(0.8, i) in Arsenal.ALLE, "Rohrpost zieht aus beiden Pools")
+	for i in 12:
+		pruefe(Rohrpost.ziehen(0.3, i, 0.5) in Arsenal.SONDER, "höhere Sonderchance (Glückskapsel) greift")
 	b.konto.gutschrift(10000)
 	var vorher := b.konto.stand
-	rohr.zuege = rohr.bleibt - 1
+	rohr.zuege = 0
 	pruefe(station.benutzen(sp), "Rohrpost zieht gegen Punkte")
 	pruefe(not station.benutzen(sp), "laufende Rohrpost nimmt keinen zweiten Auftrag")
 	pruefe(await warte_bis(func(): return rohr.angebot != "", 4.0), "Kapsel bietet eine Waffe an")
 	var geliefert := rohr.angebot
 	pruefe(station.benutzen(sp) and sp.arsenal.hat(Arsenal.daten(geliefert)), "angebotene Waffe kann genommen werden")
 	pruefe(b.konto.stand == vorher - Rohrpost.PREIS, "Rohrpost bucht den Preis genau einmal")
-	pruefe(rohr.aktiv != 0 and b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
+	pruefe(rohr.aktiv == 0 and station.aktiv, "nach einem Zug bleibt die Kapsel an ihrer Station")
+	# Am Ende ihrer Züge ist die Leitung gestört: Punkte zurück, keine Waffe, Umzug in einen offenen Bereich
+	var waffen := sp.arsenal.waffen.size()
+	vorher = b.konto.stand
+	rohr.zuege = rohr.bleibt - 1
+	pruefe(station.benutzen(sp), "letzter Zug an dieser Station startet")
+	pruefe(await warte_bis(func(): return rohr.aktiv != 0, Rohrpost.STOERUNG_DAUER + 3.0), "gestörte Kapsel zieht um")
+	pruefe(b.konto.stand == vorher, "Störung erstattet den Preis (%d statt %d)" % [b.konto.stand, vorher])
+	pruefe(rohr.angebot == "" and sp.arsenal.waffen.size() == waffen, "bei einer Störung kommt keine Waffe")
+	pruefe(b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
 		"Kapsel zieht nach mehreren Zügen in einen geöffneten Bereich um")
 	var modul: Modulstation
 	for k in get_nodes_in_group(Kaufpunkt.GRUPPE):

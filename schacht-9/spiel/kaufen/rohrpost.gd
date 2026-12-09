@@ -1,9 +1,12 @@
 class_name Rohrpost
 extends Node3D
-## Teilt eine Kapsel zwischen den erreichbaren Stationen eines Bunkers.
+## Teilt eine Kapsel zwischen den erreichbaren Stationen eines Bunkers. Nach drei bis fünf Zügen ist die Leitung
+## gestört, sofern ein anderer offener Bereich eine Station hat: Statt einer Waffe kommt Dampf, die Punkte gibt es
+## zurück, und die Kapsel zieht dorthin um.
 
 const PREIS := 750
 const SONDER_CHANCE := 0.18
+const STOERUNG_DAUER := 2.6    ## so lange zischt und blinkt die gestörte Station, bevor die Kapsel umzieht
 
 var bunker: Bunker
 var stationen: Array[RohrpostStation] = []
@@ -11,6 +14,7 @@ var aktiv := 0
 var zuege := 0
 var bleibt := 4
 var angebot := ""
+var sonder_chance := SONDER_CHANCE   ## Skilltree (Glückskapsel) erhöht sie
 var _lauf: Tween
 var _zufall := RandomNumberGenerator.new()
 
@@ -34,20 +38,26 @@ func aufstellen(b: Bunker) -> void:
 	_anzeigen()
 
 
-static func ziehen(chance: float, index: int) -> String:
-	var pool := Arsenal.SONDER if chance < SONDER_CHANCE else Arsenal.ALLE
+static func ziehen(chance: float, index: int, schwelle := SONDER_CHANCE) -> String:
+	var pool := Arsenal.SONDER if chance < schwelle else Arsenal.ALLE
 	return pool[posmod(index, pool.size())]
 
 
 func ordern() -> void:
 	var station := stationen[aktiv]
-	var wahl := ziehen(_zufall.randf(), _zufall.randi())
+	var wahl := ziehen(_zufall.randf(), _zufall.randi(), sonder_chance)
 	zuege += 1
+	var gestoert := zuege >= bleibt and not _ausweichen().is_empty()
 	_lauf = create_tween()
 	for i in 7:
-		var vorschau := Arsenal.daten(ziehen(_zufall.randf(), _zufall.randi()))
+		var vorschau := Arsenal.daten(ziehen(_zufall.randf(), _zufall.randi(), sonder_chance))
 		_lauf.tween_callback(station.vorschau.bind(vorschau))
 		_lauf.tween_interval(0.06 + i * 0.023)
+	if gestoert:
+		_lauf.tween_callback(_stoerung)
+		_lauf.tween_interval(STOERUNG_DAUER)
+		_lauf.tween_callback(_abschliessen)
+		return
 	_lauf.tween_callback(func():
 		angebot = wahl
 		_anzeigen()
@@ -66,15 +76,30 @@ func nehmen(sp: Spieler) -> void:
 	_abschliessen()
 
 
+## Leitung gestört: die Punkte kommen zurück, die Station zischt und blinkt rot.
+func _stoerung() -> void:
+	bunker.konto.erstatten(PREIS)
+	stationen[aktiv].stoerung_zeigen()
+	Steuerung.melden("Rohrpost gestört · %d Punkte zurück" % PREIS)
+
+
+## Stationen in anderen offenen Bereichen, in die die Kapsel umziehen kann.
+func _ausweichen() -> Array[int]:
+	var moeglich: Array[int] = []
+	for i in stationen.size():
+		if i != aktiv and bunker.offen.get(stationen[i].bereich, false):
+			moeglich.append(i)
+	return moeglich
+
+
 func _abschliessen() -> void:
 	angebot = ""
 	_lauf = null
 	if zuege >= bleibt:
-		var moeglich: Array[int] = []
-		for i in stationen.size():
-			if i != aktiv and bunker.offen.get(stationen[i].bereich, false):
-				moeglich.append(i)
-		if not moeglich.is_empty():
+		var moeglich := _ausweichen()
+		if moeglich.is_empty():
+			zuege = 0   # kein anderer Bereich offen: weiter hier, später neu würfeln
+		else:
 			var alte := stationen[aktiv]
 			Effekte.klang_bei(self, Klang.einstieg("rohr"), alte.global_position, -9.0)
 			aktiv = moeglich[_zufall.randi_range(0, moeglich.size() - 1)]

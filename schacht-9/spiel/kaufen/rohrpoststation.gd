@@ -91,6 +91,44 @@ func lieferung_zeigen(daten: WaffenDaten) -> void:
 	Effekte.klang_bei(self, Klang.kaufen(), global_position, -11.0)
 
 
+## Störung: rotes Licht im Schild, Dampf aus dem Gehäuse, Zischen.
+func stoerung_zeigen() -> void:
+	_anzeige.text = "LEITUNG GESTÖRT"
+	_anzeige.modulate = Color(1.0, 0.32, 0.22)
+	_kapsel.hide()
+	if _bewegung:
+		_bewegung.kill()
+	_bewegung = create_tween().set_loops(4)
+	_bewegung.tween_property(_anzeige, "modulate:a", 0.25, 0.16)
+	_bewegung.tween_property(_anzeige, "modulate:a", 1.0, 0.16)
+	Effekte.klang_bei(self, Klang.datei("slime_001.ogg"), global_position, -3.0, 0.6)
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.6
+	p.amount = 36
+	p.lifetime = 1.6
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.22, 0.22)
+	var stoff := StandardMaterial3D.new()
+	stoff.albedo_color = Color(0.85, 0.88, 0.9, 0.25)
+	stoff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stoff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	stoff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	quad.material = stoff
+	p.mesh = quad
+	p.direction = Vector3(0, 1, 0.5)
+	p.spread = 30.0
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 2.2
+	p.gravity = Vector3(0, 0.6, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 2.0
+	p.position = Vector3(0, 0.5, 0.1)
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
 func vorbereiten(_sp: Spieler) -> void:
 	kosten = Rohrpost.PREIS if _netz.angebot == "" else 0
 	text = "Rohrpost ziehen" if _netz.angebot == "" else "%s nehmen" % Arsenal.daten(_netz.angebot).name
