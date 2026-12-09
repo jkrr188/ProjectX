@@ -21,6 +21,9 @@ var bereich := -1
 var zustand := Zustand.LEER
 var angebot: WaffenDaten        ## die gezogene Waffe, solange sie bereitliegt
 var _auslage: Node3D
+## Waffenmodelle in der Vitrine, einmal gebaut und danach nur ein- und ausgeblendet: Beim Rattern wechselt das Bild
+## alle paar Bilder, ständiges Bauen und Freigeben wäre teuer (und gibt im Testlauf ohne Grafik Fehlermeldungen).
+var _modelle := {}
 var _kapsel: Node3D
 var _lampe: StandardMaterial3D
 var _licht: OmniLight3D
@@ -204,7 +207,7 @@ func _process(delta: float) -> void:
 		Zustand.LAEUFT:
 			_laufen(delta)
 		Zustand.ANGEBOT:
-			if _auslage.get_child_count() > 0:
+			if _auslage_zeigt():
 				_auslage.rotate_y(delta * 0.8)
 			_angebot_rest -= delta
 			if _angebot_rest <= 0.0:
@@ -264,21 +267,33 @@ func _zurueck_in_ruhe() -> void:
 ## Zeigt eine Waffe liegend in der Vitrine.
 func _zeigen(d: WaffenDaten) -> void:
 	_auslage_leeren()
-	var m := Waffe.modell_von(d)
-	Waffe.materialien(m)
-	var box := Bau.umriss(m)
-	var s := minf((BREITE - 0.2) / maxf(box.size.x, 0.01), (VITRINE - 0.15) / maxf(box.size.y, 0.01))
-	m.scale = Vector3.ONE * s
-	m.position = -box.get_center() * s
-	for netz_teil in m.find_children("*", "MeshInstance3D", true, false):
-		(netz_teil as MeshInstance3D).layers = _ebene
+	var kennung := Arsenal.kennung(d)
+	var m: Node3D = _modelle.get(kennung)
+	if m == null:
+		m = Waffe.modell_von(d)
+		Waffe.materialien(m)
+		var box := Bau.umriss(m)
+		var s := minf((BREITE - 0.2) / maxf(box.size.x, 0.01), (VITRINE - 0.15) / maxf(box.size.y, 0.01))
+		m.scale = Vector3.ONE * s
+		m.position = -box.get_center() * s
+		for netz_teil in m.find_children("*", "MeshInstance3D", true, false):
+			(netz_teil as MeshInstance3D).layers = _ebene
+		_auslage.add_child(m)
+		_modelle[kennung] = m
 	_auslage.rotation = Vector3.ZERO
-	_auslage.add_child(m)
+	m.visible = true
 
 
 func _auslage_leeren() -> void:
 	for k in _auslage.get_children():
-		k.queue_free()
+		(k as Node3D).visible = false
+
+
+func _auslage_zeigt() -> bool:
+	for k in _auslage.get_children():
+		if (k as Node3D).visible:
+			return true
+	return false
 
 
 func _farbe(f: Color, an: bool) -> void:
