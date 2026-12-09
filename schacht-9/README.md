@@ -55,6 +55,10 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   für die Werkbank (`BunkerPlan.PLAETZE`), zwei Pfeiler zum Umkreisen, Wandwaffe an der Ostwand mit Platz für weitere Tafeln
 - **Schotte** zwischen den Bereichen kosten Punkte (750 bis 1250) und fahren rumpelnd hoch; Zombies kommen nur aus offenen Bereichen
 - **Wellen**: jede bringt mehr, zähere und schnellere Zombies; Punkte für Treffer (10) und Kills (60, Kopfschuss 100)
+- **Spezialgegner** ab Welle 3 (bis ein Viertel der Zombies, auf Schwer häufiger, angekündigt beim ersten Auftauchen):
+  Lampenschläger macht Lampen kaputt, solange er einen nicht jagt; Horcher ist blind und hört 2,4-mal so weit; die
+  Nachtwache leuchtet mit einer Taschenlampe, deren Licht einen sichtbar macht; der Schreier alarmiert alles im Umkreis
+  von 35 m; der Zerfaller zerfällt beim Tod in drei kleine, schnelle Zombies.
 - **Blockmänner**: Die Zombies sind kantige Figuren aus Kästen mit Pixeltexturen und glühenden Augen, in fünf Sorten aus
   dem Bunker: Laborant (Kittel, Brille), Arbeiter (Overall, Helm), Wachmann (Weste, Mütze), Techniker und der seltene,
   breite Koloss. Trefferzonen sind genau die Kästen; ein tödlicher Kopfschuss lässt den Kopf als Klotz davonfliegen.
@@ -120,6 +124,7 @@ spiel/
 ├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Ausrüstung aus dem Editor (ausruestung.gd), Schaden, Rückstoß, Magazin
 │   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
+│   └── spezial/          Spezialgegner: Tabelle und Auswahl je Welle (spezialgegner.gd), eigenes Verhalten (verhalten.gd)
 ├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd), Resonanzkammer (resonanzkammer.gd, resonanzwahl.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
@@ -153,7 +158,7 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 | Waffe | Werte als `waffen/daten/<name>.tres` und Name in `Arsenal.ALLE`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`), im Bunker eine Tafel in `einrichtung.gd` |
 | Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
 | Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen, wie `wandkauf.gd`) |
-| Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
+| Spezialgegner, Bosse | Zeile in `Spezialgegner.ARTEN` (`gegner/spezial/`), Aussehen als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung, Muster in `blockmaler.gd`), Eigenes in `gegner/spezial/verhalten.gd` |
 | Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
 | Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |
 | Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/`; im Hauptmenü als Eintrag in `Hauptmenue.EINTRAEGE` |

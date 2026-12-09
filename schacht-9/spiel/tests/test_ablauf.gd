@@ -32,6 +32,8 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	await teste_tarnung_im_testraum()
 	Engine.time_scale = 1.0
+	await teste_spezialgegner_im_testraum()
+	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
 	Steuerung.ausruestung = ausruestung_vorher
@@ -160,6 +162,7 @@ func teste_bunker() -> void:
 	await teste_werkbank(b)
 	await teste_resonanzkammer(b)
 	await teste_strom(b)
+	await teste_lampenschlaeger(b)
 	await teste_verstecken(b)
 	await teste_rohrpost_und_anzug(b)
 	await teste_tod(b)
@@ -797,6 +800,147 @@ func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	pruefe(sp.anzug.hindernis("restlicht") != "", "vier Module belegen alle Plätze")
 	sp.schaden_nehmen(1000.0, sp.global_position)
 	pruefe(not sp.tot and not sp.anzug.injektor_bereit and sp.gesundheit.wert > 0.0, "Injektor fängt genau einen tödlichen Treffer ab")
+
+
+## Lampenschläger im Bunker: schlägt in der Schachthalle eine Lampe kaputt, solange er den Spieler nicht sieht.
+func teste_lampenschlaeger(b: Bunker) -> void:
+	var sp := b.spieler
+	b.regie.set_physics_process(false)
+	for k: Zombie in b.regie.lebend.duplicate():
+		k.zurueckziehen()
+	var halle := Bunker.ebene_von(BunkerPlan.EINGANG)
+	var lampe: Light3D = null
+	for e in b.licht._netz:
+		var l: Light3D = e.licht
+		if l.visible and l.light_cull_mask & halle != 0 and BunkerPlan.bereich_von(l.global_position) == BunkerPlan.EINGANG:
+			lampe = l
+			break
+	pruefe(lampe != null, "in der Schachthalle brennt eine Lampe")
+	if lampe == null:
+		b.regie.set_physics_process(true)
+		return
+	# Spieler weit weg im Generatorraum, der Lampenschläger ein paar Meter neben der Lampe
+	var zurueck := sp.global_position
+	sp.global_position = BunkerPlan.strecken(Vector3(24.0, 0.05, -22.0))
+	sp.reset_physics_interpolation()
+	var karte := b.get_world_3d().navigation_map
+	var unter := Vector3(lampe.global_position.x, 0.0, lampe.global_position.z)
+	var start := NavigationServer3D.map_get_closest_point(karte, unter + Vector3(4.0, 0, 0))
+	var werte := Spezialgegner.werte("lampenschlaeger", {"leben": 500.0, "tempo": 2.0, "gang": Wellen.Gang.TRABEN,
+		"schaden": 0.0, "ziel": sp, "sorte": "laborant"})
+	var z := Zombie.new().einrichten(werte)
+	Spezialgegner.ausstatten(z)
+	b.add_child(z)
+	z.global_position = start
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	var v: Spezialverhalten = z.get_node("Spezial")
+	pruefe(v != null and z.spezial == "lampenschlaeger", "Lampenschläger hat sein Verhalten")
+	Engine.time_scale = 3.0
+	var aus := await warte_bis(func(): return not lampe.visible, 15.0)
+	Engine.time_scale = 1.0
+	pruefe(aus and v.zerschlagen >= 1, "der Lampenschläger schlägt die Lampe kaputt (Abstand %.1f m)" % Vector2(z.global_position.x - unter.x, z.global_position.z - unter.z).length())
+	pruefe(b.licht.lampe_bei(unter, 0.5) != lampe, "eine kaputte Lampe zählt nicht mehr")
+	z.zurueckziehen()
+	sp.global_position = zurueck
+	sp.reset_physics_interpolation()
+	b.regie.set_physics_process(true)
+
+
+## Spezialgegner im Testraum: Horcher (blind, hört weit), Schreier (alarmiert weit), Nachtwache (Lampe), Zerfaller.
+func teste_spezialgegner_im_testraum() -> void:
+	if current_scene:
+		current_scene.queue_free()
+	for i in 3:
+		await process_frame
+	var raum := _testraum()
+	root.add_child(raum)
+	current_scene = raum
+	for i in 6:
+		await physics_frame
+	var sp: Spieler = raum.get_node("Spieler")
+	sp.set_process(false)   # die Sichtbarkeit setzt der Test selbst
+	sp.tarnung.sichtbarkeit = 1.0
+	# 1) Horcher sieht nichts, ein normaler Zombie daneben schon
+	var horcher := _spezial(raum, sp, "horcher", Vector3(5, 0.05, 8))
+	var normal := _spezial(raum, sp, "", Vector3(-5, 0.05, 8))
+	# beide stehen still und schauen zum Spieler; zwei Sekunden lang Blicke werfen
+	await physics_frame
+	for i in 10:
+		for z in [horcher, normal]:
+			z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)
+			if not _jagt(z):
+				z._wahrnehmung(Zombie.WAHRNEHMEN_TAKT)
+	pruefe(_jagt(normal), "ein normaler Zombie sieht den Spieler in 5 m")
+	pruefe(not _jagt(horcher) and horcher.aufmerksamkeit == 0.0, "der Horcher ist blind")
+	# … hört aber Schritte aus doppelter Entfernung
+	var leise := _spezial(raum, sp, "", Vector3(10, 0.05, -8))
+	var ohr := _spezial(raum, sp, "horcher", Vector3(-10, 0.05, -8))
+	Tarnung.laerm(self, Vector3(0, 0, -8), Tarnung.LAERM_GEHEN)
+	pruefe(ohr.alarmiert and ohr.such_grund == Zombie.Grund.GERAEUSCH, "der Horcher hört Schritte in 10 m")
+	pruefe(not leise.alarmiert, "ein normaler Zombie hört sie dort nicht")
+	for z in [horcher, normal, leise, ohr]:
+		z.zurueckziehen()
+	# 2) Schreier: wer ihn hört, kommt aus 25 m nachsehen
+	sp.tarnung.sichtbarkeit = 0.0
+	var fern := _spezial(raum, sp, "", Vector3(-12, 0.05, -12))
+	var knurrer := _spezial(raum, sp, "", Vector3(12, 0.05, 10))
+	knurrer.entdecken()
+	pruefe(not fern.alarmiert, "normales Knurren reicht keine 25 m weit")
+	var schreier := _spezial(raum, sp, "schreier", Vector3(12, 0.05, 9))
+	schreier.entdecken()
+	pruefe(fern.alarmiert, "den Schreier hört man auch in 25 m")
+	await warte(0.4)
+	pruefe(schreier._stimme.pitch_scale > 1.5, "der Schreier schreit")
+	for z in [fern, knurrer, schreier]:
+		z.zurueckziehen()
+	# 3) Nachtwache: ihre Lampe macht den Spieler sichtbar
+	var messpunkte: Array[Vector3] = [sp.global_position + Vector3(0, 0.5, 0), sp.global_position + Vector3(0, 1.5, 0)]
+	sp.lichtmesser.neu_suchen()
+	var dunkel := sp.lichtmesser.messen(messpunkte)
+	var wache := _spezial(raum, sp, "nachtwache", Vector3(0, 0.05, 13))
+	wache.rotation.y = PI
+	await warte(0.4)
+	var v: Spezialverhalten = wache.get_node("Spezial")
+	pruefe(v.lampe != null and v.lampe.visible, "die Nachtwache trägt eine Lampe")
+	sp.lichtmesser.neu_suchen()
+	var hell := sp.lichtmesser.messen(messpunkte)
+	pruefe(hell > dunkel + 0.05, "im Lichtkegel ist der Spieler heller (%.2f → %.2f)" % [dunkel, hell])
+	wache.zurueckziehen()
+	# 4) Zerfaller: zerfällt in drei kleine, die sofort jagen
+	var dick := _spezial(raum, sp, "zerfaller", Vector3(0, 0.05, 3.5))
+	pruefe(dick.groesse > 1.0, "der Zerfaller ist größer")
+	var kinder: Array[Zombie] = []
+	dick.nachwuchs.connect(func(k: Zombie): kinder.append(k))
+	dick.treffer(10000.0, &"koerper", dick.global_position, Vector3.FORWARD)
+	await warte(0.3)
+	pruefe(kinder.size() == Spezialgegner.SPLITTER, "der Zerfaller zerfällt in %d (%d)" % [Spezialgegner.SPLITTER, kinder.size()])
+	pruefe(kinder.all(func(k: Zombie): return is_instance_valid(k) and k.sorte == "splitter" and k.groesse < 1.0 and _jagt(k)),
+		"die Splitter sind klein und jagen sofort")
+	for k in kinder:
+		if is_instance_valid(k):
+			k.zurueckziehen()
+	await warte(0.3)
+	raum.queue_free()
+	current_scene = null
+	for i in 6:
+		await physics_frame
+
+
+## Zombie einer Art (oder normal) ohne Schaden, schon aus dem Einstieg heraus; er bewegt sich erst, wenn der Test es will.
+func _spezial(welt: Node3D, sp: Spieler, art: String, ort: Vector3) -> Zombie:
+	var werte := {"sorte": ZombieKoerper.VARIANTEN[0], "leben": 200.0, "tempo": 1.0, "gang": Wellen.Gang.SCHLURFEN,
+		"schaden": 0.0, "ziel": sp}
+	if art != "":
+		werte = Spezialgegner.werte(art, werte)
+	var z := Zombie.new().einrichten(werte)
+	Spezialgegner.ausstatten(z)
+	welt.add_child(z)
+	z.global_position = ort
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	z.set_physics_process(false)
+	return z
 
 
 func teste_tod(b: Bunker) -> void:

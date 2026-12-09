@@ -107,8 +107,9 @@ static func laerm(baum: SceneTree, ort: Vector3, weite: float) -> void:
 		return
 	for z in baum.get_nodes_in_group(GRUPPE_HOERER):
 		var d: float = (z as Node3D).global_position.distance_to(ort)
-		if d < weite:
-			z.hoeren(ort, d < weite * GENAU_ANTEIL)
+		var w := weite * ((z as Zombie).hoer_faktor if z is Zombie else 1.0)   # Horcher hören weiter
+		if d < w:
+			z.hoeren(ort, d < w * GENAU_ANTEIL)
 
 
 func aktualisieren(l: float, ist_geduckt: bool, tempo: float) -> void:

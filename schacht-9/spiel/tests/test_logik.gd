@@ -31,6 +31,7 @@ func _alle() -> void:
 	teste_resonanz()
 	teste_ausruestung()
 	teste_fortschritt_und_sonderwaffen()
+	teste_spezialgegner()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -261,6 +262,37 @@ func teste_resonanz() -> void:
 	pruefe(is_equal_approx(g.wert, 70.0), "Seelenfaden heilt sofort")
 	g.heilen(500.0)
 	pruefe(g.wert == Gesundheit.MAX, "nicht über das Maximum")
+
+
+func teste_spezialgegner() -> void:
+	pruefe(Spezialgegner.anteil(2) == 0.0 and Spezialgegner.anteil(3) > 0.0, "Spezialgegner ab Welle 3")
+	nahe(Spezialgegner.anteil(200), Spezialgegner.ANTEIL_MAX, "höchstens ein Viertel Spezialgegner")
+	pruefe(Spezialgegner.verfuegbar(5) == ["lampenschlaeger", "horcher", "nachtwache"], "bis Welle 5 drei Arten (%s)" % [Spezialgegner.verfuegbar(5)])
+	for art: String in Spezialgegner.ARTEN:
+		pruefe(ZombieKoerper.SORTEN.has(art), "%s hat ein Aussehen" % art)
+		pruefe(not art in ZombieKoerper.VARIANTEN, "%s kommt nicht über den normalen Zufall" % art)
+	var z := RandomNumberGenerator.new()
+	z.seed = 11
+	var zaehler := {}
+	for i in 4000:
+		var art := Spezialgegner.waehlen(10, z)
+		zaehler[art] = int(zaehler.get(art, 0)) + 1
+	var erwartet := 4000.0 * Spezialgegner.anteil(10)
+	var spezial := 4000 - int(zaehler.get("", 0))
+	pruefe(absf(spezial - erwartet) < erwartet * 0.25, "Welle 10: etwa %.0f Spezialgegner (%d)" % [erwartet, spezial])
+	pruefe(zaehler.size() == Spezialgegner.ARTEN.size() + 1, "alle Arten kommen in Welle 10 vor")
+	var frueh := 0
+	for i in 2000:
+		var art := Spezialgegner.waehlen(4, z)
+		if art in ["nachtwache", "schreier", "zerfaller"]:
+			frueh += 1
+	pruefe(frueh == 0, "keine Art vor ihrer Welle")
+	var basis := {"sorte": "laborant", "leben": 200.0, "tempo": 2.0, "schaden": 40.0}
+	var h := Spezialgegner.werte("horcher", basis)
+	pruefe(h.sorte == "horcher" and h.spezial == "horcher" and h.sicht == 0.0 and h.hoeren > 2.0, "Horcher: blind, hört weiter")
+	nahe(h.leben, 200.0 * float(Spezialgegner.ARTEN.horcher.leben), "Horcher hat mehr Leben")
+	pruefe(basis.sorte == "laborant", "die Grundwerte bleiben unverändert")
+	pruefe(Spezialgegner.werte("", basis) == basis, "ohne Art bleibt alles gleich")
 
 
 func teste_wellen(p: WaffenDaten) -> void:
@@ -718,7 +750,7 @@ func teste_atlas() -> void:
 func teste_blockmaenner() -> void:
 	var welt := Node3D.new()
 	root.add_child(welt)
-	for sorte: String in ZombieKoerper.VARIANTEN:
+	for sorte: String in ZombieKoerper.SORTEN:   # auch die Spezialgegner
 		var f := ZombieKoerper.laden(welt, sorte)
 		pruefe(f.skelett != null and f.anim != null, "%s: Skelett und Animationen" % sorte)
 		if f.skelett == null or f.anim == null:

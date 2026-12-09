@@ -6,6 +6,7 @@ extends Node
 signal welle_beginnt(nummer: int)
 signal welle_endet(nummer: int)
 signal partie_vorbei(statistik: Dictionary)
+signal spezial_erscheint(art: String)   ## eine Art Spezialgegner taucht zum ersten Mal in der Partie auf
 
 const MIN_ABSTAND := 6.0       ## so nah taucht kein Zombie neben dem Spieler auf
 const ZU_WEIT := 42.0          ## wer so weit weg ist, wird näher neu eingesetzt
@@ -27,6 +28,7 @@ var _bis_naechster := 0.0
 var _weit_weg := {}            ## Zombie -> Sekunden zu weit weg
 var _pruef_zeit := 1.0
 var _zufall := RandomNumberGenerator.new()
+var _gesehen := {}             ## Arten von Spezialgegnern, die schon angekündigt wurden
 
 
 func _init(b: Bunker) -> void:
@@ -111,21 +113,35 @@ func _spawne() -> bool:
 		return false
 	e.frei_ab = jetzt + EINSTIEG_PAUSE
 	var gangart := Wellen.gang(welle, stufe, _zufall.randf())
-	var z := Zombie.new().einrichten({
+	var werte := {
 		"sorte": ZombieKoerper.zufall(_zufall),
 		"leben": Wellen.leben(welle, stufe),
 		"tempo": Wellen.tempo(gangart, _zufall.randf()),
 		"gang": gangart,
 		"schaden": Wellen.schaden(stufe),
 		"ziel": bunker.spieler,
-	})
+	}
+	var art := Spezialgegner.waehlen(welle, _zufall, Wellen.LEBEN_FAKTOR[stufe])
+	if art != "":
+		werte = Spezialgegner.werte(art, werte)
+	var z := Zombie.new().einrichten(werte)
+	Spezialgegner.ausstatten(z)
 	bunker.add_child(z)
 	z.auftauchen(e)
+	anmelden(z)
+	if art != "" and not _gesehen.has(art):
+		_gesehen[art] = true
+		spezial_erscheint.emit(art)
+	return true
+
+
+## Zählt einen Zombie zur Welle (Punkte, Kills, Ende der Welle), auch die Splitter eines Zerfallers.
+func anmelden(z: Zombie) -> void:
 	z.verletzt.connect(_verletzt)
 	z.gestorben.connect(_gestorben)
+	z.nachwuchs.connect(anmelden)
 	z.tree_exiting.connect(_weg.bind(z))
 	lebend.append(z)
-	return true
 
 
 func _verletzt(_z: Zombie, zone: StringName, _menge: float, toedlich: bool) -> void:

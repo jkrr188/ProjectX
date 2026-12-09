@@ -294,6 +294,36 @@ func _schatten(licht: Light3D, an: bool) -> void:
 		licht.shadow_normal_bias = 1.2
 
 
+## Nächste leuchtende Lampe am Stromnetz, waagrecht höchstens weite entfernt (für den Lampenschläger), sonst null.
+func lampe_bei(ort: Vector3, weite: float) -> Light3D:
+	var beste: Light3D = null
+	var naechst := weite
+	for e in _netz:
+		var l: Light3D = e.licht
+		if not is_instance_valid(l) or not l.visible or e.get("kaputt", false):
+			continue
+		var p := l.global_position
+		var d := Vector2(p.x - ort.x, p.z - ort.z).length()
+		if d < naechst:
+			naechst = d
+			beste = l
+	return beste
+
+
+## Schlägt eine Lampe kaputt: aus, bleibt aus (auch beim Einschalten des Stroms), flackert nicht mehr.
+func zerschlagen(licht: Light3D) -> void:
+	for e in _netz:
+		if e.licht == licht:
+			e["kaputt"] = true
+			_setze(e, 0.0)
+			e.energie = 0.0
+			e.stoff_energie = 0.0
+	for i in range(_flackern.size() - 1, -1, -1):
+		if _flackern[i].licht == licht:
+			_flackern.remove_at(i)
+	licht.visible = false
+
+
 ## Anteil 0 = aus, 1 = volle Helligkeit. Unsichtbare Lichter kosten nichts.
 func _setze(e: Dictionary, anteil: float) -> void:
 	var l: Light3D = e.licht

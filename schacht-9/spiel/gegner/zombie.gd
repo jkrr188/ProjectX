@@ -10,6 +10,7 @@ extends CharacterBody3D
 
 signal verletzt(zombie: Zombie, zone: StringName, menge: float, toedlich: bool)
 signal gestorben(zombie: Zombie, zone: StringName)
+signal nachwuchs(kind: Zombie)     ## ein Zerfaller ist in kleine Zombies zerfallen (gegner/spezial/)
 
 enum Zustand { AUFTAUCHEN, JAGEN, ANGRIFF, TOT, SUCHEN }
 ## Warum er sucht: ohne Spur (Witterung), einem Geräusch nach oder dort, wo er den Spieler aus den Augen verlor.
@@ -34,6 +35,12 @@ var tempo := 1.2
 var gang := Wellen.Gang.SCHLURFEN
 var schaden := 40.0
 var harmlos := false
+## Spezialgegner (gegner/spezial/): Art, und was an Sinnen und Körper anders ist. Normale Zombies: "" und 1.0.
+var spezial := ""
+var sicht_faktor := 1.0            ## 0 = blind (Horcher), über 1 sieht weiter (Nachtwache mit Lampe)
+var hoer_faktor := 1.0             ## Lärm wird so viel weiter gehört
+var alarm_umkreis := Tarnung.ALARM_UMKREIS   ## wer im Umkreis das Knurren beim Entdecken hört (Schreier: viel weiter)
+var groesse := 1.0
 var ziel: Spieler
 var zustand := Zustand.AUFTAUCHEN
 var agent: NavigationAgent3D
@@ -82,6 +89,11 @@ func einrichten(werte: Dictionary) -> Zombie:
 	gang = werte.get("gang", gang)
 	schaden = werte.get("schaden", schaden)
 	harmlos = werte.get("harmlos", harmlos)
+	spezial = werte.get("spezial", spezial)
+	sicht_faktor = werte.get("sicht", sicht_faktor)
+	hoer_faktor = werte.get("hoeren", hoer_faktor)
+	alarm_umkreis = werte.get("alarm", alarm_umkreis)
+	groesse = werte.get("groesse", groesse)
 	ziel = werte.get("ziel")
 	return self
 
@@ -94,12 +106,14 @@ func _ready() -> void:
 	safe_margin = 0.02
 	_form = CollisionShape3D.new()
 	var kapsel := CapsuleShape3D.new()
-	kapsel.radius = 0.32
-	kapsel.height = 1.75
+	kapsel.radius = 0.32 * clampf(groesse, 0.8, 1.3)
+	kapsel.height = 1.75 * groesse
 	_form.shape = kapsel
-	_form.position.y = 0.875
+	_form.position.y = 0.875 * groesse
 	add_child(_form)
 	_figur = ZombieKoerper.laden(self, sorte)
+	if groesse != 1.0:
+		_figur.scale *= groesse
 	for v in _figur.find_children("*", "VisualInstance3D", true, false):
 		(v as VisualInstance3D).layers = EBENE_ZOMBIE
 	_anim = _figur.anim
@@ -304,10 +318,11 @@ func _wahrnehmung(dt: float) -> void:
 	var augen := global_position + Vector3(0, AUGEN, 0)
 	var kopf := ziel.kopf.global_position if ziel.kopf else ziel.global_position + Vector3(0, 1.5, 0)
 	var abstand := augen.distance_to(kopf)
-	var weite := Tarnung.erkennungsweite(t.sichtbarkeit)
+	var weite := Tarnung.erkennungsweite(t.sichtbarkeit) * sicht_faktor
 	if zustand == Zustand.JAGEN or zustand == Zustand.ANGRIFF:
 		# nur mit freier Sicht: durch Wände weiß er nichts, und wer sich gut versteckt, ist schneller weg
-		if abstand < Tarnung.halteweite(t.sichtbarkeit) and sieht_frei(augen):
+		# (Blinde spüren nur, wer direkt vor ihnen steht; sonst folgen sie dem, was sie hören)
+		if abstand < maxf(Tarnung.halteweite(t.sichtbarkeit) * sicht_faktor, Tarnung.NAHSINN) and sieht_frei(augen):
 			_zuletzt_gesehen = jetzt
 			spur = ziel.global_position
 		elif zustand == Zustand.JAGEN and jetzt - _zuletzt_gesehen > Tarnung.VERLIEREN:
@@ -368,7 +383,7 @@ func entdecken(rufen := true) -> void:
 	if rufen:
 		_rufen(Klang.zombie_stimme(), 2.0)
 		for z in get_tree().get_nodes_in_group(Tarnung.GRUPPE_HOERER):
-			if z != self and (z as Node3D).global_position.distance_to(global_position) < Tarnung.ALARM_UMKREIS:
+			if z != self and (z as Node3D).global_position.distance_to(global_position) < alarm_umkreis:
 				z.alarm(spur)
 
 
@@ -531,6 +546,14 @@ func _sterben(zone: StringName, richtung: Vector3) -> void:
 	t.tween_interval(LIEGEN_BLEIBEN)
 	t.tween_property(self, "global_position:y", global_position.y - 1.2, 1.6)
 	t.tween_callback(queue_free)
+
+
+## Sofort mitten im Raum, ohne aus einem Einstieg zu kriechen, und gleich auf der Jagd (Splitter des Zerfallers).
+func sofort_da(ort: Vector3) -> void:
+	global_position = ort
+	reset_physics_interpolation()
+	_aufgetaucht()
+	entdecken(false)
 
 
 ## Aus der Partie nehmen, ohne dass es als Kill zählt (z. B. zu weit weg oder festgesteckt).

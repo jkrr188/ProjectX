@@ -116,6 +116,8 @@ func verbinden_partie(b: Bunker) -> void:
 		ansage("Welle %d" % n, FARBE_WELLE))
 	b.regie.welle_endet.connect(func(n: int): ansage("Welle %d überstanden" % n))
 	b.regie.partie_vorbei.connect(_partie_vorbei)
+	b.regie.spezial_erscheint.connect(func(art: String):
+		ansage("%s – %s" % [Spezialgegner.name_von(art), Spezialgegner.ARTEN[art].text], Color(1.0, 0.6, 0.35)))
 	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
 	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
 	versteck = VersteckAnzeige.new()
