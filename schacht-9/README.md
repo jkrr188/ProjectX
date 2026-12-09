@@ -27,6 +27,21 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   großes Magazin), 500 bis 1000 Punkte. Draufschauen und E baut den Aufsatz an die Waffe in der Hand, ohne Menü; ein neuer
   Aufsatz ersetzt den im selben Platz. Aufsätze sitzen sichtbar an der Waffe. Mit Schalldämpfer hören Zombies einen Schuss
   nur noch 6 statt 30 m weit; das Zielfernrohr vergrößert und zeigt beim Zielen den runden Blick durchs Glas.
+- **Rohrpost** (Zufallsstation, 1000 Punkte): Die Kapsel schießt hoch, Waffen rattern durch die Vitrine, eine bleibt
+  liegen und lässt sich 9 s lang mit E nehmen. Nach vier bis acht Zügen ist die Leitung gestört: Punkte zurück, die Kapsel
+  zieht in eine andere Station in einem offenen Bereich (Lager, Labor, Reaktorhalle, Kantine). Nur hier gibt es die drei
+  **Sonderwaffen** mit eigenem Schuss: Zerleger (zerlegt das Ziel in Splitter, die weitertreffen), Nietkanone (nagelt
+  Zombies an die Wand) und Bohrkopf (langsamer Bohrer, der durch ganze Reihen geht). Im Menü sind sie als Startwaffe
+  wählbar; Aufsätze passen nicht an sie.
+- **Anzugstation** im Generatorraum: Der Schutzanzug hat vier Plätze für sechs Module (Panzerplatte 175 Leben,
+  Schnelllade-Handschuh, Leisesohlen, Restlichtlinse zum Sehen im Dunkeln ohne sichtbarer zu werden, Notfallinjektor zum
+  einmaligen Aufstehen, Rückenhalfter für eine dritte Waffe auf Taste 3). Eingebaute Module stehen links über den Punkten.
+- **Spezialgegner** ab Welle 3 (bis ein Viertel der Zombies, angekündigt beim ersten Auftauchen): Lampenschläger macht
+  Lampen kaputt, Horcher ist blind und hört doppelt so weit, die Nachtwache leuchtet mit ihrer Taschenlampe und macht
+  einen so sichtbar, der Schreier alarmiert alles im Umkreis von 35 m, der Zerfaller zerfällt in drei kleine, schnelle.
+- **Skilltree** im Hauptmenü: Kernsplitter vom Ende jeder Partie im Bunker gegen Stufen in drei Zweigen (Schütze,
+  Überleben, Arkan) tauschen, z. B. mehr Leben, schneller nachladen, Startpunkte, ein fünfter Anzugplatz. Wirkt nur im
+  Bunker, „Alles zurücksetzen“ gibt die Splitter zurück.
 - **Map** mit sieben Bereichen, geräumig gebaut (Grundriss um 1,4 gestreckt, Deckenträger in den Hallen): Schachthalle (Start), Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle im Kreis,
   dazu die Werkstatt als Seitenflügel nördlich der Schachthalle
 - **Schachthalle**: In der Mitte steckt ein Förderkorb im Schacht fest, oben im Schacht hängt ein Arbeitslicht (Lichtsäule im
@@ -100,9 +115,12 @@ spiel/
 ├── kern/                 was überall gilt: Steuerung (Autoload „Eingabe“, eingabe.gd), Grafikstufen (grafik.gd)
 ├── spieler/              Spieler: Laufen, Springen, Ducken, Kamera, Benutzen (spieler.gd), Leben (gesundheit.gd)
 ├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Schaden, Rückstoß, Magazin
-│   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
+│   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE); Sonderwaffen schießen über sonderwaffen.gd und geschoss.gd
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
-├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd)
+│   └── spezial/          Spezialgegner: Tabelle und Auswahl je Welle (spezialgegner.gd), eigenes Verhalten (verhalten.gd)
+├── anzug/                Schutzanzug mit Modulen (anzug.gd), Anzugstation und Kauf (anzugstation.gd, modulkauf.gd)
+├── skilltree/            Knoten und Wirkungen (fertigkeiten.gd), gespeicherter Stand und Kernsplitter (fortschritt.gd)
+├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd), Rohrpost (rohrpost.gd, rohrpostnetz.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
 │   └── schiessbude/      Spaß-Modus der Zombie-Grube: Nachschub (schiessbude.gd) und Punkte mit Kopfschuss-Serie (wertung.gd)
@@ -112,7 +130,7 @@ spiel/
 │   ├── grube/            grube.tscn und grube.gd: Zombie-Grube (Galerie, Steg, Kanzel, Geländer mit Sperre)
 │   └── schiessstand/     schiessstand.tscn und schiessstand.gd
 ├── tarnung/              Verstecken im Dunkeln: Sichtbarkeit, Erkennungsweite, Lärm, Witterung (tarnung.gd), Licht am Spieler (lichtmesser.gd)
-├── ui/                   Hauptmenü (menue.tscn, Startszene), HUD und Tarnungsanzeige (versteck.gd)
+├── ui/                   Hauptmenü (menue.tscn, Startszene), Skilltree-Seite, HUD und Tarnungsanzeige (versteck.gd)
 ├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut
 ├── klang/                Klänge (prozedural und aus assets/klang/)
 ├── assets/               fremde Modelle und Klänge (CC0) nach Verwendung: waffen, gegner, klang, fabrik, station, props
@@ -133,9 +151,12 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 |---|---|
 | Waffe | Werte als `waffen/daten/<name>.tres` und Name in `Arsenal.ALLE`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`), im Bunker eine Tafel in `einrichtung.gd` |
 | Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
-| Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen, wie `wandkauf.gd`) |
-| Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
-| Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
+| Rohrpost-Station | `kaufen/rohrpost.gd`, Orte in `einrichtung.gd` (`bunker.rohrpost_station`) |
+| Sonderwaffe | `.tres` mit `sonder = "<name>"`, Name in `Arsenal.ALLE` und `Arsenal.SONDER`, Schuss und Modell in `waffen/sonderwaffen.gd` |
+| Anzugmodul | Zeile in `Anzug.MODULE`, Wirkung in `Spieler.ausstattung_anwenden`, Modell in `Anzugstation.modell` |
+| Spezialgegner, Bosse | Zeile in `Spezialgegner.ARTEN` (`gegner/spezial/`), Aussehen als Eintrag in `ZombieKoerper.SORTEN`, Eigenes in `verhalten.gd` |
+| Skilltree-Knoten | Zeile in `Fertigkeiten.KNOTEN`; neue Wirkung in `Fertigkeiten.WIRKUNGEN` und dort lesen, wo sie wirkt (`Bunker._fertigkeiten_anwenden`, `Spieler.ausstattung_anwenden`) |
+| Magie | eigener Ordner `magie/` |
 | Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |
 | Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/`; im Hauptmenü als Eintrag in `Hauptmenue.EINTRAEGE` |
 | Menüs, Anzeigen | `ui/` |

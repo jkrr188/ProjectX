@@ -86,7 +86,7 @@ func auffrischen() -> void:
 			if grund.begins_with("Erst"):
 				unten = "%s · %d" % [grund, preis]
 			elif grund != "":
-				unten += " · fehlen noch
+				unten += " · fehlen noch"
 		k.text = "%s   %d/%d\n%s\n%s" % [Fertigkeiten.KNOTEN[id].name, n, hoch, Fertigkeiten.KNOTEN[id].text, unten]
 		k.modulate = Color(1, 1, 1, 1.0 if grund == "" else (0.85 if n >= hoch else 0.55))
 

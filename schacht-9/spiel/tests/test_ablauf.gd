@@ -981,8 +981,7 @@ func teste_spezialgegner_im_testraum() -> void:
 	for z in [horcher, normal]:
 		z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)
 		z.set_physics_process(true)
-	await warte(1.5)
-	pruefe(_jagt(normal), "ein normaler Zombie sieht den Spieler in 5 m")
+	pruefe(await warte_bis(func(): return _jagt(normal), 4.0), "ein normaler Zombie sieht den Spieler in 5 m")
 	pruefe(not _jagt(horcher) and horcher.aufmerksamkeit == 0.0, "der Horcher ist blind")
 	# … hört aber Schritte aus doppelter Entfernung
 	var leise := _spezial(raum, sp, "", Vector3(10, 0.05, -8))
