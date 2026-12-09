@@ -1744,3 +1744,4 @@ from . import aufgaben_ana4  # noqa: E402,F401  (Blatt-Aufgaben als Klick-Varian
 from . import aufgaben_ana5  # noqa: E402,F401  (ε-N von Null, Beweise aus Bausteinen)
 from . import aufgaben_ana6  # noqa: E402,F401  (weitere PC-Übungen)
 from . import aufgaben_ana7  # noqa: E402,F401  (Klausur-Stil nach den Altklausuren)
+from . import aufgaben_ana8  # noqa: E402,F401  (Kurzchecks: schwer, quer gemischt)

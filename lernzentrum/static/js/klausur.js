@@ -82,6 +82,7 @@ function uebersicht(box, d) {
         buehne(d.fach, [
             el("a", { class: "btn primary gross", href: `#/fach/${id}/klausur/start` }, "Probeklausur schreiben"), dauerWahl,
             el("a", { class: "btn gross", href: `#/fach/${id}/ueben` }, "Themen üben"),
+            kurzcheckKnopf(d.fach),
         ], kl.hilfsmittel ? el("p", { class: "muted" }, "Erlaubt: ", kl.hilfsmittel) : ""),
         heutePlan(d.fach, d.statistik),
         el("section", { class: "abschnitt" },
@@ -94,6 +95,12 @@ function uebersicht(box, d) {
         berichtAbschnitt(id),
         d.fach.randnotizen ? randnotizen(d.fach.randnotizen) : "",
     );
+}
+
+/** Knopf zu den schweren Kurzchecks (klausur.kurzcheck in fach.json), sonst nichts. */
+export function kurzcheckKnopf(fach) {
+    const k = fach.klausur?.kurzcheck;
+    return k ? el("a", { class: "btn gross", href: k.link, title: k.text || "" }, k.titel) : "";
 }
 
 /** Bühne: die nächste Klausur groß, rechts die Tage bis dahin. */

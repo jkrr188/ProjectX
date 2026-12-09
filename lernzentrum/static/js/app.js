@@ -2,7 +2,7 @@
 import { aufgabeKarte } from "./aufgabe.js";
 import { berichtAbschnitt, berichtKnopf } from "./bericht.js";
 import { blattTab, fehlerKnopf, fortschrittKarte } from "./blatt.js";
-import { buehne, heutePlan, klausurSteht, klausurTab, naechsterSchritt, punktetabelle, tagesplan } from "./klausur.js";
+import { buehne, heutePlan, klausurSteht, klausurTab, kurzcheckKnopf, naechsterSchritt, punktetabelle, tagesplan } from "./klausur.js";
 import { api, el, md, speicher, toast } from "./lib.js";
 import { WERKZEUGE } from "./werkzeuge.js";
 
@@ -87,6 +87,7 @@ async function dashboard() {
                 el("a", { class: "btn primary gross", href: naechsterSchritt(f, f.statistik)?.link || `#/fach/${f.id}/klausur`,
                     title: naechsterSchritt(f, f.statistik)?.text || "" }, "Weiterlernen"),
                 el("a", { class: "btn gross", href: `#/fach/${f.id}/klausur/start` }, "Probeklausur schreiben"),
+                kurzcheckKnopf(f),
                 (f.statistik.fehler || {}).faellig ? el("a", { class: "btn gross", href: `#/fach/${f.id}/ueben/fehler` }, `Fehler wiederholen (${f.statistik.fehler.faellig})`) : "",
                 berichtKnopf(f.id, "Ergebnisse für Claude kopieren", "btn gross"),
             ]),

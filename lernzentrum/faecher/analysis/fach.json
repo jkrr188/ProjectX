@@ -84,6 +84,30 @@
     ],
     "trainer": [
       {
+        "titel": "Kurzchecks: alles gemischt, schwer",
+        "gruppe": "Kurz und schwer",
+        "text": "Runden aus zehn Einzelfragen, je ein Klick oder eine Zahl – quer durch alle fünf Klausuraufgaben, mit den typischen Fallen: Fixpunkt ohne Konvergenz, Teleskop-Attrappen, Startindex, falsche Gegenbeispiele.",
+        "link": "#/fach/analysis/ueben/ana.kurzcheck"
+      },
+      {
+        "titel": "Nur Schwachstellen",
+        "gruppe": "Kurz und schwer",
+        "text": "Kurzchecks nur zu rekursiven Folgen, Reihen und Richtig/Falsch.",
+        "link": "#/fach/analysis/ueben/ana.check_rekursiv,ana.check_reihen,ana.check_rf"
+      },
+      {
+        "titel": "Ergebnis eintippen",
+        "gruppe": "Kurz und schwer",
+        "text": "Grenzwerte, kleinstes N zu ε, Reihenwerte, Startwert einer Ungleichung, Supremum – Ergebnis als Zahl eintippen.",
+        "link": "#/fach/analysis/ueben/ana.check_grenzwerte,ana.check_induktion,ana.check_mengen"
+      },
+      {
+        "titel": "Abbildungen und Logik",
+        "gruppe": "Kurz und schwer",
+        "text": "Injektiv/surjektiv auf ℕ, ℤ, ℚ und Intervallen, Verneinen mit Quantoren, Mengenidentitäten.",
+        "link": "#/fach/analysis/ueben/ana.check_abbildungen,ana.check_mengen"
+      },
+      {
         "titel": "Altklausuren durcharbeiten",
         "text": "Alle vier Altklausuren (2025 A, B, Ersatztermin und deine vom 28.11.2026) als Aufgaben mit Tipps und Check – plus die Angaben als PDF.",
         "link": "#/fach/analysis/sheets",
@@ -197,7 +221,12 @@
         "link": "#/fach/analysis/ueben/ana.fehler_finden,ana.gegenbeispiel,ana.beweis_puzzle,ana.wahr_falsch",
         "gruppe": "Logik und Verständnis"
       }
-    ]
+    ],
+    "kurzcheck": {
+      "titel": "Kurzchecks, schwer",
+      "link": "#/fach/analysis/ueben/ana.kurzcheck",
+      "text": "Zehn kurze, schwere Fragen quer durch alle Klausurthemen – rekursive Folgen, Reihen und Richtig/Falsch kommen öfter."
+    }
   },
   "lernplan": {
     "titel": "Lernplan bis zur Klausur",
@@ -581,6 +610,12 @@
           {
             "text": "Warm-up: 5 gemischte Aufgaben",
             "link": "#/fach/analysis/ueben/ana.verneinung,ana.induktion,ana.grenzwerte,ana.konvergenz,ana.abbildungen"
+          },
+          {
+            "text": "Kurzchecks, schwer – 8 richtig",
+            "link": "#/fach/analysis/ueben/ana.kurzcheck",
+            "generator": "ana.kurzcheck",
+            "ziel": 8
           },
           {
             "text": "Randnotizen im Skript einmal durchlesen – dann Pause, Wasser, ausgeschlafen hin. Viel Erfolg!"

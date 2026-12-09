@@ -31,6 +31,7 @@ Im Üben-Tab stehen die Klausurthemen dann oben.
     {"titel": "Logik", "punkte": 6, "generatoren": ["ana.normalform", "ana.verneinung"]},
     {"titel": "Richtig oder falsch?", "punkte": 4, "quiz": 4}
   ],
+  "kurzcheck": {"titel": "Kurzchecks, schwer", "link": "#/fach/analysis/ueben/ana.kurzcheck", "text": "…"},
   "trainer": [{"titel": "Konvergenz-Trainer", "gruppe": "Folgen und Reihen", "text": "…", "link": "#/fach/analysis/ueben/ana.konvergenz"}]
 },
 "lernplan": {"titel": "Lernplan", "tage": [
