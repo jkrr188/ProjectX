@@ -378,7 +378,10 @@ func _schuss_strahlen() -> void:
 			if not getroffene.has(kennung):
 				getroffene[kennung] = {"gegner": gegner, "menge": 0.0, "zone": zone, "punkt": punkt, "richtung": richtung}
 			var e: Dictionary = getroffene[kennung]
-			e.menge += Schaden.berechne(werte, zone, start.distance_to(punkt))
+			var menge := Schaden.berechne(werte, zone, start.distance_to(punkt))
+			if zone == &"kopf" and spieler:
+				menge *= spieler.kopfschuss_faktor   # Skilltree: Ruhige Hand
+			e.menge += menge
 			if zone == &"kopf":
 				e.zone = zone
 				e.punkt = punkt

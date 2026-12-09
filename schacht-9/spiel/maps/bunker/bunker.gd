@@ -15,6 +15,7 @@ var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
 var werkbank: Werkbank
 var resonanzkammer: Resonanzkammer
+var anzugstation: Anzugstation
 var rohrpost: Rohrpost
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
@@ -56,20 +57,13 @@ func _ready() -> void:
 	rohrpost = Rohrpost.new()
 	add_child(rohrpost)
 	rohrpost.aufstellen(self)
-	_modulstationen()
 	_schotte()
 	_einstiege()
 	_navigation_anlegen()
 	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
 	Klang.vorbereiten()
 	spieler = Spieler.new()
-	if "ausdauer" in Steuerung.skilltree.freigeschaltet:
-		spieler.gesundheit.maximum += 10.0
-		spieler.gesundheit.wert = spieler.gesundheit.maximum
-	if "montage" in Steuerung.skilltree.freigeschaltet:
-		spieler.nachlade_faktor *= 0.9
-	if "vorrat" in Steuerung.skilltree.freigeschaltet:
-		konto.stand += 100
+	_skilltree_anwenden()
 	spieler.start_waffe = Steuerung.startwaffe_daten()
 	spieler.position = BunkerPlan.START
 	add_child(spieler)
@@ -77,25 +71,12 @@ func _ready() -> void:
 	spieler.lichtmesser.ebene_bei = ebene_bei
 	regie = Regie.new(self)
 	add_child(regie)
+	regie.partie_vorbei.connect(_splitter_abrechnen)   # vor dem HUD, damit das Endbild die Splitter kennt
 	hud = Hud.new()
 	add_child(hud)
 	hud.verbinden(spieler.waffe)
 	hud.verbinden_partie(self)
 	licht.strom_ist_an.connect(_strom_ist_an)
-
-
-func _modulstationen() -> void:
-	for eintrag: Array in [
-		["leisesohlen", Vector3(-6.7, 0, 10.1), Vector3.RIGHT],
-		["panzerplatte", Vector3(-33.7, 0, 9.9), Vector3.RIGHT],
-		["handschuh", Vector3(10.7, 0, -7.0), Vector3.LEFT],
-		["restlicht", Vector3(-18.0, 0, -31.7), Vector3.BACK],
-		["injektor", Vector3(33.7, 0, 8.5), Vector3.LEFT],
-		["rueckenhalfter", Vector3(30.9, 0, -17.5), Vector3.LEFT],
-	]:
-		var station := Modulstation.new()
-		add_child(station)
-		station.aufstellen(eintrag[0], BunkerPlan.strecken(eintrag[1]) + Vector3.UP * 1.28, eintrag[2], konto)
 
 
 func _process(delta: float) -> void:
@@ -373,6 +354,14 @@ func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
 	return werkbank
 
 
+## Anzugstation mit den sechs Modulen; wand liegt auf der Wandlinie, normale zeigt in den Raum.
+func anzugstation_aufstellen(wand: Vector3, normale: Vector3) -> Anzugstation:
+	anzugstation = Anzugstation.new()
+	add_child(anzugstation)
+	anzugstation.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	return anzugstation
+
+
 ## Resonanzkammer (läuft nur mit Strom); ort = Mitte, blick zeigt zum Pult und zum Spieler.
 func resonanzkammer_aufstellen(ort: Vector3, blick: Vector3) -> Resonanzkammer:
 	resonanzkammer = Resonanzkammer.new()
@@ -464,6 +453,26 @@ func _umgebungsklang(h: Dictionary) -> void:
 
 
 # --- Ende ---------------------------------------------------------------------------------------
+
+## Was im Skilltree gelernt ist, wirkt hier (Schlüssel siehe Skilltree.WIRKUNGEN).
+func _skilltree_anwenden() -> void:
+	var w := Steuerung.skilltree.wirkung()
+	var leben: float = w.get("leben", 0.0)
+	spieler.gesundheit.maximum += leben
+	spieler.gesundheit.wert = spieler.gesundheit.maximum
+	spieler.nachlade_faktor /= 1.0 + float(w.get("nachladen", 0.0))
+	spieler.kopfschuss_faktor = 1.0 + float(w.get("kopfschuss", 0.0))
+	spieler.sprint_faktor = 1.0 + float(w.get("sprint", 0.0))
+	spieler.anzug.plaetze = Anzug.PLAETZE + int(w.get("anzug_plaetze", 0))
+	konto.stand += int(w.get("startpunkte", 0))
+	rohrpost.sonder_chance = Rohrpost.SONDER_CHANCE * (1.0 + float(w.get("glueck", 0.0)))
+
+
+## Ende der Partie: Kernsplitter für den Skilltree gutschreiben und speichern.
+func _splitter_abrechnen(statistik: Dictionary) -> void:
+	statistik["splitter"] = Steuerung.skilltree.partie_abrechnen(int(statistik.get("welle", 0)), int(statistik.get("kills", 0)))
+	Steuerung._speichern()
+
 
 func _spieler_gestorben() -> void:
 	regie.spieler_gestorben()

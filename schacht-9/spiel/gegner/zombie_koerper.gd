@@ -39,6 +39,30 @@ const SORTEN := {
 		"haut": Color(0.5, 0.56, 0.46), "glatze": true, "augen": Color(1.0, 0.35, 0.08),
 		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.27, 0.27, 0.26), "schuhe": Color(0.12, 0.1, 0.08),
 		"extras": ["bauch", "naht"]},
+	# Spezialgegner (gegner/spezial/): kommen nicht über den Zufall, sondern nur über Spezialgegner.waehlen
+	"lampenschlaeger": {"skelett": "schlank", "skala": 1.5, "kopf": 0.3, "arm": 0.135, "bein": 0.165, "tiefe": 0.26,
+		"haut": Color(0.47, 0.5, 0.44), "haare": Color(0.1, 0.08, 0.06), "augen": Color(1.0, 0.9, 0.55),
+		"oben": "overall", "aermel": "lang", "hose": Color(0.2, 0.22, 0.24), "schuhe": Color(0.06, 0.06, 0.06),
+		"extras": ["helm", "werkzeuggurt"]},
+	"horcher": {"skelett": "schlank", "skala": 1.5, "kopf": 0.32, "arm": 0.11, "bein": 0.15, "tiefe": 0.22,
+		"haut": Color(0.68, 0.7, 0.66), "glatze": true, "augen": Color(0.82, 0.86, 0.84),   # milchig: blind
+		"oben": "kittel", "aermel": "lang", "hose": Color(0.6, 0.62, 0.62), "schuhe": Color(0.5, 0.5, 0.5),
+		"extras": ["naht"]},
+	"nachtwache": {"skelett": "schlank", "skala": 1.5, "kopf": 0.3, "arm": 0.13, "bein": 0.165, "tiefe": 0.26,
+		"haut": Color(0.5, 0.48, 0.52), "haare": Color(0.05, 0.05, 0.05), "augen": Color(0.4, 0.85, 1.0),
+		"oben": "uniform", "aermel": "lang", "hose": Color(0.06, 0.07, 0.09), "schuhe": Color(0.03, 0.03, 0.03),
+		"extras": ["muetze", "guertel"]},
+	"schreier": {"skelett": "schlank", "skala": 1.42, "kopf": 0.33, "arm": 0.1, "bein": 0.14, "tiefe": 0.2,
+		"haut": Color(0.74, 0.68, 0.66), "glatze": true, "augen": Color(1.0, 0.1, 0.1),
+		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.3, 0.12, 0.12), "schuhe": Color(0.1, 0.05, 0.05)},
+	"zerfaller": {"skelett": "schwer", "skala": 1.2, "kopf": 0.36, "arm": 0.18, "bein": 0.22, "tiefe": 0.38,
+		"haut": Color(0.42, 0.55, 0.3), "glatze": true, "augen": Color(0.6, 1.0, 0.2),
+		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.22, 0.26, 0.18), "schuhe": Color(0.12, 0.1, 0.08),
+		"extras": ["bauch", "naht"]},
+	"splitter": {"skelett": "schlank", "skala": 1.5, "kopf": 0.32, "arm": 0.11, "bein": 0.14, "tiefe": 0.22,
+		"haut": Color(0.42, 0.55, 0.3), "glatze": true, "augen": Color(0.6, 1.0, 0.2),
+		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.22, 0.26, 0.18), "schuhe": Color(0.12, 0.1, 0.08),
+		"extras": ["naht"]},
 }
 ## Reihenfolge für Zufallswahl und Schießstand; der Koloss kommt seltener.
 const VARIANTEN := ["laborant", "arbeiter", "wachmann", "techniker", "koloss"]

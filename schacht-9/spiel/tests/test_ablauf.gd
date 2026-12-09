@@ -32,6 +32,8 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	await teste_tarnung_im_testraum()
 	Engine.time_scale = 1.0
+	await teste_spezialgegner_im_testraum()
+	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
 	Steuerung.ausruestung = ausruestung_vorher
@@ -160,7 +162,9 @@ func teste_bunker() -> void:
 	await teste_werkbank(b)
 	await teste_resonanzkammer(b)
 	await teste_strom(b)
+	await teste_lampenschlaeger(b)
 	await teste_verstecken(b)
+	teste_skilltree_im_bunker(b)
 	await teste_rohrpost_und_anzug(b)
 	await teste_tod(b)
 
@@ -532,9 +536,14 @@ func teste_strom(b: Bunker) -> void:
 	b.licht.strom_ist_an.connect(func(): an[0] = true)
 	pruefe(hebel.benutzen(b.spieler), "Hebel lässt sich ziehen")
 	pruefe(b.licht.strom and not hebel.aktiv, "Strom an, Hebel danach aus")
+	# im Zeitraffer keine Angriffe (die Welle ist inzwischen mit Spezialgegnern gemischt)
+	b.regie.set_physics_process(false)
+	for k: Zombie in b.regie.lebend.duplicate():
+		k.zurueckziehen()
 	Engine.time_scale = 4.0
 	pruefe(await warte_bis(func(): return an[0], 6.0), "alle Lampen sind angesprungen")
 	Engine.time_scale = 1.0
+	b.regie.set_physics_process(true)
 
 
 ## Zombie für die Tarnung: ohne Schaden, schon aus dem Einstieg heraus. Er sucht nach der Witterung.
@@ -758,6 +767,33 @@ func teste_tarnung_im_testraum() -> void:
 		await physics_frame
 
 
+## Skilltree im Bunker: gelernte Stufen kommen bei Leben, Nachladen, Kopfschuss, Sprint, Anzug, Startpunkten und Rohrpost an.
+func teste_skilltree_im_bunker(b: Bunker) -> void:
+	var sp := b.spieler
+	var maximum := sp.gesundheit.maximum
+	var laden := sp.nachlade_faktor
+	var stand := b.konto.stand
+	pruefe(sp.kopfschuss_faktor == 1.0 and sp.sprint_faktor == 1.0 and sp.anzug.plaetze == Anzug.PLAETZE
+		and b.rohrpost.sonder_chance == Rohrpost.SONDER_CHANCE, "ohne Skilltree alles wie vorher")
+	var baum := Steuerung.skilltree
+	baum.stufen = {"zaeh": 2, "ruhige_hand": 3, "schnellgriff": 1, "kriegskasse": 1, "lange_beine": 1, "anzugtasche": 1, "glueckskapsel": 2}
+	b._skilltree_anwenden()
+	pruefe(is_equal_approx(sp.gesundheit.maximum, maximum + 30.0) and sp.gesundheit.wert == sp.gesundheit.maximum, "Zäh: mehr Leben")
+	pruefe(is_equal_approx(sp.nachlade_faktor, laden / 1.08), "Schnellgriff: schneller nachladen")
+	pruefe(is_equal_approx(sp.kopfschuss_faktor, 1.3) and is_equal_approx(sp.sprint_faktor, 1.06), "Ruhige Hand und Lange Beine wirken")
+	pruefe(sp.anzug.plaetze == Anzug.PLAETZE + 1 and b.konto.stand == stand + 250, "Anzugtasche und Kriegskasse wirken")
+	pruefe(is_equal_approx(b.rohrpost.sonder_chance, Rohrpost.SONDER_CHANCE * 1.7), "Glückskapsel: öfter Sonderwaffen")
+	baum.stufen = {}
+	sp.gesundheit.maximum = maximum
+	sp.gesundheit.wert = minf(sp.gesundheit.wert, maximum)
+	sp.nachlade_faktor = laden
+	sp.kopfschuss_faktor = 1.0
+	sp.sprint_faktor = 1.0
+	sp.anzug.plaetze = Anzug.PLAETZE
+	b.konto.stand = stand
+	b.rohrpost.sonder_chance = Rohrpost.SONDER_CHANCE
+
+
 func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	var sp := b.spieler
 	var rohr := b.rohrpost
@@ -767,24 +803,47 @@ func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	pruefe(BunkerPlan.bereich_von(station.global_position) == station.bereich, "Startstation liegt in der Schachthalle")
 	for i in 12:
 		pruefe(Rohrpost.ziehen(0.0, i) in Arsenal.SONDER and Rohrpost.ziehen(0.8, i) in Arsenal.ALLE, "Rohrpost zieht aus beiden Pools")
+	for i in 12:
+		pruefe(Rohrpost.ziehen(0.3, i, 0.5) in Arsenal.SONDER, "höhere Sonderchance (Glückskapsel) greift")
 	b.konto.gutschrift(10000)
 	var vorher := b.konto.stand
-	rohr.zuege = rohr.bleibt - 1
+	rohr.zuege = 0
 	pruefe(station.benutzen(sp), "Rohrpost zieht gegen Punkte")
 	pruefe(not station.benutzen(sp), "laufende Rohrpost nimmt keinen zweiten Auftrag")
 	pruefe(await warte_bis(func(): return rohr.angebot != "", 4.0), "Kapsel bietet eine Waffe an")
 	var geliefert := rohr.angebot
 	pruefe(station.benutzen(sp) and sp.arsenal.hat(Arsenal.daten(geliefert)), "angebotene Waffe kann genommen werden")
 	pruefe(b.konto.stand == vorher - Rohrpost.PREIS, "Rohrpost bucht den Preis genau einmal")
-	pruefe(rohr.aktiv != 0 and b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
+	pruefe(rohr.aktiv == 0 and station.aktiv, "nach einem Zug bleibt die Kapsel an ihrer Station")
+	# Am Ende ihrer Züge ist die Leitung gestört: Punkte zurück, keine Waffe, Umzug in einen offenen Bereich
+	var waffen := sp.arsenal.waffen.size()
+	vorher = b.konto.stand
+	rohr.zuege = rohr.bleibt - 1
+	pruefe(station.benutzen(sp), "letzter Zug an dieser Station startet")
+	pruefe(await warte_bis(func(): return rohr.aktiv != 0, Rohrpost.STOERUNG_DAUER + 3.0), "gestörte Kapsel zieht um")
+	pruefe(b.konto.stand == vorher, "Störung erstattet den Preis (%d statt %d)" % [b.konto.stand, vorher])
+	pruefe(rohr.angebot == "" and sp.arsenal.waffen.size() == waffen, "bei einer Störung kommt keine Waffe")
+	pruefe(b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
 		"Kapsel zieht nach mehreren Zügen in einen geöffneten Bereich um")
-	var modul: Modulstation
-	for k in get_nodes_in_group(Kaufpunkt.GRUPPE):
-		if k is Modulstation and k.modul == "rueckenhalfter":
+	var st := b.anzugstation
+	pruefe(st != null and st.kaeufe.size() == Anzug.MODULE.size(), "Anzugstation zeigt alle Module in Vitrinen")
+	if st == null:
+		return
+	var vorn := st.global_position + st.global_basis.z * 1.2
+	vorn.y = 0.0
+	pruefe(BunkerPlan.bereich_von(vorn) == BunkerPlan.GENERATOR, "Anzugstation steht im Generatorraum")
+	var nah := NavigationServer3D.map_get_closest_point(b.get_world_3d().navigation_map, vorn)
+	pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor der Anzugstation ist Platz")
+	var modul: Modulkauf
+	for k in st.kaeufe:
+		if k.modul == "rueckenhalfter":
 			modul = k
-			break
-	pruefe(modul != null and modul.benutzen(sp), "Rückenhalfter über die Modulstation gekauft")
+	var stand := b.konto.stand
+	pruefe(modul != null and modul.benutzen(sp), "Rückenhalfter an der Vitrine gekauft")
+	pruefe(b.konto.stand == stand - int(Anzug.MODULE["rueckenhalfter"][1]), "Vitrine bucht den Modulpreis ab")
 	pruefe(modul != null and not modul.benutzen(sp), "Modul kann nur einmal gekauft werden")
+	var lampe: StandardMaterial3D = st._lampen["rueckenhalfter"]
+	pruefe(lampe.albedo_color.g > 0.9 and lampe.albedo_color.r < 0.5, "Lämpchen der Vitrine zeigt grün")
 	for id in Arsenal.SONDER:
 		sp.arsenal.geben(Arsenal.daten(id), false)
 	sp.arsenal.wechseln(0)
@@ -799,6 +858,147 @@ func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	pruefe(not sp.tot and not sp.anzug.injektor_bereit and sp.gesundheit.wert > 0.0, "Injektor fängt genau einen tödlichen Treffer ab")
 
 
+## Lampenschläger im Bunker: schlägt in der Schachthalle eine Lampe kaputt, solange er den Spieler nicht sieht.
+func teste_lampenschlaeger(b: Bunker) -> void:
+	var sp := b.spieler
+	b.regie.set_physics_process(false)
+	for k: Zombie in b.regie.lebend.duplicate():
+		k.zurueckziehen()
+	var halle := Bunker.ebene_von(BunkerPlan.EINGANG)
+	var lampe: Light3D = null
+	for e in b.licht._netz:
+		var l: Light3D = e.licht
+		if l.visible and l.light_cull_mask & halle != 0 and BunkerPlan.bereich_von(l.global_position) == BunkerPlan.EINGANG:
+			lampe = l
+			break
+	pruefe(lampe != null, "in der Schachthalle brennt eine Lampe")
+	if lampe == null:
+		b.regie.set_physics_process(true)
+		return
+	# Spieler weit weg im Generatorraum, der Lampenschläger ein paar Meter neben der Lampe
+	var zurueck := sp.global_position
+	sp.global_position = BunkerPlan.strecken(Vector3(24.0, 0.05, -22.0))
+	sp.reset_physics_interpolation()
+	var karte := b.get_world_3d().navigation_map
+	var unter := Vector3(lampe.global_position.x, 0.0, lampe.global_position.z)
+	var start := NavigationServer3D.map_get_closest_point(karte, unter + Vector3(4.0, 0, 0))
+	var werte := Spezialgegner.werte("lampenschlaeger", {"leben": 500.0, "tempo": 2.0, "gang": Wellen.Gang.TRABEN,
+		"schaden": 0.0, "ziel": sp, "sorte": "laborant"})
+	var z := Zombie.new().einrichten(werte)
+	Spezialgegner.ausstatten(z)
+	b.add_child(z)
+	z.global_position = start
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	var v: Spezialverhalten = z.get_node("Spezial")
+	pruefe(v != null and z.spezial == "lampenschlaeger", "Lampenschläger hat sein Verhalten")
+	Engine.time_scale = 3.0
+	var aus := await warte_bis(func(): return not lampe.visible, 15.0)
+	Engine.time_scale = 1.0
+	pruefe(aus and v.zerschlagen >= 1, "der Lampenschläger schlägt die Lampe kaputt (Abstand %.1f m)" % Vector2(z.global_position.x - unter.x, z.global_position.z - unter.z).length())
+	pruefe(b.licht.lampe_bei(unter, 0.5) != lampe, "eine kaputte Lampe zählt nicht mehr")
+	z.zurueckziehen()
+	sp.global_position = zurueck
+	sp.reset_physics_interpolation()
+	b.regie.set_physics_process(true)
+
+
+## Spezialgegner im Testraum: Horcher (blind, hört weit), Schreier (alarmiert weit), Nachtwache (Lampe), Zerfaller.
+func teste_spezialgegner_im_testraum() -> void:
+	if current_scene:
+		current_scene.queue_free()
+	for i in 3:
+		await process_frame
+	var raum := _testraum()
+	root.add_child(raum)
+	current_scene = raum
+	for i in 6:
+		await physics_frame
+	var sp: Spieler = raum.get_node("Spieler")
+	sp.set_process(false)   # die Sichtbarkeit setzt der Test selbst
+	sp.tarnung.sichtbarkeit = 1.0
+	# 1) Horcher sieht nichts, ein normaler Zombie daneben schon
+	var horcher := _spezial(raum, sp, "horcher", Vector3(5, 0.05, 8))
+	var normal := _spezial(raum, sp, "", Vector3(-5, 0.05, 8))
+	# beide stehen still und schauen zum Spieler; zwei Sekunden lang Blicke werfen
+	await physics_frame
+	for i in 10:
+		for z in [horcher, normal]:
+			z.rotation.y = atan2(sp.global_position.x - z.global_position.x, sp.global_position.z - z.global_position.z)
+			if not _jagt(z):
+				z._wahrnehmung(Zombie.WAHRNEHMEN_TAKT)
+	pruefe(_jagt(normal), "ein normaler Zombie sieht den Spieler in 5 m")
+	pruefe(not _jagt(horcher) and horcher.aufmerksamkeit == 0.0, "der Horcher ist blind")
+	# … hört aber Schritte aus doppelter Entfernung
+	var leise := _spezial(raum, sp, "", Vector3(10, 0.05, -8))
+	var ohr := _spezial(raum, sp, "horcher", Vector3(-10, 0.05, -8))
+	Tarnung.laerm(self, Vector3(0, 0, -8), Tarnung.LAERM_GEHEN)
+	pruefe(ohr.alarmiert and ohr.such_grund == Zombie.Grund.GERAEUSCH, "der Horcher hört Schritte in 10 m")
+	pruefe(not leise.alarmiert, "ein normaler Zombie hört sie dort nicht")
+	for z in [horcher, normal, leise, ohr]:
+		z.zurueckziehen()
+	# 2) Schreier: wer ihn hört, kommt aus 25 m nachsehen
+	sp.tarnung.sichtbarkeit = 0.0
+	var fern := _spezial(raum, sp, "", Vector3(-12, 0.05, -12))
+	var knurrer := _spezial(raum, sp, "", Vector3(12, 0.05, 10))
+	knurrer.entdecken()
+	pruefe(not fern.alarmiert, "normales Knurren reicht keine 25 m weit")
+	var schreier := _spezial(raum, sp, "schreier", Vector3(12, 0.05, 9))
+	schreier.entdecken()
+	pruefe(fern.alarmiert, "den Schreier hört man auch in 25 m")
+	await warte(0.4)
+	pruefe(schreier._stimme.pitch_scale > 1.5, "der Schreier schreit")
+	for z in [fern, knurrer, schreier]:
+		z.zurueckziehen()
+	# 3) Nachtwache: ihre Lampe macht den Spieler sichtbar
+	var messpunkte: Array[Vector3] = [sp.global_position + Vector3(0, 0.5, 0), sp.global_position + Vector3(0, 1.5, 0)]
+	sp.lichtmesser.neu_suchen()
+	var dunkel := sp.lichtmesser.messen(messpunkte)
+	var wache := _spezial(raum, sp, "nachtwache", Vector3(0, 0.05, 13))
+	wache.rotation.y = PI
+	await warte(0.4)
+	var v: Spezialverhalten = wache.get_node("Spezial")
+	pruefe(v.lampe != null and v.lampe.visible, "die Nachtwache trägt eine Lampe")
+	sp.lichtmesser.neu_suchen()
+	var hell := sp.lichtmesser.messen(messpunkte)
+	pruefe(hell > dunkel + 0.05, "im Lichtkegel ist der Spieler heller (%.2f → %.2f)" % [dunkel, hell])
+	wache.zurueckziehen()
+	# 4) Zerfaller: zerfällt in drei kleine, die sofort jagen
+	var dick := _spezial(raum, sp, "zerfaller", Vector3(0, 0.05, 3.5))
+	pruefe(dick.groesse > 1.0, "der Zerfaller ist größer")
+	var kinder: Array[Zombie] = []
+	dick.nachwuchs.connect(func(k: Zombie): kinder.append(k))
+	dick.treffer(10000.0, &"koerper", dick.global_position, Vector3.FORWARD)
+	await warte(0.3)
+	pruefe(kinder.size() == Spezialgegner.SPLITTER, "der Zerfaller zerfällt in %d (%d)" % [Spezialgegner.SPLITTER, kinder.size()])
+	pruefe(kinder.all(func(k: Zombie): return is_instance_valid(k) and k.sorte == "splitter" and k.groesse < 1.0 and _jagt(k)),
+		"die Splitter sind klein und jagen sofort")
+	for k in kinder:
+		if is_instance_valid(k):
+			k.zurueckziehen()
+	await warte(0.3)
+	raum.queue_free()
+	current_scene = null
+	for i in 6:
+		await physics_frame
+
+
+## Zombie einer Art (oder normal) ohne Schaden, schon aus dem Einstieg heraus; er bewegt sich erst, wenn der Test es will.
+func _spezial(welt: Node3D, sp: Spieler, art: String, ort: Vector3) -> Zombie:
+	var werte := {"sorte": ZombieKoerper.VARIANTEN[0], "leben": 200.0, "tempo": 1.0, "gang": Wellen.Gang.SCHLURFEN,
+		"schaden": 0.0, "ziel": sp}
+	if art != "":
+		werte = Spezialgegner.werte(art, werte)
+	var z := Zombie.new().einrichten(werte)
+	Spezialgegner.ausstatten(z)
+	welt.add_child(z)
+	z.global_position = ort
+	z.reset_physics_interpolation()
+	z._aufgetaucht()
+	z.set_physics_process(false)
+	return z
+
+
 func teste_tod(b: Bunker) -> void:
 	var ende := [{}]
 	b.regie.partie_vorbei.connect(func(s): ende[0] = s)
@@ -809,8 +1009,10 @@ func teste_tod(b: Bunker) -> void:
 	pruefe(not b.spieler.waffe.schiessen(), "Tote schießen nicht")
 	b.spieler.schaden_nehmen(10.0, Vector3.ZERO)
 	pruefe(b.spieler.gesundheit.wert == 0.0, "Tote nehmen keinen Schaden mehr")
+	pruefe(ende[0].has("splitter") and Steuerung.skilltree.beste_welle == 1, "Partie wird für den Skilltree abgerechnet")
 	await warte(0.5)
 	pruefe(b.hud._ende.visible, "Endbildschirm erscheint")
+	pruefe(b.hud._ende_text.text.contains("Kernsplitter"), "Endbildschirm nennt die Kernsplitter")
 
 
 # --- Hauptmenü und Zombie-Grube ------------------------------------------------------------------
@@ -827,6 +1029,17 @@ func teste_menue() -> void:
 	pruefe(Steuerung.im_menue(), "Steuerung erkennt das Menü")
 	pruefe(m.eintraege.size() == 3, "drei Maps zur Wahl")
 	pruefe(m.figur != null and m.figur.anim != null and m.figur.anim.is_playing(), "Blockmann im Menü bewegt sich")
+	# Skilltree-Seite: drei Spalten mit allen Knoten, Klick lernt die nächste Stufe
+	var seite := Skillmenue.new()
+	seite.menue = m
+	m.add_child(seite)
+	await process_frame
+	pruefe(seite.knoepfe.size() == Skilltree.KNOTEN.size(), "Skilltree-Seite zeigt alle Knoten")
+	Steuerung.skilltree.splitter = 3
+	pruefe(seite.lernen("ruhige_hand") and Steuerung.skilltree.stufe("ruhige_hand") == 1, "Klick auf einen Knoten lernt eine Stufe")
+	pruefe(not seite.lernen("ruhige_hand") and seite._stand.text.contains("0"), "ohne Splitter geht nichts mehr")
+	seite.queue_free()
+	Steuerung.skilltree.zuruecksetzen()
 	var vorher := Steuerung.schwierigkeit
 	m.stufen[2].pressed.emit()
 	pruefe(Steuerung.schwierigkeit == 2, "Schwierigkeit im Menü wählbar")

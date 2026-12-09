@@ -32,6 +32,8 @@ var arsenal: Arsenal              ## alle getragenen Waffen (höchstens zwei)
 var schritt_phase := 0.0
 var anzug := Anzug.new()
 var nachlade_faktor := 1.0
+var kopfschuss_faktor := 1.0     ## Skilltree (Ruhige Hand)
+var sprint_faktor := 1.0         ## Skilltree (Lange Beine)
 var gesundheit := Gesundheit.new()
 var tarnung := Tarnung.new()
 var lichtmesser: Lichtmesser
@@ -120,7 +122,7 @@ func _physics_process(delta: float) -> void:
 	if _duckt:
 		ziel_tempo = TEMPO_DUCKEN
 	elif sprintet_mit(eingabe):
-		ziel_tempo = TEMPO_SPRINT
+		ziel_tempo = TEMPO_SPRINT * sprint_faktor
 	elif waffe and waffe.zielen > 0.5:
 		ziel_tempo = TEMPO_ZIELEN
 	var ziel := richtung * ziel_tempo
@@ -232,7 +234,7 @@ func modul_einsetzen(id: String) -> void:
 			licht.light_color = Color(0.67, 0.93, 0.77)
 			licht.light_energy = 0.5
 			kamera.add_child(licht)
-	Steuerung.melden("%s eingebaut · %d/%d" % [Anzug.MODULE[id][0], anzug.belegt.size(), Anzug.PLAETZE])
+	Steuerung.melden("%s eingebaut · %d/%d" % [Anzug.MODULE[id][0], anzug.belegt.size(), anzug.plaetze])
 
 
 func sterben() -> void:

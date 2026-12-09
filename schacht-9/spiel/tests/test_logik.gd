@@ -31,6 +31,7 @@ func _alle() -> void:
 	teste_resonanz()
 	teste_ausruestung()
 	teste_fortschritt_und_sonderwaffen()
+	teste_spezialgegner()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -202,17 +203,50 @@ func teste_ausruestung() -> void:
 
 func teste_fortschritt_und_sonderwaffen() -> void:
 	var baum := Skilltree.new()
-	baum.wellen_abschluss(1)
-	baum.wellen_abschluss(1)
-	pruefe(baum.punkte == 1 and not baum.lernen("montage"), "Skilltree vergibt Wellenpunkte einmal und prüft Voraussetzungen")
-	pruefe(baum.lernen("ausdauer") and not baum.lernen("ausdauer"), "Skilltree kann einen Knoten einmal lernen")
-	baum.wellen_abschluss(3)
-	pruefe(baum.lernen("montage") and baum.punkte == 0, "Skilltree bucht die angegebenen Kosten")
+	pruefe(Skilltree.splitter_fuer(1, 7) == 0 and Skilltree.splitter_fuer(4, 16) == 11 and Skilltree.splitter_fuer(4, 16, 0.2) == 13,
+		"Kernsplitter: drei je überstandene Welle, einer je acht Kills, Bonus aus Kernsinn")
+	pruefe(baum.partie_abrechnen(3, 8) == 7 and baum.splitter == 7 and baum.beste_welle == 3, "Partie bringt Kernsplitter")
+	pruefe(baum.hindernis("schnellgriff").begins_with("Erst Ruhige Hand"), "Schnellgriff braucht erst Ruhige Hand")
+	pruefe(baum.lernen("ruhige_hand") and baum.splitter == 4 and baum.stufe("ruhige_hand") == 1, "erste Stufe kostet 3")
+	pruefe(baum.lernen("schnellgriff") and baum.splitter == 0, "danach geht Schnellgriff (4)")
+	pruefe(baum.hindernis("ruhige_hand") == "Zu wenig Kernsplitter" and not baum.lernen("ruhige_hand"), "ohne Splitter keine Stufe")
+	baum.splitter = 100
+	for i in 5:
+		baum.lernen("zaeh")
+	pruefe(baum.stufe("zaeh") == 3 and baum.hindernis("zaeh") == "Ausgereizt", "Zäh hat höchstens drei Stufen")
+	pruefe(baum.lernen("anzugtasche"), "Anzugtasche nach Zäh Stufe 2")
+	var w := baum.wirkung()
+	pruefe(is_equal_approx(w.leben, 45.0) and w.anzug_plaetze == 1 and is_equal_approx(w.kopfschuss, 0.1) and not w.has("sprint"),
+		"Wirkungen summieren sich je Stufe (%s)" % w)
+	for id: String in Skilltree.KNOTEN:
+		var k: Dictionary = Skilltree.KNOTEN[id]
+		var kosten: Array = k.kosten
+		pruefe(k.zweig in Skilltree.ZWEIGE and kosten.size() == int(k.stufen) and k.get("braucht", "") in Skilltree.KNOTEN.keys() + [""],
+			"Knoten %s ist vollständig" % id)
+		for schluessel: String in k.wirkung:
+			pruefe(Skilltree.WIRKUNGEN.has(schluessel), "Wirkung %s ist bekannt" % schluessel)
 	var cfg := ConfigFile.new()
 	baum.speichern(cfg)
 	var geladen := Skilltree.new()
 	geladen.laden(cfg)
-	pruefe(geladen.freigeschaltet == baum.freigeschaltet and geladen.beste_welle == 3, "Skilltree kann gespeichert werden")
+	pruefe(geladen.stufen == baum.stufen and geladen.splitter == baum.splitter and geladen.beste_welle == 3, "Skilltree kann gespeichert werden")
+	var gesamt := baum.splitter
+	for id: String in baum.stufen:
+		for s in int(baum.stufen[id]):
+			gesamt += Skilltree.kosten(id, s)
+	baum.zuruecksetzen()
+	pruefe(baum.stufen.is_empty() and baum.splitter == gesamt, "Zurücksetzen gibt alle Splitter zurück")
+	# erster Skilltree (Punkte, Knoten ausdauer/montage/vorrat) wird zu Kernsplittern
+	var alt := ConfigFile.new()
+	alt.set_value("skilltree", "punkte", 2)
+	alt.set_value("skilltree", "freigeschaltet", ["ausdauer", "montage"])
+	alt.set_value("skilltree", "beste_welle", 5)
+	var umgezogen := Skilltree.new()
+	umgezogen.laden(alt)
+	pruefe(umgezogen.splitter == 5 * Skilltree.SPLITTER_JE_ALTEM_PUNKT and umgezogen.beste_welle == 5, "alte Skillpunkte werden zu Kernsplittern")
+	umgezogen.speichern(alt)
+	pruefe(not alt.has_section_key("skilltree", "punkte") and not alt.has_section_key("skilltree", "freigeschaltet"),
+		"alte Einträge werden nur einmal umgerechnet")
 	for id: String in Arsenal.SONDER:
 		var d := Arsenal.daten(id)
 		pruefe(id not in Arsenal.startwahl(false) and id in Arsenal.startwahl(true), "%s nur im Freien Modus als Startwaffe" % id)
@@ -261,6 +295,37 @@ func teste_resonanz() -> void:
 	pruefe(is_equal_approx(g.wert, 70.0), "Seelenfaden heilt sofort")
 	g.heilen(500.0)
 	pruefe(g.wert == Gesundheit.MAX, "nicht über das Maximum")
+
+
+func teste_spezialgegner() -> void:
+	pruefe(Spezialgegner.anteil(2) == 0.0 and Spezialgegner.anteil(3) > 0.0, "Spezialgegner ab Welle 3")
+	nahe(Spezialgegner.anteil(200), Spezialgegner.ANTEIL_MAX, "höchstens ein Viertel Spezialgegner")
+	pruefe(Spezialgegner.verfuegbar(5) == ["lampenschlaeger", "horcher", "nachtwache"], "bis Welle 5 drei Arten (%s)" % [Spezialgegner.verfuegbar(5)])
+	for art: String in Spezialgegner.ARTEN:
+		pruefe(ZombieKoerper.SORTEN.has(art), "%s hat ein Aussehen" % art)
+		pruefe(not art in ZombieKoerper.VARIANTEN, "%s kommt nicht über den normalen Zufall" % art)
+	var z := RandomNumberGenerator.new()
+	z.seed = 11
+	var zaehler := {}
+	for i in 4000:
+		var art := Spezialgegner.waehlen(10, z)
+		zaehler[art] = int(zaehler.get(art, 0)) + 1
+	var erwartet := 4000.0 * Spezialgegner.anteil(10)
+	var spezial := 4000 - int(zaehler.get("", 0))
+	pruefe(absf(spezial - erwartet) < erwartet * 0.25, "Welle 10: etwa %.0f Spezialgegner (%d)" % [erwartet, spezial])
+	pruefe(zaehler.size() == Spezialgegner.ARTEN.size() + 1, "alle Arten kommen in Welle 10 vor")
+	var frueh := 0
+	for i in 2000:
+		var art := Spezialgegner.waehlen(4, z)
+		if art in ["nachtwache", "schreier", "zerfaller"]:
+			frueh += 1
+	pruefe(frueh == 0, "keine Art vor ihrer Welle")
+	var basis := {"sorte": "laborant", "leben": 200.0, "tempo": 2.0, "schaden": 40.0}
+	var h := Spezialgegner.werte("horcher", basis)
+	pruefe(h.sorte == "horcher" and h.spezial == "horcher" and h.sicht == 0.0 and h.hoeren > 2.0, "Horcher: blind, hört weiter")
+	nahe(h.leben, 200.0 * float(Spezialgegner.ARTEN.horcher.leben), "Horcher hat mehr Leben")
+	pruefe(basis.sorte == "laborant", "die Grundwerte bleiben unverändert")
+	pruefe(Spezialgegner.werte("", basis) == basis, "ohne Art bleibt alles gleich")
 
 
 func teste_wellen(p: WaffenDaten) -> void:
@@ -718,7 +783,7 @@ func teste_atlas() -> void:
 func teste_blockmaenner() -> void:
 	var welt := Node3D.new()
 	root.add_child(welt)
-	for sorte: String in ZombieKoerper.VARIANTEN:
+	for sorte: String in ZombieKoerper.SORTEN:   # auch die Spezialgegner
 		var f := ZombieKoerper.laden(welt, sorte)
 		pruefe(f.skelett != null and f.anim != null, "%s: Skelett und Animationen" % sorte)
 		if f.skelett == null or f.anim == null:

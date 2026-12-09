@@ -27,13 +27,17 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit den Standardwaffen zum freien Nehmen.
 
 - **Rohrpost**: Für 750 Punkte eine Kapsel ziehen und die Lieferung mit E entnehmen. Der Pool enthält Standardwaffen und mit
-  18 % Chance eine Sonderwaffe. Nach drei bis fünf Zügen kann die Station in einen offenen Bereich wechseln. Zerleger,
+  18 % Chance eine Sonderwaffe. Nach drei bis fünf Zügen ist die Leitung gestört, sobald ein anderer Bereich mit Station
+  offen ist: Dampf statt Waffe, die Punkte kommen zurück, und die Kapsel zieht dorthin um. Zerleger,
   Nietkanone und Bohrkopf gibt es regulär über die Rohrpost. Im Freien Modus kannst du sie auch als Startwaffe wählen
   und mit einer Resonanz ausrüsten.
-- **Anzugmodule**: Sechs Kaufstationen verteilen sich über den Bunker. Vier Module passen gleichzeitig in den Anzug.
+- **Anzugmodule**: An der Anzugstation im Generatorraum hängt ein Schutzanzug, daneben stehen die sechs Module in Vitrinen
+  (Blick auf eine Vitrine, E kauft). Ein Lämpchen zeigt grün, was eingebaut ist. Vier Module passen gleichzeitig in den Anzug.
   Das Rückenhalfter gibt einen dritten Waffenplatz (Taste 3). Der Notfallinjektor fängt einmal pro Partie einen tödlichen Treffer ab.
-- **Skilltree**: Im Hauptmenü. Jede erstmals überstandene Welle bringt einen dauerhaft gespeicherten Punkt.
-  Die ersten Fähigkeiten geben im Bunker mehr maximales Leben, schnelleres Nachladen oder zusätzliche Startpunkte.
+- **Skilltree**: Im Hauptmenü, drei Zweige (Schütze, Überleben, Arkan) mit acht Knoten und bis zu drei Stufen. Bezahlt wird
+  mit Kernsplittern, die es am Ende jeder Partie im Bunker gibt (drei je überstandene Welle, einer je acht Kills).
+  Wirkt im Bunker: Kopfschuss-Schaden, Nachladen, Startpunkte, Leben, Sprint, fünfter Anzugplatz, mehr Splitter,
+  öfter Sonderwaffen aus der Rohrpost. Neue Knoten sind eine Zeile in `skilltree/skilltree.gd`.
 - **Werkbank** in der Werkstatt: An einer Lochwand hängen in zwei Reihen 18 Aufsätze für sechs Plätze (Optik: Rotpunkt-,
   Holovisier, Zielfernrohr für Gewehr und Revolver · Lauf: Schalldämpfer, langer, kurzer, Präzisions- und schwerer Lauf ·
   Unterlauf: Griff, Laser mit sichtbarem Strahl · Magazin: groß, Trommel, Schnellwechsel, Gurt · Schaft: Klapp- und
@@ -55,6 +59,10 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   für die Werkbank (`BunkerPlan.PLAETZE`), zwei Pfeiler zum Umkreisen, Wandwaffe an der Ostwand mit Platz für weitere Tafeln
 - **Schotte** zwischen den Bereichen kosten Punkte (750 bis 1250) und fahren rumpelnd hoch; Zombies kommen nur aus offenen Bereichen
 - **Wellen**: jede bringt mehr, zähere und schnellere Zombies; Punkte für Treffer (10) und Kills (60, Kopfschuss 100)
+- **Spezialgegner** ab Welle 3 (bis ein Viertel der Zombies, auf Schwer häufiger, angekündigt beim ersten Auftauchen):
+  Lampenschläger macht Lampen kaputt, solange er einen nicht jagt; Horcher ist blind und hört 2,4-mal so weit; die
+  Nachtwache leuchtet mit einer Taschenlampe, deren Licht einen sichtbar macht; der Schreier alarmiert alles im Umkreis
+  von 35 m; der Zerfaller zerfällt beim Tod in drei kleine, schnelle Zombies.
 - **Blockmänner**: Die Zombies sind kantige Figuren aus Kästen mit Pixeltexturen und glühenden Augen, in fünf Sorten aus
   dem Bunker: Laborant (Kittel, Brille), Arbeiter (Overall, Helm), Wachmann (Weste, Mütze), Techniker und der seltene,
   breite Koloss. Trefferzonen sind genau die Kästen; ein tödlicher Kopfschuss lässt den Kopf als Klotz davonfliegen.
@@ -120,6 +128,7 @@ spiel/
 ├── waffen/               Waffe in der Hand (waffe.gd), zwei Plätze und Wechsel (arsenal.gd), Werte (waffen_daten.gd), Aufsätze (aufsaetze.gd), Ausrüstung aus dem Editor (ausruestung.gd), Schaden, Rückstoß, Magazin
 │   └── daten/            eine .tres pro Waffe (Liste in Arsenal.ALLE)
 ├── gegner/               Zombie, Übungsziel, Blockmänner: Kästen und Sorten (zombie_koerper.gd), Figur (blockfigur.gd), Pixeltexturen (blockmaler.gd)
+│   └── spezial/          Spezialgegner: Tabelle und Auswahl je Welle (spezialgegner.gd), eigenes Verhalten (verhalten.gd)
 ├── kaufen/               Punktekonto (konto.gd), Kaufpunkte, die man mit E benutzt (kaufpunkt.gd), Wandkauf und Waffenwand (wandkauf.gd), Werkbank (werkbank.gd, aufsatzkauf.gd), Resonanzkammer (resonanzkammer.gd, resonanzwahl.gd)
 ├── modi/
 │   ├── wellen/           Wellen-Modus: Regie (regie.gd) und Zahlen je Welle und Schwierigkeit (wellen.gd)
@@ -153,7 +162,7 @@ Kollisionsebenen: 1 Welt, 2 Spieler, 4 Trefferzonen der Zombies, 8 Zombie-Körpe
 | Waffe | Werte als `waffen/daten/<name>.tres` und Name in `Arsenal.ALLE`, Modell nach `assets/waffen/` (Quelle in `CREDITS.md`), im Bunker eine Tafel in `einrichtung.gd` |
 | Aufsätze, Werkbank, Upgrade-Maschine | Werte und Logik in `waffen/`, die Maschine zum Benutzen in `kaufen/` |
 | Zufallskiste | `kaufen/` (auf `kaufpunkt.gd` aufbauen, wie `wandkauf.gd`) |
-| Spezialgegner, Bosse | `gegner/`; neue Zombie-Sorte als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung), Muster in `blockmaler.gd` |
+| Spezialgegner, Bosse | Zeile in `Spezialgegner.ARTEN` (`gegner/spezial/`), Aussehen als Eintrag in `ZombieKoerper.SORTEN` (Maße, Farben, Kleidung, Muster in `blockmaler.gd`), Eigenes in `gegner/spezial/verhalten.gd` |
 | Magie, Skilltree | je ein eigener Ordner `magie/` und `skilltree/` |
 | Run-Modus | `modi/runs/` neben `modi/wellen/` und `modi/schiessbude/` |
 | Neue Map | `maps/<name>/` mit `<name>.tscn` und `<name>.gd`, gebaut mit `maps/baukasten/`; im Hauptmenü als Eintrag in `Hauptmenue.EINTRAEGE` |

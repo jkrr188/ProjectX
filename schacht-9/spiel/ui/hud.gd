@@ -116,6 +116,8 @@ func verbinden_partie(b: Bunker) -> void:
 		ansage("Welle %d" % n, FARBE_WELLE))
 	b.regie.welle_endet.connect(func(n: int): ansage("Welle %d überstanden" % n))
 	b.regie.partie_vorbei.connect(_partie_vorbei)
+	b.regie.spezial_erscheint.connect(func(art: String):
+		ansage("%s – %s" % [Spezialgegner.name_von(art), Spezialgegner.ARTEN[art].text], Color(1.0, 0.6, 0.35)))
 	_stufe.text = "Schwierigkeit: %s" % Wellen.STUFEN_NAMEN[Steuerung.schwierigkeit]
 	ansage("Schacht 9 · Wellen", Color(0.9, 0.88, 0.8))
 	versteck = VersteckAnzeige.new()
@@ -454,9 +456,10 @@ func _ende_aktualisieren(statistik: Dictionary) -> void:
 	for i in Wellen.STUFEN_NAMEN.size():
 		var name: String = Wellen.STUFEN_NAMEN[i]
 		stufen.append("[%s]" % name if i == Steuerung.schwierigkeit else name)
-	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
+	var splitter: int = statistik.get("splitter", 0)
+	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n+%d Kernsplitter für den Skilltree (jetzt %d)\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
 		statistik.get("welle", 0), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
-		zeit / 60, zeit % 60, " · ".join(stufen)]
+		zeit / 60, zeit % 60, splitter, Steuerung.skilltree.splitter, " · ".join(stufen)]
 
 
 func _unhandled_input(event: InputEvent) -> void:
