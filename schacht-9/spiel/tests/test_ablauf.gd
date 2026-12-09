@@ -792,13 +792,25 @@ func teste_rohrpost_und_anzug(b: Bunker) -> void:
 	pruefe(rohr.angebot == "" and sp.arsenal.waffen.size() == waffen, "bei einer Störung kommt keine Waffe")
 	pruefe(b.offen.get(rohr.stationen[rohr.aktiv].bereich, false) and not station.aktiv,
 		"Kapsel zieht nach mehreren Zügen in einen geöffneten Bereich um")
-	var modul: Modulstation
-	for k in get_nodes_in_group(Kaufpunkt.GRUPPE):
-		if k is Modulstation and k.modul == "rueckenhalfter":
+	var st := b.anzugstation
+	pruefe(st != null and st.kaeufe.size() == Anzug.MODULE.size(), "Anzugstation zeigt alle Module in Vitrinen")
+	if st == null:
+		return
+	var vorn := st.global_position + st.global_basis.z * 1.2
+	vorn.y = 0.0
+	pruefe(BunkerPlan.bereich_von(vorn) == BunkerPlan.GENERATOR, "Anzugstation steht im Generatorraum")
+	var nah := NavigationServer3D.map_get_closest_point(b.get_world_3d().navigation_map, vorn)
+	pruefe(Vector2(nah.x - vorn.x, nah.z - vorn.z).length() < 0.3, "vor der Anzugstation ist Platz")
+	var modul: Modulkauf
+	for k in st.kaeufe:
+		if k.modul == "rueckenhalfter":
 			modul = k
-			break
-	pruefe(modul != null and modul.benutzen(sp), "Rückenhalfter über die Modulstation gekauft")
+	var stand := b.konto.stand
+	pruefe(modul != null and modul.benutzen(sp), "Rückenhalfter an der Vitrine gekauft")
+	pruefe(b.konto.stand == stand - int(Anzug.MODULE["rueckenhalfter"][1]), "Vitrine bucht den Modulpreis ab")
 	pruefe(modul != null and not modul.benutzen(sp), "Modul kann nur einmal gekauft werden")
+	var lampe: StandardMaterial3D = st._lampen["rueckenhalfter"]
+	pruefe(lampe.albedo_color.g > 0.9 and lampe.albedo_color.r < 0.5, "Lämpchen der Vitrine zeigt grün")
 	for id in Arsenal.SONDER:
 		sp.arsenal.geben(Arsenal.daten(id), false)
 	sp.arsenal.wechseln(0)

@@ -27,10 +27,12 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   In Zombie-Grube und Schießstand gibt es eine **Waffenwand** mit den Standardwaffen zum freien Nehmen.
 
 - **Rohrpost**: Für 750 Punkte eine Kapsel ziehen und die Lieferung mit E entnehmen. Der Pool enthält Standardwaffen und mit
-  18 % Chance eine Sonderwaffe. Nach drei bis fünf Zügen kann die Station in einen offenen Bereich wechseln. Zerleger,
+  18 % Chance eine Sonderwaffe. Nach drei bis fünf Zügen ist die Leitung gestört, sobald ein anderer Bereich mit Station
+  offen ist: Dampf statt Waffe, die Punkte kommen zurück, und die Kapsel zieht dorthin um. Zerleger,
   Nietkanone und Bohrkopf gibt es regulär über die Rohrpost. Im Freien Modus kannst du sie auch als Startwaffe wählen
   und mit einer Resonanz ausrüsten.
-- **Anzugmodule**: Sechs Kaufstationen verteilen sich über den Bunker. Vier Module passen gleichzeitig in den Anzug.
+- **Anzugmodule**: An der Anzugstation im Generatorraum hängt ein Schutzanzug, daneben stehen die sechs Module in Vitrinen
+  (Blick auf eine Vitrine, E kauft). Ein Lämpchen zeigt grün, was eingebaut ist. Vier Module passen gleichzeitig in den Anzug.
   Das Rückenhalfter gibt einen dritten Waffenplatz (Taste 3). Der Notfallinjektor fängt einmal pro Partie einen tödlichen Treffer ab.
 - **Skilltree**: Im Hauptmenü. Jede erstmals überstandene Welle bringt einen dauerhaft gespeicherten Punkt.
   Die ersten Fähigkeiten geben im Bunker mehr maximales Leben, schnelleres Nachladen oder zusätzliche Startpunkte.

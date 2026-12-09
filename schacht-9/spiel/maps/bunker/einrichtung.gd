@@ -614,6 +614,8 @@ func _generator() -> void:
 	licht.notlampe(_s(Vector3(18.0, 3.0, -14.07)), Vector3(0, 0, -1))
 	_schild("GENERATOR 2", _s(Vector3(31.97, 3.6, -22.0)), Vector3(-1, 0, 0), 0.01, Color(0.85, 0.82, 0.72, 0.75))
 	bunker.wandkauf("revolver", _s(Vector3(16, 0, -20.6)), Vector3(1, 0, 0))
+	# Anzugstation an der Südwand, westlich vom Gang zur Kantine
+	bunker.anzugstation_aufstellen(_s(Vector3(19.4, 0, -14)), Vector3(0, 0, -1))
 	# Brummen der Generatoren, sobald der Strom läuft
 	var brummen := AudioStreamPlayer3D.new()
 	brummen.position = licht.generator

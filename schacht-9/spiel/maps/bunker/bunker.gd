@@ -15,6 +15,7 @@ var schotte: Array[Schott] = []
 var wandkaeufe: Array[Wandkauf] = []
 var werkbank: Werkbank
 var resonanzkammer: Resonanzkammer
+var anzugstation: Anzugstation
 var rohrpost: Rohrpost
 var einstiege: Array[Einstieg] = []
 var offen := {BunkerPlan.EINGANG: true}   ## freigeschaltete Bereiche
@@ -56,7 +57,6 @@ func _ready() -> void:
 	rohrpost = Rohrpost.new()
 	add_child(rohrpost)
 	rohrpost.aufstellen(self)
-	_modulstationen()
 	_schotte()
 	_einstiege()
 	_navigation_anlegen()
@@ -82,20 +82,6 @@ func _ready() -> void:
 	hud.verbinden(spieler.waffe)
 	hud.verbinden_partie(self)
 	licht.strom_ist_an.connect(_strom_ist_an)
-
-
-func _modulstationen() -> void:
-	for eintrag: Array in [
-		["leisesohlen", Vector3(-6.7, 0, 10.1), Vector3.RIGHT],
-		["panzerplatte", Vector3(-33.7, 0, 9.9), Vector3.RIGHT],
-		["handschuh", Vector3(10.7, 0, -7.0), Vector3.LEFT],
-		["restlicht", Vector3(-18.0, 0, -31.7), Vector3.BACK],
-		["injektor", Vector3(33.7, 0, 8.5), Vector3.LEFT],
-		["rueckenhalfter", Vector3(30.9, 0, -17.5), Vector3.LEFT],
-	]:
-		var station := Modulstation.new()
-		add_child(station)
-		station.aufstellen(eintrag[0], BunkerPlan.strecken(eintrag[1]) + Vector3.UP * 1.28, eintrag[2], konto)
 
 
 func _process(delta: float) -> void:
@@ -371,6 +357,14 @@ func werkbank_aufstellen(wand: Vector3, normale: Vector3) -> Werkbank:
 	add_child(werkbank)
 	werkbank.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
 	return werkbank
+
+
+## Anzugstation mit den sechs Modulen; wand liegt auf der Wandlinie, normale zeigt in den Raum.
+func anzugstation_aufstellen(wand: Vector3, normale: Vector3) -> Anzugstation:
+	anzugstation = Anzugstation.new()
+	add_child(anzugstation)
+	anzugstation.aufstellen(bau, wand, normale, konto, bau.ebene, bau.ebene | Beleuchtung.ALLGEMEIN)
+	return anzugstation
 
 
 ## Resonanzkammer (läuft nur mit Strom); ort = Mitte, blick zeigt zum Pult und zum Spieler.
