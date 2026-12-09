@@ -355,7 +355,7 @@ func _schuss_strahlen() -> void:
 			if not getroffene.has(kennung):
 				getroffene[kennung] = {"gegner": gegner, "menge": 0.0, "zone": zone, "punkt": punkt, "richtung": richtung}
 			var e: Dictionary = getroffene[kennung]
-			e.menge += Schaden.berechne(werte, zone, start.distance_to(punkt))
+			e.menge += Schaden.berechne(werte, zone, start.distance_to(punkt)) * (_kopf_bonus() if zone == &"kopf" else 1.0)
 			if zone == &"kopf":
 				e.zone = zone
 				e.punkt = punkt
@@ -417,6 +417,12 @@ func _einzeln_laden() -> void:
 	t.tween_callback(_durchladen)
 	t.tween_property(self, "_nachlade_dreh", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_callback(_nachladen_fertig)
+
+
+## Mehr Kopfschuss-Schaden aus dem Skilltree (Spieler.fertigkeiten, nur im Bunker).
+func _kopf_bonus() -> float:
+	var bonus: float = spieler.fertigkeiten.get("kopfschuss", 0.0) if spieler else 0.0
+	return 1.0 + bonus
 
 
 ## Schneller nachladen mit Handschuh im Anzug oder Skilltree (Spieler.lade_tempo).

@@ -31,6 +31,7 @@ func _alle() -> void:
 	teste_rohrpost()
 	teste_anzug()
 	teste_spezialgegner()
+	teste_fertigkeiten()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -251,6 +252,44 @@ func teste_spezialgegner() -> void:
 	nahe(h.leben, 200.0 * float(Spezialgegner.ARTEN.horcher.leben), "Horcher hat mehr Leben")
 	pruefe(basis.sorte == "laborant", "die Grundwerte bleiben unverändert")
 	pruefe(Spezialgegner.werte("", basis) == basis, "ohne Art bleibt alles gleich")
+
+
+func teste_fertigkeiten() -> void:
+	for id: String in Fertigkeiten.KNOTEN:
+		var k: Dictionary = Fertigkeiten.KNOTEN[id]
+		pruefe(k.zweig in Fertigkeiten.ZWEIGE and (k.kosten as Array).size() == int(k.stufen), "%s: Zweig und Kosten je Stufe" % id)
+		for schluessel: String in k.wirkung:
+			pruefe(Fertigkeiten.WIRKUNGEN.has(schluessel), "%s: Wirkung %s ist bekannt" % [id, schluessel])
+		var vorher: String = k.get("braucht", "")
+		pruefe(vorher == "" or (Fertigkeiten.KNOTEN.has(vorher) and Fertigkeiten.KNOTEN[vorher].zweig == k.zweig), "%s: Voraussetzung im selben Zweig" % id)
+	for zweig: String in Fertigkeiten.ZWEIGE:
+		pruefe(Fertigkeiten.knoten_im_zweig(zweig).size() >= 2, "Zweig %s hat Knoten" % zweig)
+	pruefe(Fertigkeiten.hindernis("schnellgriff", {}, 99).begins_with("Erst"), "Schnellgriff braucht erst Ruhige Hand")
+	pruefe(Fertigkeiten.hindernis("ruhige_hand", {}, 2) == "Zu wenig Kernsplitter", "ohne Splitter nichts lernen")
+	pruefe(Fertigkeiten.hindernis("ruhige_hand", {"ruhige_hand": 3}, 99) == "Ausgereizt", "nach der letzten Stufe ist Schluss")
+	var w := Fertigkeiten.wirkung({"zaeh": 2, "ruhige_hand": 1, "kriegskasse": 2, "unbekannt": 4})
+	nahe(w.leben, 30.0, "zwei Stufen Zäh: +30 Leben")
+	nahe(w.kopfschuss, 0.1, "eine Stufe Ruhige Hand: +10 % Kopfschuss")
+	pruefe(w.startpunkte == 500 and not w.has("sprint"), "Kriegskasse: +500 Punkte, sonst nichts")
+	pruefe(Fertigkeiten.splitter_fuer({"welle": 1, "kills": 3}) == 0, "in Welle 1 gestorben: keine Splitter")
+	pruefe(Fertigkeiten.splitter_fuer({"welle": 6, "kills": 40}) == 20, "Welle 6 mit 40 Kills: 20 Splitter")
+	pruefe(Fertigkeiten.splitter_fuer({"welle": 6, "kills": 40}, 0.3) == 26, "Kernsinn gibt mehr Splitter")
+	# Fortschritt: lernen, speichern, laden, zurücksetzen (eigene Datei, Jonis Stand bleibt unberührt)
+	var echt := Fortschritt.datei
+	Fortschritt.datei = "user://fortschritt_test_logik.cfg"
+	DirAccess.remove_absolute(Fortschritt.datei)
+	Fortschritt.laden()
+	pruefe(Fortschritt.stand() == 0 and Fortschritt.stufe("zaeh") == 0, "ohne Datei: nichts gelernt")
+	Fortschritt.gutschreiben(10)
+	pruefe(Fortschritt.lernen("zaeh") and Fortschritt.lernen("zaeh") and Fortschritt.stand() == 2, "zweimal Zäh für 3 + 5")
+	pruefe(not Fortschritt.lernen("anzugtasche"), "Anzugtasche kostet 14")
+	Fortschritt.laden()
+	pruefe(Fortschritt.stufe("zaeh") == 2 and Fortschritt.stand() == 2, "Stand bleibt nach dem Laden erhalten")
+	Fortschritt.zuruecksetzen()
+	pruefe(Fortschritt.stand() == 10 and Fortschritt.stufe("zaeh") == 0, "Zurücksetzen gibt alle Splitter zurück")
+	DirAccess.remove_absolute(Fortschritt.datei)
+	Fortschritt.datei = echt
+	Fortschritt.laden()
 
 
 func teste_wellen(p: WaffenDaten) -> void:

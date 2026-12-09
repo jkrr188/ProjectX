@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bildschirmfotos zur Sichtkontrolle (braucht ein Fenster, z. B. Xvfb):
 ##   godot --path schacht-9/spiel --rendering-method gl_compatibility --script res://tests/foto.gd -- /tmp/fotos [schlüssel=wert …]
-## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
+## Schlüssel: szene=schiessstand (Ordner in maps/, ohne: bunker; menue = Hauptmenü, dazu skilltree=1) · strom=1 · welle=1 (Zombies kommen lassen) · warten=Sekunden · schuesse=3 · zielen=1
 ##            waffe=pumpgun (Startwaffe, Kennung aus Arsenal.ALLE; wird nicht gespeichert)
 ##            aufsaetze=rotpunkt,griff (Aufsätze aus Aufsaetze.ALLE an die Waffe in der Hand)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
@@ -27,6 +27,8 @@ func _init() -> void:
 		await process_frame
 	var szene := current_scene
 	if szene is Hauptmenue:
+		if wahl.has("skilltree"):   # skilltree=1: Foto der Skilltree-Seite
+			(szene as Hauptmenue).skilltree_oeffnen()
 		var bis := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
 		while Time.get_ticks_msec() < bis:
 			await process_frame

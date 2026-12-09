@@ -45,6 +45,7 @@ void fragment() {
 var eintraege: Array[Button] = []
 var stufen: Array[Button] = []
 var startwahl: Button             ## zeigt die Startwaffe; Klick nimmt die nächste
+var skilltree_knopf: Button       ## öffnet den Skilltree (SkilltreeSeite)
 var _waffen_text: Label
 var figur: Blockfigur
 var _etikett: Label
@@ -144,12 +145,32 @@ func _spalte() -> void:
 	waffen_reihe.add_child(_waffen_text)
 	_startwaffe_zeigen()
 	spalte.add_child(_abstand(12))
+	var unten := HBoxContainer.new()   # Skilltree und Beenden in einer Reihe, damit die Spalte nicht höher wird
+	unten.add_theme_constant_override("separation", 10)
+	spalte.add_child(unten)
+	skilltree_knopf = _knopf("", 20, Vector2(300, 46))
+	skilltree_knopf.pressed.connect(skilltree_oeffnen)
+	unten.add_child(skilltree_knopf)
+	_skilltree_zeigen()
 	var ende := _knopf("Beenden", 20, Vector2(150, 46))
 	ende.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	ende.pressed.connect(func(): get_tree().quit())
-	spalte.add_child(ende)
+	unten.add_child(ende)
 	spalte.add_child(_abstand(8))
 	spalte.add_child(_text("Pfeiltasten und Enter oder Maus · F2 Grafikstufe · F11 Vollbild · im Spiel: Esc Pause, F3 zurück hierher, Mausrad Waffe wechseln", 16, Color(1, 1, 1, 0.35)))
+
+
+func skilltree_oeffnen() -> SkilltreeSeite:
+	var seite := SkilltreeSeite.new(self)
+	add_child(seite)
+	seite.geschlossen.connect(func():
+		_skilltree_zeigen()
+		skilltree_knopf.grab_focus())
+	return seite
+
+
+func _skilltree_zeigen() -> void:
+	skilltree_knopf.text = "Skilltree · %d Kernsplitter" % Fortschritt.stand()
 
 
 ## Nächste (schritt = 1) oder vorige Startwaffe; wird gespeichert und gilt ab der nächsten Map.

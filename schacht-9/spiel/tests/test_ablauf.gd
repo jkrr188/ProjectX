@@ -19,7 +19,15 @@ func _init() -> void:
 	_alle.call_deferred()
 
 
+const FORTSCHRITT_TEST := "user://fortschritt_test_ablauf.cfg"
+
+
 func _alle() -> void:
+	# Skilltree: eigener, leerer Stand, damit Jonis Kernsplitter weder zählen noch wachsen
+	var fortschritt_echt := Fortschritt.datei
+	Fortschritt.datei = FORTSCHRITT_TEST
+	DirAccess.remove_absolute(FORTSCHRITT_TEST)
+	Fortschritt.laden()
 	teste_grundriss()
 	teste_kaufpunkt()
 	await teste_bunker()
@@ -31,6 +39,9 @@ func _alle() -> void:
 	Engine.time_scale = 1.0
 	await teste_menue()
 	Engine.time_scale = 1.0
+	DirAccess.remove_absolute(FORTSCHRITT_TEST)
+	Fortschritt.datei = fortschritt_echt
+	Fortschritt.laden()
 	# Szene abräumen und laufende Klänge ausklingen lassen, sonst meldet Godot beim Beenden belegte Ressourcen
 	if current_scene:
 		current_scene.queue_free()
@@ -153,6 +164,7 @@ func teste_bunker() -> void:
 	await teste_werkbank(b)
 	await teste_rohrpost(b)
 	await teste_anzug(b)
+	teste_fertigkeiten(b)
 	await teste_strom(b)
 	await teste_lampenschlaeger(b)
 	await teste_verstecken(b)
@@ -751,6 +763,23 @@ func _modulkauf(b: Bunker, id: String) -> Modulkauf:
 	return null
 
 
+## Skilltree im Bunker: Leben, Startpunkte, Anzugplätze, Kopfschuss und Rohrpost-Glück kommen an.
+func teste_fertigkeiten(b: Bunker) -> void:
+	var sp := b.spieler
+	var stand := b.konto.stand
+	Fortschritt.stufen = {"zaeh": 3, "anzugtasche": 1, "kriegskasse": 1, "ruhige_hand": 2, "glueckskapsel": 1}
+	b._fertigkeiten_anwenden()
+	pruefe(sp.gesundheit.maximum == 145.0 and sp.gesundheit.wert == 145.0, "Zäh 3: 145 Leben (%.0f)" % sp.gesundheit.maximum)
+	pruefe(sp.anzug.plaetze == 5, "Anzugtasche: fünf Plätze")
+	pruefe(b.konto.stand == stand + 250, "Kriegskasse: 250 Punkte mehr")
+	pruefe(is_equal_approx(sp.waffe._kopf_bonus(), 1.2), "Ruhige Hand 2: Kopfschüsse +20 %")
+	pruefe(b.rohrpost.glueck > 0.0, "Glückskapsel wirkt auf die Rohrpost")
+	Fortschritt.stufen = {}
+	b._fertigkeiten_anwenden()
+	b.konto.stand = stand
+	pruefe(sp.gesundheit.maximum == 100.0 and sp.anzug.plaetze == 4 and sp.waffe._kopf_bonus() == 1.0, "ohne Skilltree alles wie vorher")
+
+
 func teste_anzug(b: Bunker) -> void:
 	var st := b.anzugstation
 	pruefe(st != null and st.kaeufe.size() == Anzug.MODULE.size(), "Anzugstation bietet alle Module an")
@@ -1063,6 +1092,9 @@ func teste_tod(b: Bunker) -> void:
 	pruefe(b.spieler.gesundheit.wert == 0.0, "Tote nehmen keinen Schaden mehr")
 	await warte(0.5)
 	pruefe(b.hud._ende.visible, "Endbildschirm erscheint")
+	var splitter: int = ende[0].get("kernsplitter", -1)
+	pruefe(splitter >= 0 and Fortschritt.stand() == splitter, "Kernsplitter gutgeschrieben (%d)" % splitter)
+	pruefe(b.hud._ende_text.text.contains("Kernsplitter"), "Endbildschirm nennt die Kernsplitter")
 
 
 # --- Hauptmenü und Zombie-Grube ------------------------------------------------------------------
@@ -1083,6 +1115,20 @@ func teste_menue() -> void:
 	m.stufen[2].pressed.emit()
 	pruefe(Steuerung.schwierigkeit == 2, "Schwierigkeit im Menü wählbar")
 	Steuerung.setze_schwierigkeit(vorher)
+	# Skilltree: Seite öffnen, eine Stufe lernen, schließen
+	Fortschritt.gutschreiben(20)
+	var seite := m.skilltree_oeffnen()
+	await process_frame
+	pruefe(seite.knoepfe.size() == Fertigkeiten.KNOTEN.size(), "Skilltree zeigt alle Knoten")
+	var splitter_vorher := Fortschritt.stand()
+	(seite.knoepfe["ruhige_hand"] as Button).pressed.emit()
+	pruefe(Fortschritt.stufe("ruhige_hand") == 1 and Fortschritt.stand() == splitter_vorher - 3, "Klick lernt Ruhige Hand für 3 Kernsplitter")
+	pruefe((seite.knoepfe["ruhige_hand"] as Button).text.contains("1/3"), "Knoten zeigt die Stufe")
+	pruefe(not seite.lernen("anzugtasche"), "Anzugtasche geht erst nach Zäh 2")
+	seite.schliessen()
+	await process_frame
+	pruefe(m.skilltree_knopf.text.contains(str(Fortschritt.stand())), "Menü zeigt die Kernsplitter")
+	Fortschritt.zuruecksetzen()
 	# Startwaffe: Knöpfe blättern durch alle Waffen; die Wahl gilt in jeder Map
 	var waffe_vorher := Steuerung.startwaffe
 	Steuerung.startwaffe = Arsenal.START

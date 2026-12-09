@@ -68,6 +68,8 @@ func _ready() -> void:
 	spieler.lichtmesser.ebene_bei = ebene_bei
 	regie = Regie.new(self)
 	add_child(regie)
+	_fertigkeiten_anwenden()
+	regie.partie_vorbei.connect(_kernsplitter_vergeben)   # vor dem HUD, damit der Endbildschirm sie zeigt
 	hud = Hud.new()
 	add_child(hud)
 	hud.verbinden(spieler.waffe)
@@ -76,6 +78,24 @@ func _ready() -> void:
 	if not rohrpost.stationen.is_empty():
 		rohrpost.starten(rohrpost.stationen[0])   # die erste Station steht im Lager
 		rohrpost.umgezogen.connect(func(st: Rohrpost): hud.ansage("Die Rohrpost ist jetzt in: %s" % BunkerPlan.NAMEN[st.bereich]))
+
+
+## Skilltree (Fertigkeiten): wirkt nur hier im Bunker.
+func _fertigkeiten_anwenden() -> void:
+	var w := Fortschritt.wirkung()
+	spieler.fertigkeiten = w
+	spieler.ausstattung_anwenden()
+	spieler.gesundheit.wert = spieler.gesundheit.maximum
+	var start: int = w.get("startpunkte", 0)
+	konto.stand += start
+	rohrpost.glueck = w.get("glueck", 0.0)
+
+
+func _kernsplitter_vergeben(statistik: Dictionary) -> void:
+	var bonus: float = spieler.fertigkeiten.get("splitter", 0.0)
+	var menge := Fertigkeiten.splitter_fuer(statistik, bonus)
+	statistik["kernsplitter"] = menge
+	Fortschritt.gutschreiben(menge)
 
 
 func _process(delta: float) -> void:
