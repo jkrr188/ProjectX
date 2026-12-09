@@ -456,9 +456,10 @@ func _ende_aktualisieren(statistik: Dictionary) -> void:
 	for i in Wellen.STUFEN_NAMEN.size():
 		var name: String = Wellen.STUFEN_NAMEN[i]
 		stufen.append("[%s]" % name if i == Steuerung.schwierigkeit else name)
-	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
+	var splitter: int = statistik.get("splitter", 0)
+	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n+%d Kernsplitter für den Skilltree (jetzt %d)\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
 		statistik.get("welle", 0), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
-		zeit / 60, zeit % 60, " · ".join(stufen)]
+		zeit / 60, zeit % 60, splitter, Steuerung.skilltree.splitter, " · ".join(stufen)]
 
 
 func _unhandled_input(event: InputEvent) -> void:

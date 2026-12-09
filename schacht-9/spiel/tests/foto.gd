@@ -5,6 +5,7 @@ extends SceneTree
 ##            waffe=pumpgun (Startwaffe, Kennung aus Arsenal.ALLE; wird nicht gespeichert)
 ##            aufsaetze=rotpunkt,griff (Aufsätze aus Aufsaetze.ALLE an die Waffe in der Hand)
 ##            editor=1 (nur szene=menue: Waffeneditor offen, mit waffe=, aufsaetze= und resonanz=echo:2)
+##            skilltree=1 (nur szene=menue: Skilltree-Seite mit Beispielstand)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -36,6 +37,13 @@ func _init() -> void:
 			Steuerung.ausruestung[kennung] = {"aufsaetze": Array(String(wahl.get("aufsaetze", "")).split(",", false)),
 				"resonanz": teile[0], "stufe": int(teile[1]) if teile.size() > 1 else 1}
 			(szene as Hauptmenue).editor_oeffnen()
+		if wahl.has("skilltree"):
+			# Skilltree-Seite mit Beispielstand (nur für das Foto, nicht gespeichert)
+			Steuerung.skilltree.splitter = 12
+			Steuerung.skilltree.stufen = {"ruhige_hand": 2, "schnellgriff": 1, "zaeh": 3, "kernsinn": 1}
+			var seite := Skillmenue.new()
+			seite.menue = szene
+			szene.add_child(seite)
 		var bis := Time.get_ticks_msec() + int(float(wahl.get("warten", "1.0")) * 1000.0)
 		while Time.get_ticks_msec() < bis:
 			await process_frame

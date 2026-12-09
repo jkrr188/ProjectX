@@ -20,7 +20,7 @@ func fuer_modul(id: String, punkte: Konto, s: Anzugstation) -> Modulkauf:
 ## Der Text sagt, was das Modul tut und wie voll der Anzug ist.
 func vorbereiten(sp: Spieler) -> void:
 	var daten: Array = Anzug.MODULE[modul]
-	text = "%s einbauen (%s) [%d/%d]" % [daten[0], daten[2], sp.anzug.belegt.size() if sp else 0, Anzug.PLAETZE]
+	text = "%s einbauen (%s) [%d/%d]" % [daten[0], daten[2], sp.anzug.belegt.size() if sp else 0, sp.anzug.plaetze if sp else Anzug.PLAETZE]
 
 
 func _pruefen(sp: Spieler) -> String:

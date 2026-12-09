@@ -63,9 +63,6 @@ func _physics_process(delta: float) -> void:
 	if zu_spawnen == 0 and lebend.is_empty():
 		laeuft = false
 		_pause = Wellen.PAUSE
-		if welle > Steuerung.skilltree.beste_welle:
-			Steuerung.skilltree.wellen_abschluss(welle)
-			Steuerung._speichern()
 		welle_endet.emit(welle)
 
 

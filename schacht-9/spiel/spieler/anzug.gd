@@ -11,6 +11,7 @@ const MODULE := {
 	"rueckenhalfter": ["Rückenhalfter", 1500, "Dritter Waffenplatz"],
 }
 
+var plaetze := PLAETZE            ## der Skilltree (Anzugtasche) kann einen dazugeben
 var belegt: Array[String] = []
 var injektor_bereit := false
 
@@ -24,8 +25,8 @@ func hindernis(id: String) -> String:
 		return "Unbekanntes Modul"
 	if hat(id):
 		return "Bereits eingebaut"
-	if belegt.size() >= PLAETZE:
-		return "Alle vier Plätze belegt"
+	if belegt.size() >= plaetze:
+		return "Alle %d Plätze belegt" % plaetze
 	return ""
 
 

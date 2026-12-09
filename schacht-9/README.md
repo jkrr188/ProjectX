@@ -34,8 +34,10 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
 - **Anzugmodule**: An der Anzugstation im Generatorraum hängt ein Schutzanzug, daneben stehen die sechs Module in Vitrinen
   (Blick auf eine Vitrine, E kauft). Ein Lämpchen zeigt grün, was eingebaut ist. Vier Module passen gleichzeitig in den Anzug.
   Das Rückenhalfter gibt einen dritten Waffenplatz (Taste 3). Der Notfallinjektor fängt einmal pro Partie einen tödlichen Treffer ab.
-- **Skilltree**: Im Hauptmenü. Jede erstmals überstandene Welle bringt einen dauerhaft gespeicherten Punkt.
-  Die ersten Fähigkeiten geben im Bunker mehr maximales Leben, schnelleres Nachladen oder zusätzliche Startpunkte.
+- **Skilltree**: Im Hauptmenü, drei Zweige (Schütze, Überleben, Arkan) mit acht Knoten und bis zu drei Stufen. Bezahlt wird
+  mit Kernsplittern, die es am Ende jeder Partie im Bunker gibt (drei je überstandene Welle, einer je acht Kills).
+  Wirkt im Bunker: Kopfschuss-Schaden, Nachladen, Startpunkte, Leben, Sprint, fünfter Anzugplatz, mehr Splitter,
+  öfter Sonderwaffen aus der Rohrpost. Neue Knoten sind eine Zeile in `skilltree/skilltree.gd`.
 - **Werkbank** in der Werkstatt: An einer Lochwand hängen in zwei Reihen 18 Aufsätze für sechs Plätze (Optik: Rotpunkt-,
   Holovisier, Zielfernrohr für Gewehr und Revolver · Lauf: Schalldämpfer, langer, kurzer, Präzisions- und schwerer Lauf ·
   Unterlauf: Griff, Laser mit sichtbarem Strahl · Magazin: groß, Trommel, Schnellwechsel, Gurt · Schaft: Klapp- und

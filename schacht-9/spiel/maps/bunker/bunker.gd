@@ -63,13 +63,7 @@ func _ready() -> void:
 	Grafik.anwenden(get_tree(), Steuerung.grafik_stufe)
 	Klang.vorbereiten()
 	spieler = Spieler.new()
-	if "ausdauer" in Steuerung.skilltree.freigeschaltet:
-		spieler.gesundheit.maximum += 10.0
-		spieler.gesundheit.wert = spieler.gesundheit.maximum
-	if "montage" in Steuerung.skilltree.freigeschaltet:
-		spieler.nachlade_faktor *= 0.9
-	if "vorrat" in Steuerung.skilltree.freigeschaltet:
-		konto.stand += 100
+	_skilltree_anwenden()
 	spieler.start_waffe = Steuerung.startwaffe_daten()
 	spieler.position = BunkerPlan.START
 	add_child(spieler)
@@ -77,6 +71,7 @@ func _ready() -> void:
 	spieler.lichtmesser.ebene_bei = ebene_bei
 	regie = Regie.new(self)
 	add_child(regie)
+	regie.partie_vorbei.connect(_splitter_abrechnen)   # vor dem HUD, damit das Endbild die Splitter kennt
 	hud = Hud.new()
 	add_child(hud)
 	hud.verbinden(spieler.waffe)
@@ -458,6 +453,26 @@ func _umgebungsklang(h: Dictionary) -> void:
 
 
 # --- Ende ---------------------------------------------------------------------------------------
+
+## Was im Skilltree gelernt ist, wirkt hier (Schlüssel siehe Skilltree.WIRKUNGEN).
+func _skilltree_anwenden() -> void:
+	var w := Steuerung.skilltree.wirkung()
+	var leben: float = w.get("leben", 0.0)
+	spieler.gesundheit.maximum += leben
+	spieler.gesundheit.wert = spieler.gesundheit.maximum
+	spieler.nachlade_faktor /= 1.0 + float(w.get("nachladen", 0.0))
+	spieler.kopfschuss_faktor = 1.0 + float(w.get("kopfschuss", 0.0))
+	spieler.sprint_faktor = 1.0 + float(w.get("sprint", 0.0))
+	spieler.anzug.plaetze = Anzug.PLAETZE + int(w.get("anzug_plaetze", 0))
+	konto.stand += int(w.get("startpunkte", 0))
+	rohrpost.sonder_chance = Rohrpost.SONDER_CHANCE * (1.0 + float(w.get("glueck", 0.0)))
+
+
+## Ende der Partie: Kernsplitter für den Skilltree gutschreiben und speichern.
+func _splitter_abrechnen(statistik: Dictionary) -> void:
+	statistik["splitter"] = Steuerung.skilltree.partie_abrechnen(int(statistik.get("welle", 0)), int(statistik.get("kills", 0)))
+	Steuerung._speichern()
+
 
 func _spieler_gestorben() -> void:
 	regie.spieler_gestorben()
