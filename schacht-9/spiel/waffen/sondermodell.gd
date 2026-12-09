@@ -18,7 +18,7 @@ static func bauen(id: String) -> Node3D:
 	var hell := Stoffe.metall(Color(0.52, 0.58, 0.61), 0.31, 0.8).duplicate() as StandardMaterial3D
 	Waffe.oberflaeche(hell, "stahl")
 	var lack := Stoffe.metall(farbe.darkened(0.47), 0.43, 0.54).duplicate() as StandardMaterial3D
-	Waffe.oberflaeche(lack, "stahl")
+	Waffe.oberflaeche(lack, "lack")
 	var kern := StandardMaterial3D.new()
 	kern.albedo_color = farbe.darkened(0.27)
 	kern.emission_enabled = true

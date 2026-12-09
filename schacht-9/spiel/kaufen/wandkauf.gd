@@ -99,7 +99,6 @@ func aufhaengen(boden: Vector3, normale: Vector3, ebene := 1, maske := 0xFFFFF) 
 		modell.scale = Vector3.ONE * s
 		modell.position = Vector3(-mitte.x, 0.045 - mitte.y, 0.07)
 		add_child(modell)
-		Waffe.materialien(modell)
 		# leuchtender Umriss: dieselbe Waffe etwas größer und flach eingefärbt dahinter
 		var leuchten := StandardMaterial3D.new()
 		leuchten.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

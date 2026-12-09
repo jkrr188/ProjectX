@@ -71,7 +71,6 @@ var _optik: ResonanzOptik            ## Bauteil, Schussspur und Klang der Resona
 var _laser_takt := 0.0
 var _laser_treffer: Dictionary = {}
 static var _modellmasse: Dictionary = {}
-static var _grundmaterialien: Dictionary = {}
 var _laserstrahl: MeshInstance3D
 var _laser_quelle := Vector3.ZERO       ## Austritt des Laserstrahls (im Halter)
 
@@ -169,75 +168,22 @@ static func modell_bauen(d: WaffenDaten) -> Node3D:
 	if id in Arsenal.SONDER:
 		return Sondermodell.bauen(id)
 	if d.modell != "" and ResourceLoader.exists(d.modell):
-		var modell := (load(d.modell) as PackedScene).instantiate() as Node3D
-		materialien(modell)
-		return modell
+		return (load(d.modell) as PackedScene).instantiate() as Node3D
 	return Node3D.new()
 
 
-## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
+## Gekachelte Oberflächen für die prozeduralen Sondermodelle.
 static func oberflaeche(stoff: StandardMaterial3D, art: String) -> void:
 	var textur: Texture2D
 	match art:
-		"holz": textur = preload("res://waffen/oberflaechen/holz.png")
+		"lack": textur = preload("res://waffen/oberflaechen/werklack.png")
 		"griff": textur = preload("res://waffen/oberflaechen/griff.png")
 		_: textur = preload("res://waffen/oberflaechen/stahl.png")
 	stoff.albedo_texture = textur
 	stoff.roughness_texture = textur
-	stoff.uv1_triplanar = true
-	stoff.uv1_scale = Vector3.ONE * 1.8
+	stoff.uv1_triplanar = art != "lack"
+	stoff.uv1_scale = Vector3.ONE if art == "lack" else Vector3.ONE * 0.9
 	stoff.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-
-
-static func materialien(wurzel: Node) -> void:
-	for netz in wurzel.find_children("*", "MeshInstance3D", true, false):
-		var m := netz as MeshInstance3D
-		for i in m.mesh.get_surface_count():
-			var alt := m.mesh.surface_get_material(i)
-			var name := alt.resource_name if alt else ""
-			if _grundmaterialien.has(name):
-				m.set_surface_override_material(i, _grundmaterialien[name])
-				continue
-			var neu := StandardMaterial3D.new()
-			match name:
-				"Metal":
-					neu.albedo_color = Color(0.19, 0.215, 0.24)
-					neu.metallic = 0.85
-					neu.roughness = 0.38
-					neu.anisotropy_enabled = true
-					neu.anisotropy = 0.15
-				"LightMetal":
-					neu.albedo_color = Color(0.55, 0.56, 0.58)
-					neu.metallic = 1.0
-					neu.roughness = 0.22
-				"DarkMetal":
-					neu.albedo_color = Color(0.15, 0.155, 0.16)
-					neu.metallic = 0.8
-					neu.roughness = 0.4
-				"Grey":
-					neu.albedo_color = Color(0.3, 0.31, 0.32)
-					neu.metallic = 0.4
-					neu.roughness = 0.5
-				"Wood":
-					neu.albedo_color = Color(0.26, 0.13, 0.058)
-					neu.roughness = 0.6
-				"DarkWood":
-					neu.albedo_color = Color(0.11, 0.06, 0.03)
-					neu.roughness = 0.65
-				_:
-					neu.albedo_color = Color(0.09, 0.09, 0.095)
-					neu.metallic = 0.0
-					neu.roughness = 0.62
-			var art := "stahl"
-			if name in ["Wood", "DarkWood"]:
-				art = "holz"
-			elif neu.metallic == 0.0:
-				art = "griff"
-			oberflaeche(neu, art)
-			neu.rim_enabled = true
-			neu.rim = 0.15
-			_grundmaterialien[name] = neu
-			m.set_surface_override_material(i, neu)
 
 
 ## Umriss des Modells (eigene Einheiten, ohne Skalierung der Wurzel) und die Höhe der Laufmitte vorn an der Mündung.

@@ -62,6 +62,16 @@ func teste_waffen() -> void:
 		pruefe(not namen.has(d.name), "Name %s ist eindeutig" % d.name)
 		namen[d.name] = true
 		pruefe(ResourceLoader.exists(d.modell), "Modell von %s liegt in assets/waffen" % d.name)
+		var modell := Waffe.modell_bauen(d)
+		var netze := modell.find_children("*", "MeshInstance3D", true, false)
+		pruefe(netze.size() == 1, "%s hat ein gemeinsames Waffennetz" % d.name)
+		if netze.size() == 1:
+			var netz := netze[0] as MeshInstance3D
+			pruefe(netz.mesh.get_surface_count() == 1, "%s braucht eine Materialfläche" % d.name)
+			var stoff := netz.get_active_material(0) as BaseMaterial3D
+			pruefe(stoff != null and stoff.albedo_texture != null and stoff.roughness_texture != null
+				and stoff.roughness_texture == stoff.metallic_texture, "%s lädt Farbe und gepackte Materialkarte" % d.name)
+		modell.free()
 		pruefe(d.magazin > 0 and d.reserve >= d.magazin * 3 and d.feuerrate > 0.5 and d.schaden > 0.0, "Werte von %s sind sinnvoll" % d.name)
 		pruefe(d.reichweite_null > d.reichweite_voll and d.min_faktor > 0.0 and d.min_faktor <= 1.0, "Reichweite von %s" % d.name)
 		pruefe(d.preis >= 300 and d.preis % 50 == 0, "Preis von %s (%d)" % [d.name, d.preis])
