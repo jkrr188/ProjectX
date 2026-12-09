@@ -253,8 +253,18 @@ func teste_resonanz() -> void:
 	pruefe(not l[1], "Überspannung lädt erst auf")
 	l = Resonanz.aufladen(l[0], 1)
 	pruefe(l[1] and l[0] == 0, "… und entlädt sich nach %d Treffern" % int(Resonanz.ueberspannung(1).ladung))
-	for art in ["sog", "blitz", "echo", "splitter", "seele", "zeit"]:
+	for art in ["sog", "blitz", "echo", "splitter", "seele", "zeit", "implosion"]:
 		pruefe(Klang.resonanz_klang(art).data.size() > 1000, "Klang %s" % art)
+	for art: String in Resonanz.ARTEN:
+		pruefe(Klang.resonanz_klang("schuss_" + art).data.size() > 1000, "%s hat eine eigene Klangschicht über dem Schuss" % art)
+	pruefe(Schussspur.takt(13.0) == 3 and Schussspur.takt(10.0) == 3 and Schussspur.takt(6.0) == 2 and Schussspur.takt(4.2) == 1
+		and Schussspur.takt(1.1) == 1, "Schussspur: MP und Sturmgewehr jeder dritte, schnelle Pistolen jeder zweite Schuss")
+	var achse := Vector3(0.3, -0.2, -1.0).normalized()
+	var basis := Schussspur.basis_zu(achse)
+	pruefe(basis.y.is_equal_approx(achse) and absf(basis.x.dot(achse)) < 0.001 and absf(basis.z.dot(achse)) < 0.001, "Ringe stehen quer zur Schussrichtung")
+	var zufall := RandomNumberGenerator.new()
+	var zacken := Schussspur.zickzack(Vector3.ZERO, Vector3(0, 0, -5), 8, 0.1, zufall)
+	pruefe(zacken.size() == 9 and zacken[0] == Vector3.ZERO and zacken[-1] == Vector3(0, 0, -5), "Blitz: Enden bleiben fest")
 	var g := Gesundheit.new()
 	g.schaden(50.0)
 	g.heilen(20.0)

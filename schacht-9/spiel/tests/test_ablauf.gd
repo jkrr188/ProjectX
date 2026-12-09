@@ -159,6 +159,7 @@ func teste_bunker() -> void:
 	await teste_wandkauf(b)
 	await teste_werkbank(b)
 	await teste_resonanzkammer(b)
+	await teste_resonanz_aussehen(b)
 	await teste_strom(b)
 	await teste_verstecken(b)
 	await teste_rohrpost_und_anzug(b)
@@ -538,6 +539,56 @@ func teste_strom(b: Bunker) -> void:
 
 
 ## Zombie für die Tarnung: ohne Schaden, schon aus dem Einstieg heraus. Er sucht nach der Witterung.
+## Bauteil, Schussspur, Treffer und Tod jeder Resonanz (magie/resonanzoptik.gd, schussspur.gd, resonanztreffer.gd, resonanztod.gd).
+func teste_resonanz_aussehen(b: Bunker) -> void:
+	var sp := b.spieler
+	var w := sp.waffe
+	for art: String in Resonanz.ARTEN:
+		for stufe in [1, 3]:
+			w.resonanz_setzen(art, stufe)
+			pruefe(w._optik != null and w._optik.art == art and w._optik.stufe == stufe and w._optik.get_child_count() > 1,
+				"%s %d: eigenes Bauteil an der Waffe" % [art, stufe])
+			pruefe((w._optik._licht != null) == (stufe == 3), "%s %d: Lichtschein nur auf Stufe III" % [art, stufe])
+	await process_frame
+	await process_frame
+	# Schussspur: jede Resonanz legt Knoten in die Welt, die nach kurzer Zeit wieder weg sind
+	var welt := current_scene
+	for art: String in Resonanz.ARTEN:
+		var vorher := welt.get_child_count()
+		Schussspur.zeichnen(welt, art, 3, sp.global_position + Vector3(0, 1.5, 0), sp.global_position + Vector3(0, 1.5, -12), Color.WHITE)
+		pruefe(welt.get_child_count() > vorher, "%s zeichnet eine Schussspur" % art)
+	# Treffer leuchtet den Zombie auf, tödliche Treffer starten den eigenen Tod
+	Wirkung.immer = true
+	var kills_vorher: int = b.regie.statistik.kills
+	var liegen: Array[Zombie] = []
+	for art: String in Resonanz.ARTEN:
+		w.resonanz_setzen(art, 3)
+		var z := _sucher(b, sp, sp.global_position + Vector3(2.5, 0, 2.5))
+		liegen.append(z)
+		z.set_physics_process(false)
+		await process_frame
+		var punkt := z.global_position + Vector3(0, 1, 0)
+		Wirkung.ausloesen(w, z, 1.0, &"koerper", punkt, Vector3.RIGHT, false)
+		pruefe(z._figur.koerper.material_overlay != null, "%s: Treffer lässt den Zombie aufleuchten" % art)
+		z.leben = 1.0
+		var tot := z.treffer(10.0, &"koerper", punkt, Vector3.RIGHT)
+		Wirkung.ausloesen(w, z, 10.0, &"koerper", punkt, Vector3.RIGHT, tot)
+		pruefe(z.has_meta(Resonanztod.TOD_META) and Resonanztod.laufende() > 0, "%s: eigener Tod läuft" % art)
+		if art in ["singularitaet", "kristallsaat", "zeitriss"]:
+			pruefe(z.is_queued_for_deletion(), "%s: der Zombie wird zur Statue und verschwindet" % art)
+		elif art in ["ueberspannung", "seelenfaden"]:
+			pruefe(z._figur.koerper.material_override != null, "%s: der Körper verwandelt sich" % art)
+	await warte(2.2)
+	pruefe(Resonanztod.laufende() == 0, "alle Resonanz-Tode sind nach zwei Sekunden vorbei")
+	for z in liegen:
+		if is_instance_valid(z):
+			z.queue_free()
+	Wirkung.immer = false
+	w.resonanz_setzen("", 0)
+	pruefe(w._optik == null, "ohne Resonanz kein Bauteil")
+	b.regie.statistik.kills = kills_vorher
+
+
 func _sucher(welt: Node3D, sp: Spieler, ort: Vector3) -> Zombie:
 	var z := Zombie.new().einrichten({"sorte": ZombieKoerper.VARIANTEN[0], "leben": 500.0, "tempo": 1.6,
 		"gang": Wellen.Gang.SCHLURFEN, "schaden": 0.0, "ziel": sp})

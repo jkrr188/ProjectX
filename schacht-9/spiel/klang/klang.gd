@@ -60,7 +60,7 @@ static func schuss(art := "pistole") -> AudioStreamWAV:
 	return _hole(StringName("schuss_" + art), func(): return _schuss(werte))
 
 
-## Klänge der Resonanzen: sog, blitz, echo, splitter, seele, zeit.
+## Klänge der Resonanzen: sog, blitz, echo, splitter, seele, zeit, implosion und schuss_<art> (Schicht über dem Schuss).
 static func resonanz_klang(art: String) -> AudioStreamWAV:
 	return _hole(StringName("resonanz_" + art), func():
 		match art:
@@ -76,6 +76,21 @@ static func resonanz_klang(art: String) -> AudioStreamWAV:
 				return _gleiten(0.6, 300.0, 700.0, 0.3)
 			"zeit":
 				return _gleiten(1.2, 500.0, 120.0, 0.4)
+			"implosion":
+				return _mischen(_gleiten(0.55, 70.0, 260.0, 0.6), _zweimal(_gleiten(0.4, 120.0, 40.0, 0.01), _klick(0.25, 700.0, 0.9), 0.4))
+			# Klangschicht über dem Schuss einer Resonanzwaffe (ResonanzOptik)
+			"schuss_singularitaet":
+				return _mischen(_gleiten(0.35, 170.0, 45.0, 0.55), _gleiten(0.25, 900.0, 200.0, 0.12))
+			"schuss_ueberspannung":
+				return _mischen(_klick(0.12, 2600.0, 0.6), _gleiten(0.2, 2800.0, 900.0, 0.25))
+			"schuss_echo":
+				return _zweimal(_gleiten(0.16, 1300.0, 1050.0, 0.22), _gleiten(0.16, 1300.0, 1050.0, 0.1), 0.09)
+			"schuss_kristallsaat":
+				return _mischen(_ton(0.35, 2900.0, 0.3, 12.0), _ton(0.35, 4350.0, 0.16, 16.0))
+			"schuss_seelenfaden":
+				return _mischen(_gleiten(0.32, 230.0, 140.0, 0.4), _ton(0.25, 520.0, 0.12, 9.0))
+			"schuss_zeitriss":
+				return _mischen(_zweimal(_klick(0.05, 1800.0, 0.45), _klick(0.05, 1350.0, 0.35), 0.11), _gleiten(0.4, 700.0, 480.0, 0.14))
 		return _ton(0.3, 600.0, 0.3, 8.0))
 
 
