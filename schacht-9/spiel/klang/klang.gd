@@ -16,6 +16,12 @@ const SCHUSS := {
 	"gedaempft": {"druck": 150.0, "knall": 140.0, "koerper": 45.0, "dauer": 0.3, "tief": 1.4, "laut": 0.38, "saat": 71},
 	"resonanz": {"druck": 55.0, "knall": 30.0, "koerper": 6.0, "dauer": 1.5, "tief": 5.0, "laut": 0.85, "saat": 99},
 	"gewehr": {"druck": 75.0, "knall": 48.0, "koerper": 16.0, "dauer": 0.75, "tief": 3.4, "laut": 0.72, "saat": 57},
+	"wachpistole": {"druck": 78, "knall": 47, "koerper": 12, "dauer": 0.98, "tief": 3.3, "laut": 0.76, "saat": 84},
+	"schnellfeuerpistole": {"druck": 139, "knall": 91, "koerper": 27, "dauer": 0.42, "tief": 2.1, "laut": 0.64, "saat": 15},
+	"doppelflinte": {"druck": 43, "knall": 31, "koerper": 6.5, "dauer": 1.52, "tief": 5.6, "laut": 0.88, "saat": 46},
+	"zerleger": {"druck": 96, "knall": 51, "koerper": 13, "dauer": 0.83, "tief": 3.8, "laut": 0.74, "saat": 58},
+	"nietkanone": {"druck": 173, "knall": 83, "koerper": 19, "dauer": 0.52, "tief": 2.7, "laut": 0.74, "saat": 96},
+	"bohrkopf": {"druck": 38, "knall": 33, "koerper": 8, "dauer": 1.21, "tief": 5.2, "laut": 0.82, "saat": 80},
 }
 
 static var _cache := {}
@@ -289,6 +295,8 @@ static func _schuss(w: Dictionary) -> AudioStreamWAV:
 	var tief_stark: float = w.tief
 	var laut: float = w.laut
 	var ausklang_ab := 4.0 / dauer
+	# Kurzer mechanischer Anschlag hinter dem Knall, zeitlich an die Klangfamilie gekoppelt.
+	var anschlag_start := 3.8 / druck_hz
 	for i in n:
 		var t := float(i) / RATE
 		var r := z.randf_range(-1.0, 1.0)
@@ -298,7 +306,12 @@ static func _schuss(w: Dictionary) -> AudioStreamWAV:
 		var druck := sin(TAU * (druck_hz - druck_hz * 0.55 * t) * t) * exp(-t * 18.0) * 0.9
 		hall += (r - hall) * 0.03
 		var ausklang := hall * 1.6 * exp(-t * ausklang_ab) * smoothstep(0.0, 0.03, t)
-		p[i] = (knall * 0.9 + koerper + druck + ausklang) * laut
+		var anschlag := 0.0
+		var alter := t - anschlag_start
+		if alter >= 0.0 and alter < 0.06:
+			var metall := sin(TAU * druck_hz * 17.0 * alter)
+			anschlag = (0.32 * metall + 0.23 * r) * exp(-alter * 125.0) * smoothstep(0.0, 0.001, alter)
+		p[i] = (knall * 0.9 + koerper + druck + ausklang + anschlag) * laut
 	return _zu_wav(_weich(p))
 
 

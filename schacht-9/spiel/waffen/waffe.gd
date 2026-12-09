@@ -44,7 +44,8 @@ var _auswurf: Node3D
 var _blitz: OmniLight3D
 var _blitz_netz: MeshInstance3D
 var _blitz_zeit := 0.0
-var _tritt := 0.0                ## Rückstoß der Waffe selbst (0..1)
+var _federweg := 0.0
+var _tritt := 0.0                ## Geschwindigkeit der visuellen Rückstoßfeder
 var _schwanken := Vector2.ZERO
 var _maus := Vector2.ZERO
 var _nachlade_dreh := 0.0
@@ -175,6 +176,19 @@ static func modell_bauen(d: WaffenDaten) -> Node3D:
 
 
 ## Ersetzt die flachen Farben des Modells durch Metall, Holz und Kunststoff mit Glanz (auch für die Waffenwand).
+static func oberflaeche(stoff: StandardMaterial3D, art: String) -> void:
+	var textur: Texture2D
+	match art:
+		"holz": textur = preload("res://waffen/oberflaechen/holz.png")
+		"griff": textur = preload("res://waffen/oberflaechen/griff.png")
+		_: textur = preload("res://waffen/oberflaechen/stahl.png")
+	stoff.albedo_texture = textur
+	stoff.roughness_texture = textur
+	stoff.uv1_triplanar = true
+	stoff.uv1_scale = Vector3.ONE * 1.8
+	stoff.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
 static func materialien(wurzel: Node) -> void:
 	for netz in wurzel.find_children("*", "MeshInstance3D", true, false):
 		var m := netz as MeshInstance3D
@@ -214,6 +228,12 @@ static func materialien(wurzel: Node) -> void:
 					neu.albedo_color = Color(0.09, 0.09, 0.095)
 					neu.metallic = 0.0
 					neu.roughness = 0.62
+			var art := "stahl"
+			if name in ["Wood", "DarkWood"]:
+				art = "holz"
+			elif neu.metallic == 0.0:
+				art = "griff"
+			oberflaeche(neu, art)
 			neu.rim_enabled = true
 			neu.rim = 0.15
 			_grundmaterialien[name] = neu
@@ -306,7 +326,7 @@ func schiessen() -> bool:
 	_audio.play()
 	_blitz_zeit = 0.045
 	_blitz_netz.rotation.z = randf() * TAU
-	_tritt = 1.0
+	_tritt = 65.0
 	spieler.rueckstoss_geben(rueckstoss.schuss(werte) * lerpf(1.0, 0.55, zielen))
 	_schuss_strahlen()
 	if werte.repetieren:
@@ -464,7 +484,7 @@ func _einzeln_laden() -> void:
 func _patrone_rein() -> void:
 	if magazin.nachladen_eine():
 		_spiele_klein(Klang.patrone(), randf_range(0.95, 1.08))
-		_tritt = 0.25
+		_tritt = 16.0
 		munition_geaendert.emit(magazin.inhalt, magazin.reserve)
 
 
@@ -739,9 +759,15 @@ func _bewegung(delta: float) -> void:
 	var tempo := clampf(spieler.horizontal_tempo() / 4.5, 0.0, 1.6) * lerpf(1.0, 0.12, zielen)
 	var wipp := Vector3(sin(schritt) * 0.006, -absf(cos(schritt)) * 0.007, 0.0) * tempo
 	# Rückstoß der Waffe: nach hinten und nach oben kippen, dann zurückfedern
-	_tritt = move_toward(_tritt, 0.0, delta * 9.0)
-	var kick := ease(_tritt, 0.4)
-	var schwer := 1.6 if werte.ist_schrot() else 1.0
+	# Gedämpfte Feder analytisch fortschreiben, auch bei langen Frames stabil.
+	var phase := 36.0 * delta
+	var daempfung := exp(-18.0 * delta)
+	var quer := (_tritt + 18.0 * _federweg) / 36.0
+	var weg := daempfung * (_federweg * cos(phase) + quer * sin(phase))
+	_tritt = daempfung * (_tritt * cos(phase) - (36.0 * _federweg + 18.0 * quer) * sin(phase))
+	_federweg = weg
+	var kick := _federweg
+	var schwer := clampf(0.65 + 0.18 * werte.rueckstoss_hoch, 0.75, 1.65)
 	var pump := sin(_pump * PI)
 	var zieh := ease(_zieh, 1.8)
 	_halter.position = wipp + Vector3(0, 0.004, 0.045 * schwer * lerpf(1.0, 0.6, zielen)) * kick
