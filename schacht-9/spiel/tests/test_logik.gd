@@ -32,6 +32,8 @@ func _alle() -> void:
 	teste_ausruestung()
 	teste_fortschritt_und_sonderwaffen()
 	teste_spezialgegner()
+	teste_run()
+	teste_runkarten()
 	teste_wellen(pistole)
 	teste_konto()
 	teste_wertung()
@@ -877,3 +879,100 @@ func teste_blockmaenner() -> void:
 		pruefe(f.hat_kopf(), "%s: Kopf wieder dran" % sorte)
 	welt.queue_free()
 	await process_frame
+
+
+# --- Run-Modus -------------------------------------------------------------------------------------
+
+func teste_run() -> void:
+	pruefe(Run.anzahl() == 3, "ein Run hat drei Abschnitte")
+	var namen := []
+	for i in Run.anzahl():
+		var a := Run.abschnitt(i)
+		namen.append(a.name)
+		pruefe(not BunkerPlan.schott_lage(a.von, a.bereich).is_empty(), "Schott vor %s steht im Grundriss" % a.name)
+		if i > 0:
+			pruefe(int(a.von) == int(Run.abschnitt(i - 1).bereich), "%s schließt an den Abschnitt davor an" % a.name)
+	pruefe(namen == ["Lager", "Labor", "Reaktorhalle"], "Lager, Labor, Reaktorhalle (%s)" % [namen])
+	pruefe(int(Run.abschnitt(0).von) == BunkerPlan.EINGANG, "der Run beginnt in der Schachthalle")
+	pruefe(Run.abschnitt(99).name == "Reaktorhalle" and Run.abschnitt(-1).name == "Lager", "Abschnitt außerhalb wird begrenzt")
+	# Kernsplitter: jeder Abschnitt zählt, ein ganzer Run deutlich mehr als eine gute Partie im Wellen-Modus
+	pruefe(Run.splitter_roh(0, false, 0) == 0, "ohne Abschnitt keine Splitter")
+	pruefe(Run.splitter_roh(1, false, 16) == Run.SPLITTER_ABSCHNITT + 2, "ein Abschnitt und 16 Kills")
+	var ganz := Run.splitter_roh(3, true, 160)
+	pruefe(ganz > Run.splitter_roh(2, false, 160) + Run.SPLITTER_ABSCHNITT, "der ganze Run bringt einen Bonus")
+	pruefe(ganz > Skilltree.splitter_fuer(10, 160) * 1.5, "ganzer Run bringt deutlich mehr als Welle 10 (%d)" % ganz)
+	var baum := Skilltree.new()
+	pruefe(baum.run_abrechnen(20) == 20 and baum.splitter == 20, "Run wird im Skilltree gutgeschrieben")
+	baum.stufen = {"kernsinn": 2}
+	pruefe(baum.run_abrechnen(20) == 24, "Kernsinn gibt auch im Run mehr Splitter")
+	pruefe(baum.beste_welle == 0, "ein Run ändert die beste Welle nicht")
+	# Labor wird mit jeder Probe härter, Texte
+	pruefe(Run.labor_welle(0) == Run.LABOR_WELLE and Run.labor_welle(3) == Run.LABOR_WELLE + 3, "jede Probe macht das Labor härter")
+	pruefe(Run.labor_max(Wellen.Stufe.NORMAL) < Wellen.max_gleichzeitig(Wellen.Stufe.NORMAL), "im Labor weniger gleichzeitig als in einer Welle")
+	pruefe(Run.ziel_text(0, 1) == "Halte das Lager · Welle 2 von 4", "Ziel im Lager (%s)" % Run.ziel_text(0, 1))
+	pruefe(Run.ziel_text(1, 2) == "Birg die Proben · 2 von 5", "Ziel im Labor (%s)" % Run.ziel_text(1, 2))
+	pruefe(Run.ziel_text(1, 5).begins_with("Proben geborgen"), "alle Proben: aufräumen")
+	pruefe(Run.ende_zeile({"geschafft": true, "zeit": 1394.0}) == "Run geschafft in 23:14 min", "Endzeile geschafft")
+	var zeile := Run.ende_zeile({"abschnitt": 1, "proben": 3})
+	pruefe(zeile == "Gefallen in Abschnitt 2 von 3: Labor (3 von 5 Proben)", "Endzeile gefallen (%s)" % zeile)
+	# Endboss
+	pruefe(ZombieKoerper.SORTEN.has(Reaktorwesen.SORTE) and Reaktorwesen.SORTE not in ZombieKoerper.VARIANTEN, "Reaktorwesen hat ein eigenes Aussehen")
+	pruefe("kern" in ZombieKoerper.SORTEN[Reaktorwesen.SORTE].extras, "Reaktorwesen hat einen glühenden Kern")
+	var leicht := Reaktorwesen.werte(Wellen.Stufe.LEICHT, null)
+	var schwer := Reaktorwesen.werte(Wellen.Stufe.SCHWER, null)
+	pruefe(leicht.leben < Reaktorwesen.LEBEN and schwer.leben > Reaktorwesen.LEBEN and schwer.schaden > leicht.schaden, "Reaktorwesen folgt der Schwierigkeit")
+	pruefe(1.75 * Reaktorwesen.GROESSE < 3.2, "Reaktorwesen passt durch die Schotte")
+	pruefe(Reaktorwesen.HELFER_BEI[0] > Reaktorwesen.HELFER_BEI[1], "Helfer bei zwei Dritteln, dann bei einem Drittel")
+
+
+func teste_runkarten() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var mp := Arsenal.daten("maschinenpistole")
+	var lage := {"waffe": mp, "aufsaetze": ["rotpunkt"], "resonanz": "", "resonanz_stufe": 0, "module": [], "plaetze": 4, "abschnitt": 1}
+	var arten := {}
+	var ids := {}
+	for i in 300:
+		var zug := Runkarten.ziehen(z, lage, [], 3)
+		pruefe(zug.size() == 3, "drei Karten pro Zug")
+		var im_zug := {}
+		var selten := 0
+		for k in zug:
+			im_zug[k.id] = true
+			arten[k.art] = true
+			ids[k.id] = true
+			if k.selten:
+				selten += 1
+			pruefe(String(k.text) != "", "Karte %s hat einen Text" % k.id)
+			if k.art == "aufsatz":
+				pruefe(Aufsaetze.passt(k.wert, mp) == "" and k.wert != "rotpunkt", "Aufsatz %s passt an die MP" % k.wert)
+				pruefe(Aufsaetze.platz_von(k.wert) != "optik", "zuerst Aufsätze für leere Plätze (%s)" % k.wert)
+			if k.art == "punkte":
+				pruefe(k.wert == Runkarten.KRIEGSKASSE[1], "Kriegskasse nach Abschnitt 2")
+			if k.art == "resonanz":
+				pruefe(Resonanz.ARTEN.has(k.wert[0]) and k.wert[1] == 1, "Resonanz beginnt bei Stufe I")
+		pruefe(im_zug.size() == zug.size(), "keine Karte doppelt im Zug")
+		pruefe(selten <= 1, "höchstens eine seltene Karte im Zug")
+		if fehler > 0:
+			break
+	pruefe(arten.size() == Runkarten.ART_NAMEN.size(), "alle Arten kommen vor (%s)" % [arten.keys()])
+	pruefe(ids.size() == Runkarten.KARTEN.size(), "jede Karte kommt vor (%d von %d)" % [ids.size(), Runkarten.KARTEN.size()])
+	# was nichts bringt, kommt nicht
+	var voll := {"waffe": mp, "aufsaetze": [], "resonanz": "echo", "resonanz_stufe": 3, "module": ["panzerplatte", "handschuh", "leisesohlen", "injektor"],
+		"plaetze": 4, "abschnitt": 0}
+	var kraefte: Array = []
+	for id: String in Runkarten.KARTEN:
+		if Runkarten.KARTEN[id].art == "kraft":
+			kraefte.append(id)
+	for i in 100:
+		for k in Runkarten.ziehen(z, voll, kraefte, 3):
+			pruefe(k.art in ["aufsatz", "punkte"], "voller Anzug, Resonanz III, alle Kräfte genommen: nur Aufsatz oder Punkte (%s)" % k.id)
+	var zerleger := {"waffe": Arsenal.daten("zerleger"), "aufsaetze": [], "resonanz": "zeitriss", "resonanz_stufe": 1, "module": [],
+		"plaetze": 4, "abschnitt": 2}
+	for i in 100:
+		for k in Runkarten.ziehen(z, zerleger, [], 3):
+			pruefe(k.art != "aufsatz", "Sonderwaffen bekommen keine Aufsätze")
+			if k.art == "resonanz":
+				pruefe(k.wert[0] == "zeitriss" and k.wert[1] == 2, "Resonanz: dieselbe eine Stufe höher")
+	pruefe(Runkarten.ziehen(z, {}, kraefte, 3).size() <= 3, "ohne Waffe geht es auch")
+

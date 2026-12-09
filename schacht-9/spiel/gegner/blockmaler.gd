@@ -79,6 +79,8 @@ static func flaeche(bild: Image, leucht: Image, r: Rect2i, sorte: Dictionary, te
 		"schuh":
 			_schuh(l, sorte, seite, z)
 	_flecken(l, art, seite, z)
+	if art == "brust" and seite == "vorne" and "kern" in sorte.get("extras", []):
+		_kern(l, sorte)
 	for y in l.h:
 		for x in l.w:
 			var c := l.pixel[y * l.w + x]
@@ -302,6 +304,23 @@ static func _brust(l: Leinwand, s: Dictionary, seite: String, z: RandomNumberGen
 					l.rechteck(rx, ry, 3, 2, haut * 0.9)
 					l.setze(rx + 1, ry, BLUT_ALT)
 			_tupfen(l, Color(0.55, 0.5, 0.3), z, 3)   # Schweißflecken
+
+
+## Glühender Kern mitten in der Brust (Reaktorwesen): ein leuchtendes Quadrat, aus dessen Ecken Risse strahlen.
+static func _kern(l: Leinwand, s: Dictionary) -> void:
+	var farbe: Color = s.get("kern", s.augen)
+	var cx := l.w / 2
+	var cy := int(l.h * 0.42)
+	var r := maxi(2, l.w / 7)
+	for y in range(cy - r, cy + r + 1):
+		for x in range(cx - r, cx + r + 1):
+			var rand := absi(x - cx) == r or absi(y - cy) == r
+			l.leuchte(x, y, farbe * (0.6 if rand else 1.0))
+	for ecke: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		for i in range(1, r + 3):
+			var x := cx + ecke.x * (r + i)
+			var y := cy + ecke.y * (r + i / 2)
+			l.leuchte(x, y, farbe * (0.5 - 0.08 * i))
 
 
 static func _bauch(l: Leinwand, s: Dictionary, seite: String, z: RandomNumberGenerator) -> void:

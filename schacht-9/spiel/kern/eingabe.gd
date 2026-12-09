@@ -20,6 +20,8 @@ const GRUPPE_MENUE := &"menue"
 const BUNKER := "res://maps/bunker/bunker.tscn"
 const GRUBE := "res://maps/grube/grube.tscn"
 const SCHIESSSTAND := "res://maps/schiessstand/schiessstand.tscn"
+const WELLEN := "wellen"                ## Modi im Bunker: Wellen (modi/wellen/) oder Run (modi/runs/)
+const RUN := "run"
 const GRUND_EMPFINDLICHKEIT := 0.0012   ## Bogenmaß pro Mauspunkt bei Stufe 1.0
 const SPERRE_NACH_FANG_MS := 200        ## so lange zählt ein Klick nach dem Zurückholen nicht als Schuss
 
@@ -28,6 +30,7 @@ static var empfindlichkeit := GRUND_EMPFINDLICHKEIT
 static var empfindlichkeit_visier := GRUND_EMPFINDLICHKEIT * 0.7
 static var grafik_stufe := Grafik.HOCH
 static var schwierigkeit := Wellen.Stufe.NORMAL   ## gilt ab der nächsten Partie bzw. Welle
+static var modus := WELLEN                        ## Modus im Bunker, wählt das Hauptmenü (nicht gespeichert)
 static var startwaffe := Arsenal.START            ## Kennung der Waffe, mit der man in jede Map startet
 static var frei := true                           ## freier Modus: Startwaffe mit Aufsätzen und Resonanz aus dem Editor
 static var skilltree := Skilltree.new()

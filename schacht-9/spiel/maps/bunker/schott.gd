@@ -86,6 +86,16 @@ func bauen(lage: Dictionary, daten: Dictionary, konto: Konto, ebenen: int) -> vo
 	add_child(_klang)
 
 
+## Run-Modus: Das Schott lässt sich nicht kaufen, es öffnet sich erst, wenn der Run es sagt (oeffnen()).
+## grund steht im Kaufhinweis, auf den Schildern steht „gesperrt“.
+func sperren(grund: String) -> void:
+	kaufpunkt.text = "Schott"
+	kaufpunkt.kosten = 0
+	kaufpunkt.pruefung = func(_sp: Spieler) -> String: return grund
+	for s in _schilder:
+		s.text = "%s\nGESPERRT" % s.text.get_slice("\n", 0)
+
+
 func oeffnen() -> void:
 	if offen:
 		return

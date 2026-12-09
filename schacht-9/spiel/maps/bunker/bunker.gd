@@ -1,7 +1,7 @@
 class_name Bunker
 extends Node3D
 ## Hauptszene: baut den Forschungsbunker aus dem Grundriss (BunkerPlan), richtet Licht, Nebel und
-## Wegfindung ein und startet eine Partie im Wellen-Modus.
+## Wegfindung ein und startet eine Partie im Wellen-Modus (Regie) oder einen Run (RunRegie, Steuerung.modus).
 
 const MUNITION_PREIS := 250
 
@@ -69,7 +69,7 @@ func _ready() -> void:
 	add_child(spieler)
 	spieler.gestorben.connect(_spieler_gestorben)
 	spieler.lichtmesser.ebene_bei = ebene_bei
-	regie = Regie.new(self)
+	regie = RunRegie.new(self) if Steuerung.modus == Steuerung.RUN else Regie.new(self)
 	add_child(regie)
 	regie.partie_vorbei.connect(_splitter_abrechnen)   # vor dem HUD, damit das Endbild die Splitter kennt
 	hud = Hud.new()
@@ -468,9 +468,13 @@ func _skilltree_anwenden() -> void:
 	rohrpost.sonder_chance = Rohrpost.SONDER_CHANCE * (1.0 + float(w.get("glueck", 0.0)))
 
 
-## Ende der Partie: Kernsplitter für den Skilltree gutschreiben und speichern.
+## Ende der Partie: Kernsplitter für den Skilltree gutschreiben und speichern (im Run nach geschafften Abschnitten).
 func _splitter_abrechnen(statistik: Dictionary) -> void:
-	statistik["splitter"] = Steuerung.skilltree.partie_abrechnen(int(statistik.get("welle", 0)), int(statistik.get("kills", 0)))
+	if statistik.get("run", false):
+		statistik["splitter"] = Steuerung.skilltree.run_abrechnen(Run.splitter_roh(int(statistik.get("abschnitte", 0)),
+			bool(statistik.get("geschafft", false)), int(statistik.get("kills", 0))))
+	else:
+		statistik["splitter"] = Steuerung.skilltree.partie_abrechnen(int(statistik.get("welle", 0)), int(statistik.get("kills", 0)))
 	Steuerung._speichern()
 
 

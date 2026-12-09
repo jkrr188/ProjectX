@@ -1,6 +1,7 @@
 class_name Hauptmenue
 extends Control
-## Hauptmenü: Map wählen (Bunker mit Wellen, Zombie-Grube zum Spaß, Schießstand zum Üben), Schwierigkeit, Startwaffe und Beenden.
+## Hauptmenü: Map wählen (Bunker mit Wellen, Run durch den Bunker, Zombie-Grube zum Spaß, Schießstand zum Üben),
+## Schwierigkeit, Startwaffe und Beenden. Bunker und Run laden dieselbe Map, der Eintrag setzt Steuerung.modus.
 ## „Anpassen“ öffnet den Waffeneditor (ui/waffeneditor.gd); oben rechts schaltet man zwischen „Frei“ (Startwaffe mit
 ## Aufsätzen und Resonanz aus dem Editor) und „Normal“ (nackte Startwaffe).
 ## Rechts steht ein Blockmann im Lichtkegel und zeigt, was einen in der gewählten Map erwartet.
@@ -8,6 +9,8 @@ extends Control
 
 const EINTRAEGE := [
 	{"titel": "Bunker", "text": "Wellen überleben, Schotte kaufen, den Strom einschalten", "pfad": Steuerung.BUNKER, "animation": "Walk"},
+	{"titel": "Run", "text": "Lager halten, Proben bergen, das Reaktorwesen besiegen", "pfad": Steuerung.BUNKER,
+		"modus": Steuerung.RUN, "animation": "Run"},
 	{"titel": "Zombie-Grube", "text": "Nur zum Spaß: von oben in die Grube schießen, kein Körperkontakt", "pfad": Steuerung.GRUBE, "animation": "Idle_Attack"},
 	{"titel": "Schießstand", "text": "In Ruhe auf stehende Ziele üben", "pfad": Steuerung.SCHIESSSTAND, "animation": "Idle"},
 ]
@@ -113,13 +116,16 @@ func _spalte() -> void:
 		var knopf := _eintrag(e.titel, e.text)
 		var pfad: String = e.pfad
 		var animation: String = e.animation
-		knopf.pressed.connect(func(): Steuerung.wechseln(pfad))
+		var modus: String = e.get("modus", Steuerung.WELLEN)
+		knopf.pressed.connect(func():
+			Steuerung.modus = modus
+			Steuerung.wechseln(pfad))
 		knopf.focus_entered.connect(_zeige.bind(animation))
 		knopf.mouse_entered.connect(knopf.grab_focus)
 		spalte.add_child(knopf)
 		eintraege.append(knopf)
 	spalte.add_child(_abstand(12))
-	spalte.add_child(_text("Schwierigkeit der Wellen im Bunker", 18, Color(KNOCHEN, 0.55)))
+	spalte.add_child(_text("Schwierigkeit im Bunker und im Run", 18, Color(KNOCHEN, 0.55)))
 	var reihe := HBoxContainer.new()
 	reihe.add_theme_constant_override("separation", 10)
 	spalte.add_child(reihe)
