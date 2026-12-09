@@ -49,6 +49,10 @@ kriechen Zombies aus Lüftungsschächten, Rohren und Bodengittern.
   Stufe I/II/III für 5000/15000/30000 Punkte. Mehr Schaden und Munition, die Waffe leuchtet in ihrer Farbe, dazu ein Effekt:
   Singularität (violett, schwarzes Loch saugt an), Überspannung (cyan, Energiebogen springt über), Echo (Geisterschuss),
   Kristallsaat (grün, Kristalle platzen), Seelenfaden (rot, Kills heilen), Zeitriss (gold, Zeitlupe-Blase).
+  Jede Resonanz hat ein eigenes Bauteil an der Waffe (Kern in Ringen, Spulen mit Funkenbögen, Geisterbild, Kristalle, Adern
+  mit Herz, tickende Uhrringe; Stufe III mit Lichtschein und Teilchen), eine eigene Schussspur und Klangschicht (MP und
+  Sturmgewehr nur jeder dritte Schuss), Treffer lassen den Zombie in ihrer Farbe aufleuchten, und Kills sterben eigen:
+  eingesaugt, verkohlt, Nachbilder, Kristall zerspringt, Seele fliegt zum Spieler, Gold rieselt weg.
 - **Map** mit sieben Bereichen, geräumig gebaut (Grundriss um 1,4 gestreckt, Deckenträger in den Hallen): Schachthalle (Start), Lager, Kantine und Quartiere, Labor, Generatorraum, Reaktorhalle im Kreis,
   dazu die Werkstatt als Seitenflügel nördlich der Schachthalle
 - **Schachthalle**: In der Mitte steckt ein Förderkorb im Schacht fest, oben im Schacht hängt ein Arbeitslicht (Lichtsäule im
@@ -138,7 +142,7 @@ spiel/
 │   ├── bunker/           bunker.tscn, bunker.gd, Grundriss (plan.gd), Einrichtung, Schotte
 │   ├── grube/            grube.tscn und grube.gd: Zombie-Grube (Galerie, Steg, Kanzel, Geländer mit Sperre)
 │   └── schiessstand/     schiessstand.tscn und schiessstand.gd
-├── magie/                Resonanzen: Werte je Stufe (resonanz.gd), Effekte in der Welt (wirkung.gd)
+├── magie/                Resonanzen: Werte je Stufe (resonanz.gd), Effekte in der Welt (wirkung.gd), Bauteil an der Waffe (resonanzoptik.gd), Schussspuren (schussspur.gd), Treffer und Tode (resonanztreffer.gd, resonanztod.gd)
 ├── tarnung/              Verstecken im Dunkeln: Sichtbarkeit, Erkennungsweite, Lärm, Witterung (tarnung.gd), Licht am Spieler (lichtmesser.gd)
 ├── ui/                   Hauptmenü (menue.tscn, Startszene), Waffeneditor (waffeneditor.gd), HUD und Tarnungsanzeige (versteck.gd)
 ├── effekte/              Einschläge, Funken, Hülsen, Schadenszahlen, Blut

@@ -27,9 +27,11 @@ static func ausloesen(waffe: Waffe, ziel: Node3D, menge: float, zone: StringName
 		return
 	var farbe := Resonanz.farbe_von(art)
 	var basis := waffe.werte.schaden
+	Resonanztreffer.treffer(welt, ziel, art, stufe, punkt, richtung, tot, waffe.spieler)
 	match art:
 		"singularitaet":
 			var w := Resonanz.singularitaet(stufe)
+			w.stufe = stufe
 			if _glueck(float(w.chance)) and _bereit(waffe, float(w.pause)):
 				singularitaet(welt, punkt, w, basis, farbe)
 		"ueberspannung":
@@ -39,13 +41,16 @@ static func ausloesen(waffe: Waffe, ziel: Node3D, menge: float, zone: StringName
 			ziel.set_meta(LADUNG_META, r[0])
 			_funken(welt, punkt, farbe, 4)
 			if r[1]:
-				ueberspannung(welt, ziel, Resonanz.ueberspannung(stufe), basis, farbe)
+				var w := Resonanz.ueberspannung(stufe)
+				w.stufe = stufe
+				ueberspannung(welt, ziel, w, basis, farbe)
 		"echo":
 			var w := Resonanz.echo(stufe)
 			if not tot:
-				echo(welt, waffe, ziel, menge * float(w.anteil), zone, richtung, float(w.verzug), farbe)
+				echo(welt, waffe, ziel, menge * float(w.anteil), zone, richtung, float(w.verzug), farbe, stufe)
 		"kristallsaat":
 			var w := Resonanz.kristallsaat(stufe)
+			w.stufe = stufe
 			if not tot and _glueck(float(w.chance)) and not ziel.has_meta(KRISTALL_META):
 				kristall(welt, ziel, punkt, w, basis, farbe)
 		"seelenfaden":
@@ -73,11 +78,16 @@ static func ziele(baum: SceneTree) -> Array:
 	return baum.get_nodes_in_group(Resonanz.GRUPPE_ZIELE).filter(func(z): return is_instance_valid(z) and not (z.has_method("ist_tot") and z.ist_tot()))
 
 
-static func _schaden(ziel: Node, menge: float, punkt: Vector3, richtung: Vector3, welt: Node, farbe: Color) -> void:
+## art und stufe: tötet der Effekt, stirbt das Ziel den Tod dieser Resonanz (Resonanztod).
+static func _schaden(ziel: Node, menge: float, punkt: Vector3, richtung: Vector3, welt: Node, farbe: Color, art := "", stufe := 1) -> void:
 	if not is_instance_valid(ziel) or (ziel.has_method("ist_tot") and ziel.ist_tot()):
 		return
-	ziel.treffer(menge, &"koerper", punkt, richtung)
+	var tot: bool = ziel.treffer(menge, &"koerper", punkt, richtung)
 	Effekte.schadenszahl(welt, punkt, menge, false)
+	if tot and art != "":
+		Resonanztod.ausloesen(welt, ziel, art, stufe, richtung)
+	elif not tot and art != "":
+		Resonanztreffer.aufleuchten(ziel, farbe, 0.9)
 
 
 # --- Singularität: schwarzes Loch, das ansaugt und im Kern zerquetscht -----------------------------------
@@ -138,7 +148,7 @@ static func singularitaet(welt: Node, ort: Vector3, w: Dictionary, basis: float,
 				if z is CharacterBody3D and d > 0.6:
 					(z as CharacterBody3D).move_and_collide(weg.normalized() * minf(0.5, d - 0.5) * lerpf(1.0, 0.35, d / radius))
 				if d < 1.4 and i % 3 == 0:
-					_schaden(z, schaden, (z as Node3D).global_position + Vector3(0, 1.0, 0), weg.normalized(), welt, farbe))
+					_schaden(z, schaden, (z as Node3D).global_position + Vector3(0, 1.0, 0), weg.normalized(), welt, farbe, "singularitaet", int(w.get("stufe", 1))))
 
 
 # --- Überspannung: Energiebogen auf die Nächsten --------------------------------------------------------
@@ -155,7 +165,8 @@ static func ueberspannung(welt: Node, quelle: Node3D, w: Dictionary, basis: floa
 			nahe.append([d, z])
 	nahe.sort_custom(func(a, b): return a[0] < b[0])
 	var schaden: float = basis * float(w.schaden)
-	_schaden(quelle, schaden, von, Vector3.ZERO, welt, farbe)
+	var stufe := int(w.get("stufe", 1))
+	_schaden(quelle, schaden, von, Vector3.ZERO, welt, farbe, "ueberspannung", stufe)
 	var letzter := von
 	var anzahl := 0
 	var raum := (welt as Node3D).get_world_3d().direct_space_state
@@ -165,7 +176,7 @@ static func ueberspannung(welt: Node, quelle: Node3D, w: Dictionary, basis: floa
 		if not raum.intersect_ray(PhysicsRayQueryParameters3D.create(letzter, nach, 1)).is_empty():
 			continue
 		blitz(welt, letzter, nach, farbe, 0.22)
-		_schaden(z, schaden * 0.75, nach, (nach - letzter).normalized(), welt, farbe)
+		_schaden(z, schaden * 0.75, nach, (nach - letzter).normalized(), welt, farbe, "ueberspannung", stufe)
 		letzter = nach
 		anzahl += 1
 		if anzahl >= int(w.ziele):
@@ -194,7 +205,7 @@ static func blitz(welt: Node, a: Vector3, b: Vector3, farbe: Color, dauer: float
 
 # --- Echo: Geisterschuss kommt zurück --------------------------------------------------------------------
 
-static func echo(welt: Node, waffe: Waffe, ziel: Node3D, menge: float, zone: StringName, richtung: Vector3, verzug: float, farbe: Color) -> void:
+static func echo(welt: Node, waffe: Waffe, ziel: Node3D, menge: float, zone: StringName, richtung: Vector3, verzug: float, farbe: Color, stufe := 1) -> void:
 	if not is_instance_valid(waffe.kamera):
 		return
 	var von := waffe._muendung.global_position
@@ -209,7 +220,10 @@ static func echo(welt: Node, waffe: Waffe, ziel: Node3D, menge: float, zone: Str
 		var t := spur.create_tween()
 		t.tween_property(spur, "scale", Vector3(0.1, 1.0, 0.1), 0.18)
 		t.tween_callback(spur.queue_free)
-		ziel.treffer(menge, zone, nach, richtung)
+		if ziel.treffer(menge, zone, nach, richtung):
+			Resonanztod.ausloesen(welt, ziel, "echo", stufe, richtung)
+		else:
+			Resonanztreffer.aufleuchten(ziel, farbe, 1.0)
 		Effekte.schadenszahl(welt, nach, menge, zone == &"kopf")
 		_funken(welt, nach, farbe, 6)
 		Effekte.klang_bei(welt, Klang.resonanz_klang("echo"), nach, -6.0, randf_range(0.95, 1.1)))
@@ -244,7 +258,7 @@ static func kristall(welt: Node, ziel: Node3D, punkt: Vector3, w: Dictionary, ba
 			var d := (z as Node3D).global_position.distance_to(mitte)
 			if d <= float(w.radius):
 				_schaden(z, basis * float(w.schaden) * (1.0 if d < 1.5 else 0.6), (z as Node3D).global_position + Vector3(0, 1.0, 0),
-					((z as Node3D).global_position - mitte).normalized(), welt, farbe)
+					((z as Node3D).global_position - mitte).normalized(), welt, farbe, "kristallsaat", int(w.get("stufe", 1)))
 		if is_instance_valid(ziel):
 			ziel.remove_meta(KRISTALL_META)
 		buschel.queue_free())

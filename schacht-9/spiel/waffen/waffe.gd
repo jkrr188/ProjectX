@@ -66,6 +66,7 @@ var _visier_ohne := POS_VISIER
 var _anbau: Node3D                     ## sichtbare Aufsätze
 var _laserpunkt: MeshInstance3D
 var _resonanzbahn: Node3D
+var _optik: ResonanzOptik            ## Bauteil, Schussspur und Klang der Resonanz (magie/resonanzoptik.gd)
 var _laser_takt := 0.0
 var _laser_treffer: Dictionary = {}
 static var _modellmasse: Dictionary = {}
@@ -362,6 +363,7 @@ func _schuss_strahlen() -> void:
 		return
 	var getroffene := {}   ## Kennung des Gegners → {gegner, menge, zone, punkt, richtung}
 	var einschlaege := 0
+	var spur_ende := start + mitte * 60.0   ## Resonanz: Ende der Schussspur (Treffpunkt der Mitte)
 	for i in maxi(werte.schrot, 1):
 		var richtung := mitte if werte.schrot <= 1 else streuen(mitte, werte.schrot_streuung, b.x, b.y)
 		var abfrage := PhysicsRayQueryParameters3D.create(start, start + richtung * 200.0, MASKE_SCHUSS, [spieler.get_rid()])
@@ -369,6 +371,8 @@ func _schuss_strahlen() -> void:
 		var ergebnis := raum.intersect_ray(abfrage)
 		if ergebnis.is_empty():
 			continue
+		if i == 0:
+			spur_ende = ergebnis.position
 		var ziel: Object = ergebnis.collider
 		var punkt: Vector3 = ergebnis.position
 		if ziel is Area3D and ziel.has_meta("zone"):
@@ -388,6 +392,8 @@ func _schuss_strahlen() -> void:
 		elif einschlaege < MAX_EINSCHLAEGE:
 			einschlaege += 1
 			Effekte.einschlag(welt, punkt, ergebnis.normal)
+	if is_instance_valid(_optik):
+		_optik.schuss(spur_ende)
 	var beste := -1
 	for e: Dictionary in getroffene.values():
 		var gegner = e.gegner
@@ -575,6 +581,8 @@ func _resonanz_zeigen() -> void:
 	var farbe := Resonanz.farbe_von(resonanz)
 	var blitz_stoff := _blitz_quad.material as StandardMaterial3D
 	blitz_stoff.albedo_color = Color(1.0, 0.8, 0.5) if resonanz == "" else farbe.lightened(0.27)
+	_blitz.light_color = Color(1.0, 0.72, 0.4) if resonanz == "" else farbe.lerp(Color.WHITE, 0.2)
+	_optik = null
 	if resonanz == "":
 		return
 	var stoff := ShaderMaterial.new()
@@ -595,6 +603,9 @@ func _resonanz_zeigen() -> void:
 		netz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		netz.position = Vector3(seite * (quer + 0.001), _oben - 0.018, -_vorn * 0.46)
 		_resonanzbahn.add_child(netz)
+	_optik = ResonanzOptik.new()
+	_optik.einrichten(self, quer)
+	_resonanzbahn.add_child(_optik)
 
 
 ## Setzt die Modelle der Aufsätze an die Waffe und verschiebt Mündung und Visierlinie.
