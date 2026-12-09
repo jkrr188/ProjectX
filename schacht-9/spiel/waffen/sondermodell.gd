@@ -11,10 +11,14 @@ const FARBEN := {
 static func bauen(id: String) -> Node3D:
 	var modell := Node3D.new()
 	var farbe: Color = FARBEN[id]
-	var stahl := Stoffe.metall(Color(0.22, 0.27, 0.31), 0.42, 0.74)
-	var dunkel := Stoffe.metall(Color(0.065, 0.08, 0.09), 0.61, 0.35)
-	var hell := Stoffe.metall(Color(0.52, 0.58, 0.61), 0.31, 0.8)
-	var lack := Stoffe.metall(farbe.darkened(0.47), 0.43, 0.54)
+	var stahl := Stoffe.metall(Color(0.22, 0.27, 0.31), 0.42, 0.74).duplicate() as StandardMaterial3D
+	Waffe.oberflaeche(stahl, "stahl")
+	var dunkel := Stoffe.metall(Color(0.065, 0.08, 0.09), 0.61, 0.35).duplicate() as StandardMaterial3D
+	Waffe.oberflaeche(dunkel, "griff")
+	var hell := Stoffe.metall(Color(0.52, 0.58, 0.61), 0.31, 0.8).duplicate() as StandardMaterial3D
+	Waffe.oberflaeche(hell, "stahl")
+	var lack := Stoffe.metall(farbe.darkened(0.47), 0.43, 0.54).duplicate() as StandardMaterial3D
+	Waffe.oberflaeche(lack, "stahl")
 	var kern := StandardMaterial3D.new()
 	kern.albedo_color = farbe.darkened(0.27)
 	kern.emission_enabled = true
