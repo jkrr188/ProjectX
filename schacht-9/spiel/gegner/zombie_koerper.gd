@@ -63,6 +63,11 @@ const SORTEN := {
 		"haut": Color(0.42, 0.55, 0.3), "glatze": true, "augen": Color(0.6, 1.0, 0.2),
 		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.22, 0.26, 0.18), "schuhe": Color(0.12, 0.1, 0.08),
 		"extras": ["naht"]},
+	# Endboss des Run-Modus (gegner/boss/reaktorwesen.gd): ein Koloss mit glühendem Kern in der Brust
+	"reaktorwesen": {"skelett": "schwer", "skala": 1.2, "kopf": 0.36, "arm": 0.19, "bein": 0.22, "tiefe": 0.4,
+		"haut": Color(0.38, 0.5, 0.53), "glatze": true, "augen": Color(0.35, 0.95, 1.0), "kern": Color(0.35, 0.95, 1.0),
+		"oben": "unterhemd", "aermel": "keine", "hose": Color(0.6, 0.5, 0.12), "schuhe": Color(0.1, 0.09, 0.08),
+		"extras": ["bauch", "naht", "kern"]},
 }
 ## Reihenfolge für Zufallswahl und Schießstand; der Koloss kommt seltener.
 const VARIANTEN := ["laborant", "arbeiter", "wachmann", "techniker", "koloss"]

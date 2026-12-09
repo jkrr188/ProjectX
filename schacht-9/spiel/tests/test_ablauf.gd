@@ -1,7 +1,7 @@
 extends SceneTree
 ## Ablauf im Bunker (headless): Grundriss, Kaufpunkte, Schotte und Wegfindung, eine Welle mit echtem Zombie,
 ## Munitionsschrank, Wandkauf und Waffenwechsel, Strom, Verstecken im Dunkeln (Licht, Sehen, Hören, Suchen) und das Ende
-## der Partie. Danach Hauptmenü (Startwaffe) und Zombie-Grube (harmlose Zombies, Sperren, Wertung, Waffenwand).
+## der Partie. Ein ganzer Run (Lager, Karten, Labor mit Proben, Reaktorwesen). Danach Hauptmenü (Startwaffe) und Zombie-Grube (harmlose Zombies, Sperren, Wertung, Waffenwand).
 ##   godot --headless --path schacht-9/spiel --script res://tests/test_ablauf.gd
 
 var fehler := 0
@@ -29,6 +29,8 @@ func _alle() -> void:
 	teste_grundriss()
 	teste_kaufpunkt()
 	await teste_bunker()
+	Engine.time_scale = 1.0
+	await teste_run()
 	Engine.time_scale = 1.0
 	await teste_tarnung_im_testraum()
 	Engine.time_scale = 1.0
@@ -1027,7 +1029,7 @@ func teste_menue() -> void:
 		return
 	pruefe(not paused, "im Menü ist nichts pausiert")
 	pruefe(Steuerung.im_menue(), "Steuerung erkennt das Menü")
-	pruefe(m.eintraege.size() == 3, "drei Maps zur Wahl")
+	pruefe(m.eintraege.size() == 4, "Bunker, Run, Grube und Schießstand zur Wahl")
 	pruefe(m.figur != null and m.figur.anim != null and m.figur.anim.is_playing(), "Blockmann im Menü bewegt sich")
 	# Skilltree-Seite: drei Spalten mit allen Knoten, Klick lernt die nächste Stufe
 	var seite := Skillmenue.new()
@@ -1062,7 +1064,9 @@ func teste_menue() -> void:
 	await teste_waffeneditor(m)
 	while Steuerung.startwaffe != "pumpgun":
 		m.waffe_waehlen(1)
-	m.eintraege[1].pressed.emit()
+	Steuerung.modus = Steuerung.RUN
+	m.eintraege[2].pressed.emit()
+	pruefe(Steuerung.modus == Steuerung.WELLEN, "Maps außer dem Run setzen den Modus zurück")
 	await warte_bis(func(): return current_scene is Grube and current_scene.is_node_ready(), 20.0)
 	var g := current_scene as Grube
 	pruefe(g != null, "Knopf startet die Zombie-Grube")
@@ -1242,3 +1246,204 @@ func teste_grube(g: Grube) -> void:
 		var vorher_schuesse := w.schuesse
 		await warte_bis(func(): return sp.waffe.ist_bereit(), 2.0)
 		pruefe(sp.waffe.schiessen() and w.schuesse == vorher_schuesse + 1, "Schüsse der neuen Waffe zählen in der Wertung")
+
+
+# --- Run-Modus -------------------------------------------------------------------------------------
+
+## Ein Run im Zeitraffer: gesperrte Schotte, Lager halten, Kartenwahl, Proben im Labor, Kräfte der Karten, Munitionskiste,
+## das Reaktorwesen (Stampfer, Ansturm, Helfer) und der Sieg mit Kernsplittern.
+func teste_run() -> void:
+	Steuerung.modus = Steuerung.RUN
+	change_scene_to_file("res://maps/bunker/bunker.tscn")
+	await warte_bis(func(): return current_scene is Bunker and current_scene.is_node_ready(), 20.0)
+	Steuerung.modus = Steuerung.WELLEN
+	var b := current_scene as Bunker
+	pruefe(b != null and b.regie is RunRegie, "Run startet den Bunker mit der Run-Regie")
+	if b == null or not b.regie is RunRegie:
+		return
+	var r := b.regie as RunRegie
+	var sp := b.spieler
+	sp.gesundheit.maximum = 1.0e9   # unverwundbar: im Zeitraffer laufen Zombies schneller heran
+	sp.gesundheit.wert = 1.0e9
+	pruefe(await warte_bis(b.navigation_bereit, 60.0), "Navigationsnetz im Run")
+	pruefe(not b.hud._welle.visible and b.hud.find_children("*", "RunAnzeige", true, false).size() == 1, "HUD zeigt Abschnitte statt Welle")
+	# Schotte: der Weg öffnet sich nur durch den Run, Nebenräume kann man kaufen
+	b.konto.gutschrift(5000)
+	var labor := r._schott(BunkerPlan.LAGER, BunkerPlan.LABOR)
+	pruefe(labor != null and not labor.kaufpunkt.benutzen(sp), "Schott ins Labor lässt sich nicht kaufen")
+	pruefe(labor.kaufpunkt.hindernis(sp).contains("Lager"), "Kaufhinweis sagt, wann es aufgeht (%s)" % labor.kaufpunkt.hindernis(sp))
+	pruefe(not r._schott(BunkerPlan.GENERATOR, BunkerPlan.REAKTOR).kaufpunkt.benutzen(sp), "Schott vom Generator zum Reaktor bleibt zu")
+	pruefe(r._schott(BunkerPlan.EINGANG, BunkerPlan.KANTINE).kaufpunkt.hindernis(sp) == "", "Nebenräume kann man weiter kaufen")
+	# Kühlschränke im Labor
+	var volle := r.schraenke.filter(func(s: Probenschrank) -> bool: return s.voll)
+	pruefe(r.schraenke.size() == RunRegie.SCHRAENKE_ROH.size() and volle.size() == int(Run.abschnitt(1).menge), "%d Kühlschränke, %d mit Probe" % [r.schraenke.size(), volle.size()])
+	for s in r.schraenke:
+		pruefe(BunkerPlan.bereich_von(s.global_position) == BunkerPlan.LABOR, "Kühlschrank steht im Labor (%s)" % [s.global_position])
+	# Start: das Schott zum Lager fährt von selbst hoch, dann Wellen
+	Engine.time_scale = 4.0
+	pruefe(await warte_bis(func(): return b.offen.get(BunkerPlan.LAGER, false), Run.START_PAUSE + Schott.DAUER + 3.0), "Schott zum Lager öffnet sich von selbst")
+	pruefe(r.phase == RunRegie.Phase.LAGER and r.abschnitt == 0, "Abschnitt 1: Lager")
+	r._pause = 0.0
+	r.welle = int(Run.abschnitt(0).menge) - 1   # gleich zur letzten Welle
+	pruefe(await warte_bis(func(): return r.welle == int(Run.abschnitt(0).menge) and r.laeuft, 3.0), "letzte Welle im Lager beginnt")
+	pruefe(r.ziel_text().contains("Welle 4 von 4"), "Ziel zeigt die Welle (%s)" % r.ziel_text())
+	pruefe(await warte_bis(func(): return not r.lebend.is_empty(), 10.0), "Zombies kommen im Lager")
+	await _alle_erledigen(r)
+	pruefe(await warte_bis(func(): return r.phase == RunRegie.Phase.KARTEN, 5.0), "Lager gehalten: Kartenwahl")
+	pruefe(r.abschnitte_geschafft == 1 and r.kartenwahl != null and r.kartenwahl.knoepfe.size() == Run.KARTEN, "drei Karten zur Wahl")
+	pruefe(not r.laeuft and r.lebend.is_empty(), "während der Wahl kommt kein Zombie")
+	sp.waffe.magazin.reserve = 0
+	await _karte_nehmen(b, r, 0)
+	pruefe(sp.waffe.magazin.reserve > 0, "nach der Karte sind alle Waffen voll")
+	pruefe(r.phase == RunRegie.Phase.LABOR and r.abschnitt == 1, "Abschnitt 2: Labor")
+	pruefe(await warte_bis(func(): return b.offen.get(BunkerPlan.LABOR, false), Schott.DAUER + 2.0), "Schott ins Labor öffnet sich")
+	# Labor: im Labor rücken Zombies ohne Pause nach
+	sp.global_position = BunkerPlan.strecken(Vector3(-25, 0.05, -23))
+	sp.reset_physics_interpolation()
+	pruefe(await warte_bis(func(): return not r.lebend.is_empty(), 6.0), "im Labor rücken Zombies nach")
+	# Kräfte der Karten wirken bei Treffern und Kills
+	await teste_run_kraefte(b, r)
+	# Proben bergen
+	volle = r.schraenke.filter(func(s: Probenschrank) -> bool: return s.voll)
+	var erster: Probenschrank = volle[0]
+	var extra := r._extra
+	pruefe(erster.benutzen(sp), "Probe lässt sich bergen")
+	pruefe(r.proben == 1 and r.welle == Run.labor_welle(1) and r._extra == extra + Run.PROBE_ALARM, "Probe zählt, Labor wird härter, Alarm lockt mehr an")
+	pruefe(not erster.benutzen(sp) and not erster.voll, "leerer Kühlschrank gibt nichts mehr")
+	for s: Probenschrank in volle.slice(1):
+		s.benutzen(sp)
+	pruefe(r.proben == int(Run.abschnitt(1).menge) and r.phase == RunRegie.Phase.AUFRAEUMEN, "alle Proben geborgen: aufräumen")
+	pruefe(r._extra == 0, "danach kommt kein Nachschub mehr")
+	await _alle_erledigen(r)
+	pruefe(await warte_bis(func(): return r.phase == RunRegie.Phase.KARTEN, 5.0), "Labor geschafft: Kartenwahl")
+	await _karte_nehmen(b, r, 1)
+	pruefe(r.phase == RunRegie.Phase.REAKTOR and r.abschnitt == 2 and r.munitionskiste.aktiv, "Abschnitt 3: Reaktorhalle")
+	pruefe(await warte_bis(func(): return b.offen.get(BunkerPlan.REAKTOR, false), Schott.DAUER + 2.0), "Schott zum Reaktor öffnet sich")
+	await warte(1.0)
+	pruefe(r.boss == null and r.lebend.is_empty(), "vor der Halle ist es ruhig")
+	# Munitionskiste in der Halle
+	sp.waffe.magazin.reserve = 0
+	pruefe(r.munitionskiste.benutzen(sp) and sp.waffe.magazin.reserve > 0, "Munitionskiste füllt auf")
+	sp.waffe.magazin.reserve = 0
+	pruefe(not r.munitionskiste.benutzen(sp) and r.munitionskiste.hindernis(sp).contains("bereit"), "Munitionskiste braucht eine Pause")
+	await teste_reaktorwesen(b, r)
+	Engine.time_scale = 1.0
+
+
+func _alle_erledigen(r: Regie) -> void:
+	r.zu_spawnen = 0
+	for i in 3:
+		for z: Zombie in r.lebend.duplicate():
+			if is_instance_valid(z) and not z.ist_tot():
+				z.treffer(z.leben + 1.0, &"koerper", z.global_position, Vector3.FORWARD)
+		await physics_frame
+
+
+## Nimmt die Karte i und prüft, dass sie wirkt.
+func _karte_nehmen(b: Bunker, r: RunRegie, i: int) -> void:
+	var sp := b.spieler
+	var k: Dictionary = r.karten[i]
+	var stand := b.konto.stand
+	var kopf := sp.kopfschuss_faktor
+	r.kartenwahl.waehlen(i)
+	await process_frame
+	var wirkt := false
+	match String(k.art):
+		"kraft":
+			wirkt = r.kraefte.has(k.id) and (k.id != "kopfjaeger" or sp.kopfschuss_faktor > kopf)
+		"aufsatz":
+			wirkt = sp.waffe.hat_aufsatz(k.wert)
+		"modul":
+			wirkt = sp.anzug.hat(k.wert)
+		"resonanz":
+			wirkt = sp.waffe.resonanz == k.wert[0] and sp.waffe.resonanz_stufe == k.wert[1]
+		"punkte":
+			wirkt = b.konto.stand == stand + int(k.wert)
+	pruefe(wirkt, "Karte %s wirkt (%s)" % [k.name, k.text])
+	pruefe(r.kartenwahl == null and not is_instance_valid(b.find_child("Kartenwahl*", false, false)), "Kartenwahl ist wieder zu")
+
+
+## Kopfgeld, Blutdurst und Kettenreaktion an echten Zombies im Labor.
+func teste_run_kraefte(b: Bunker, r: RunRegie) -> void:
+	for id in ["kopfgeld", "blutdurst", "kettenreaktion"]:
+		if not r.kraefte.has(id):
+			r.karte_anwenden({"id": id, "art": "kraft", "name": Runkarten.KARTEN[id].name, "text": ""})
+	r._extra = 2
+	pruefe(await warte_bis(func(): return r.lebend.size() >= 2, 8.0), "zwei Zombies im Labor")
+	if r.lebend.size() < 2:
+		return
+	var z1: Zombie = r.lebend[0]
+	var z2: Zombie = r.lebend[1]
+	z2.global_position = z1.global_position + Vector3(1.2, 0, 0)
+	var leben2 := z2.leben
+	var stand := b.konto.stand
+	b.spieler.gesundheit.wert = 1.0e9 - 50.0
+	z1.treffer(z1.leben + 1.0, &"koerper", z1.global_position, Vector3.FORWARD)
+	pruefe(b.konto.stand == stand + roundi(Konto.KILL * (1.0 + Runkarten.KOPFGELD)), "Kopfgeld: anderthalbfache Punkte (%d)" % (b.konto.stand - stand))
+	pruefe(b.spieler.gesundheit.wert > 1.0e9 - 50.0, "Blutdurst: der Kill heilt")
+	await process_frame
+	await process_frame
+	pruefe(z2.ist_tot() or z2.leben < leben2, "Kettenreaktion: der Nachbar bekommt etwas ab")
+
+
+## Das Reaktorwesen: erwacht beim Betreten der Halle, Stampfer, Ansturm, Helfer, Tod und Sieg.
+func teste_reaktorwesen(b: Bunker, r: RunRegie) -> void:
+	var sp := b.spieler
+	sp.global_position = BunkerPlan.strecken(Vector3(-8, 0.05, -24))
+	sp.reset_physics_interpolation()
+	pruefe(await warte_bis(func(): return r.boss != null, 3.0), "in der Halle erwacht das Reaktorwesen")
+	if r.boss == null:
+		return
+	var boss := r.boss
+	var rw := r.reaktorwesen
+	pruefe(boss.sorte == Reaktorwesen.SORTE and rw != null and rw.zombie == boss, "Reaktorwesen hat sein Verhalten")
+	nahe_genug(boss.max_leben, Reaktorwesen.LEBEN * Wellen.LEBEN_FAKTOR[r.stufe], "Leben des Reaktorwesens")
+	pruefe(BunkerPlan.bereich_von(boss.global_position) == BunkerPlan.REAKTOR, "Reaktorwesen steht in der Halle")
+	pruefe(_weg_erreicht(b, boss.global_position, sp.global_position), "Reaktorwesen findet den Weg zum Spieler")
+	pruefe(await warte_bis(func(): return boss.zustand in [Zombie.Zustand.JAGEN, Zombie.Zustand.ANGRIFF], 3.0), "Reaktorwesen jagt sofort")
+	pruefe(b.hud.find_children("*", "RunAnzeige", true, false)[0]._boss_name.visible, "HUD zeigt den Balken des Reaktorwesens")
+	# Stampfer trifft im Umkreis, nicht weiter weg
+	sp.global_position = boss.global_position + Vector3(2.0, 0, 0)
+	var vorher := sp.gesundheit.wert
+	rw.stampfen()
+	pruefe(sp.gesundheit.wert < vorher, "Stampfer trifft den Spieler daneben")
+	sp.global_position = boss.global_position + Vector3(Reaktorwesen.STAMPF_WEITE + 2.0, 0, 0)
+	vorher = sp.gesundheit.wert
+	rw.stampfen()
+	pruefe(sp.gesundheit.wert == vorher, "Stampfer reicht nicht weiter als %.1f m" % Reaktorwesen.STAMPF_WEITE)
+	# Ansturm: Spieler weiter weg in freier Sicht
+	sp.global_position = boss.global_position + Vector3(0, 0, 11.0)
+	sp.reset_physics_interpolation()
+	rw._bis_ansturm = 0.0
+	rw._bis_stampf = 99.0
+	pruefe(await warte_bis(func(): return rw.zug == Reaktorwesen.Zug.ANSTURM, 4.0), "Reaktorwesen holt aus und rennt los")
+	pruefe(await warte_bis(func(): return rw.zug == Reaktorwesen.Zug.NICHTS, 4.0), "Ansturm endet")
+	# Helfer bei zwei Dritteln
+	var extra := r._extra
+	boss.treffer(boss.max_leben * 0.4, &"koerper", boss.global_position, Vector3.FORWARD)
+	await physics_frame
+	await physics_frame
+	pruefe(rw.gerufen == 1 and r._extra + r.lebend.size() >= extra + Reaktorwesen.HELFER, "Reaktorwesen ruft Helfer")
+	pruefe(await warte_bis(func(): return r.lebend.size() >= 2, 6.0), "Helfer kommen")
+	# Sieg
+	var ende := [{}]
+	r.partie_vorbei.connect(func(s): ende[0] = s)
+	var splitter := Steuerung.skilltree.splitter
+	boss.treffer(boss.leben + 1.0, &"kopf", boss.global_position, Vector3.FORWARD)
+	pruefe(r.phase == RunRegie.Phase.GESCHAFFT, "Reaktorwesen besiegt")
+	await physics_frame
+	pruefe(r.lebend.all(func(z: Zombie) -> bool: return not is_instance_valid(z) or z.ist_tot()), "der sterbende Kern reißt alle Zombies mit")
+	pruefe(await warte_bis(func(): return not ende[0].is_empty(), 8.0), "Run endet nach dem Sieg")
+	var s: Dictionary = ende[0]
+	pruefe(s.get("geschafft", false) and s.get("abschnitte", 0) == 3, "Statistik: Run geschafft (%s)" % [s])
+	pruefe(int(s.get("splitter", 0)) >= Run.splitter_roh(3, true, 0) and Steuerung.skilltree.splitter > splitter, "Sieg bringt Kernsplitter")
+	await warte(0.6)
+	pruefe(b.hud._ende.visible and b.hud._ende_titel.text == "Run geschafft", "Endbild: Run geschafft")
+	pruefe(b.hud._ende_text.text.contains("Run geschafft in"), "Endbild nennt die Zeit")
+	b.hud._ende_aktualisieren({"run": true, "abschnitt": 1, "proben": 2, "kills": 30})
+	pruefe(b.hud._ende_titel.text == "Du bist gefallen" and b.hud._ende_text.text.contains("Labor (2 von 5 Proben)"), "Endbild nach dem Tod im Labor")
+
+
+func nahe_genug(a: float, b: float, text: String) -> void:
+	pruefe(absf(a - b) < 0.01, "%s (ist %s, erwartet %s)" % [text, a, b])
+

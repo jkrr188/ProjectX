@@ -1,8 +1,8 @@
 class_name Skilltree
 extends RefCounted
 ## Dauerhafter Skilltree: Knoten in drei Zweigen mit mehreren Stufen, bezahlt mit Kernsplittern. Splitter gibt es am Ende
-## jeder Partie im Bunker (partie_abrechnen). Der Stand liegt in Steuerung.skilltree und wird mit den Einstellungen
-## gespeichert (Abschnitt „skilltree“). Er wirkt nur im Bunker (Wellen-Modus).
+## jeder Partie im Bunker (partie_abrechnen) und jedem Run (run_abrechnen). Der Stand liegt in Steuerung.skilltree und
+## wird mit den Einstellungen gespeichert (Abschnitt „skilltree“). Er wirkt im Bunker (Wellen-Modus und Run).
 ##
 ## Einen Knoten ergänzen: eine Zeile in KNOTEN. wirkung nennt je Stufe, was dazukommt (Schlüssel siehe WIRKUNGEN);
 ## braucht = Knoten, der vorher mindestens auf Stufe braucht_stufe gelernt sein muss. Ein neuer Schlüssel in WIRKUNGEN
@@ -111,6 +111,13 @@ func partie_abrechnen(welle: int, kills: int) -> int:
 	var menge := splitter_fuer(welle, kills, float(wirkung().get("splitter", 0.0)))
 	splitter += menge
 	beste_welle = maxi(beste_welle, welle)
+	return menge
+
+
+## Splitter eines Runs gutschreiben (die Menge rechnet Run.splitter_roh), mit Bonus aus Kernsinn; gibt die Menge zurück.
+func run_abrechnen(roh: int) -> int:
+	var menge := roundi(maxi(roh, 0) * (1.0 + float(wirkung().get("splitter", 0.0))))
+	splitter += menge
 	return menge
 
 

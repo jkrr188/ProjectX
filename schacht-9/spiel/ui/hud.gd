@@ -2,7 +2,8 @@ class_name Hud
 extends CanvasLayer
 ## Fadenkreuz, Trefferanzeige, Munition, Bildrate, Tastenhilfe und Pausenhinweis.
 ## In einer Partie zusätzlich: Punkte, Welle, Ansagen, Kaufhinweis, Verletzung (roter Rand und Richtung), Partie-Ende
-## und die Tarnung (VersteckAnzeige: Auge, Stufe, Ring, wenn ein Zombie etwas bemerkt).
+## und die Tarnung (VersteckAnzeige: Auge, Stufe, Ring, wenn ein Zombie etwas bemerkt). Im Run statt der Welle die
+## Abschnitte, das Ziel und der Balken des Reaktorwesens (RunAnzeige).
 ## In der Zombie-Grube (Schießbude): Punkte, Kopfschuss-Serie als großes „×3“ und Statistik oben links.
 
 const FARBE_TREFFER := Color(1, 1, 1)
@@ -67,6 +68,7 @@ var _richtung: Control
 var _schlaege: Array[Dictionary] = []   ## {von: Vector3, zeit: float}
 var _blitz := 0.0                      ## kurzes Aufflackern des roten Rands nach einem Schlag
 var _ende: Control
+var _ende_titel: Label
 var _ende_text: Label
 var _ansage_tween: Tween
 var _plus_tween: Tween
@@ -124,6 +126,19 @@ func verbinden_partie(b: Bunker) -> void:
 	versteck.verbinden(b.spieler)
 	add_child(versteck)
 	move_child(versteck, 0)   # unter Texten und Pausenschleier
+	if b.regie is RunRegie:
+		_run_verbinden(b.regie as RunRegie)
+
+
+## Run: statt der Wellenzahl oben die Abschnitte, das Ziel und der Balken des Reaktorwesens (RunAnzeige).
+func _run_verbinden(r: RunRegie) -> void:
+	_welle.visible = false
+	ansage("Schacht 9 · Run", Color(0.9, 0.88, 0.8))
+	r.ansage.connect(ansage)
+	var anzeige := RunAnzeige.new()
+	anzeige.verbinden(r)
+	add_child(anzeige)
+	move_child(anzeige, 0)
 
 
 ## Schießbude in der Zombie-Grube: Punkte, Serie und Statistik anzeigen.
@@ -429,6 +444,7 @@ func _ende_bauen() -> void:
 	titel.offset_top = -230
 	titel.offset_bottom = -140
 	_ende.add_child(titel)
+	_ende_titel = titel
 	_ende_text = Label.new()
 	_ende_text.add_theme_font_size_override("font_size", 28)
 	_ende_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -457,6 +473,14 @@ func _ende_aktualisieren(statistik: Dictionary) -> void:
 		var name: String = Wellen.STUFEN_NAMEN[i]
 		stufen.append("[%s]" % name if i == Steuerung.schwierigkeit else name)
 	var splitter: int = statistik.get("splitter", 0)
+	if statistik.get("run", false):
+		var geschafft: bool = statistik.get("geschafft", false)
+		_ende_titel.text = "Run geschafft" if geschafft else "Du bist gefallen"
+		_ende_titel.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if geschafft else Color(0.85, 0.12, 0.08))
+		_ende_text.text = "%s\n%d Kills · %d Kopfschüsse · %d Punkte verdient\n+%d Kernsplitter für den Skilltree (jetzt %d)\n\nEnter: neuer Run · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
+			Run.ende_zeile(statistik), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
+			splitter, Steuerung.skilltree.splitter, " · ".join(stufen)]
+		return
 	_ende_text.text = "Welle %d erreicht\n%d Kills · %d Kopfschüsse · %d Punkte verdient · %d:%02d min\n+%d Kernsplitter für den Skilltree (jetzt %d)\n\nEnter: neue Partie · F3: Hauptmenü\n1 / 2 / 3: Schwierigkeit  %s" % [
 		statistik.get("welle", 0), statistik.get("kills", 0), statistik.get("kopfschuesse", 0), statistik.get("punkte", 0),
 		zeit / 60, zeit % 60, splitter, Steuerung.skilltree.splitter, " · ".join(stufen)]

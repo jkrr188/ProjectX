@@ -6,6 +6,7 @@ extends SceneTree
 ##            aufsaetze=rotpunkt,griff (Aufsätze aus Aufsaetze.ALLE an die Waffe in der Hand)
 ##            editor=1 (nur szene=menue: Waffeneditor offen, mit waffe=, aufsaetze= und resonanz=echo:2)
 ##            skilltree=1 (nur szene=menue: Skilltree-Seite mit Beispielstand)
+##            run=1 (Bunker als Run) · karten=1 (Run: Kartenwahl zeigen) · boss=1 (Run: Reaktorwesen wecken)
 ##            ansichten=name:x:z:gier:nick;name:x:z:gier:nick  (ohne: ein Foto vom Startpunkt)
 ## Blick: gier 0 = Norden (-z), 90 = Westen, -90 = Osten, 180 = Süden.
 
@@ -22,6 +23,8 @@ func _init() -> void:
 		# erst nach dem Laden der Einstellungen (Autoload) setzen, sonst gilt die gespeicherte Wahl
 		var waffe: String = wahl.waffe
 		(func(): Steuerung.startwaffe = waffe).call_deferred()
+	if wahl.has("run"):
+		Steuerung.modus = Steuerung.RUN
 	var karte: String = wahl.get("szene", "bunker")
 	var pfad := Steuerung.MENUE if karte == "menue" else "res://maps/%s/%s.tscn" % [karte, karte]
 	change_scene_to_file.call_deferred(pfad)
@@ -54,7 +57,7 @@ func _init() -> void:
 	if szene is Bunker and not wahl.has("welle"):
 		(szene as Bunker).regie.set_physics_process(false)   # ohne Zombies, damit niemand stört
 	var spieler: Spieler = szene.find_children("*", "Spieler", true, false)[0]
-	if wahl.has("welle"):
+	if wahl.has("welle") or wahl.has("boss"):
 		spieler.gesundheit.wert = 1.0e9   # fürs Foto unverwundbar (gleich zu Beginn: langsame Bilder lassen viel Spielzeit vergehen)
 	for i in 10:
 		await process_frame
@@ -62,6 +65,14 @@ func _init() -> void:
 		(szene as Bunker).licht.strom_an()
 	if wahl.has("welle") and szene is Bunker:
 		(szene as Bunker).regie._pause = 0.0
+	if szene is Bunker and (szene as Bunker).regie is RunRegie:
+		var run := (szene as Bunker).regie as RunRegie
+		if wahl.has("karten"):
+			run.ziel_erfuellt()
+		if wahl.has("boss"):
+			run.boss_wecken()
+			run.boss.festnieten(1000.0)   # fürs Foto an Ort und Stelle (kein Ansturm)
+			run.reaktorwesen.process_mode = Node.PROCESS_MODE_DISABLED
 	if wahl.has("aufsaetze"):
 		for id in String(wahl.aufsaetze).split(","):
 			spieler.waffe.aufsatz_anbringen(id)
